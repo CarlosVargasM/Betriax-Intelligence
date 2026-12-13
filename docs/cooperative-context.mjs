@@ -1,12 +1,22 @@
 // Shared runtime adapter: never stores or duplicates master records.
 export const MASTER_URL="https://raw.githubusercontent.com/CarlosVargasM/DeltaX-MRV/main/engine/DeltaX-Master-Cooperatives.json";
+export const GEOMETRY_URL=MASTER_URL.replace("DeltaX-Master-Cooperatives.json","DeltaX-Master-Geometries.json");
 export async function loadMaster(fetcher=fetch){
   const response=await fetcher(MASTER_URL,{cache:"no-store"});
   if(!response.ok)throw new Error("HTTP "+response.status);
   const rows=await response.json();
   const expected=new Set(Array.from({length:25},(_,i)=>"SV-"+String(i+1).padStart(2,"0")));
   if(!Array.isArray(rows)||rows.length!==25||!rows.every(r=>r&&typeof r.name==="string"&&expected.delete(r.id)))throw new Error("Invalid master");
-  return rows;
+  const gr=await fetcher(GEOMETRY_URL,{cache:"no-store"});
+  if(!gr.ok)throw new Error("Geometry HTTP "+gr.status);
+  const geometry=await gr.json();
+  const records=geometry.cooperatives;
+  if(!records||Object.keys(records).length!==rows.length)throw new Error("Geometry ID mismatch");
+  return rows.map(row=>{
+    const rec=records[row.id];
+    if(!rec||rec.cooperative_id!==row.id||rec.target_ha!==row.reported_area_ha||!rec.reference)throw new Error("Geometry reference mismatch: "+row.id);
+    return {...row,reference:rec.reference};
+  });
 }
 export function context(row){
   if(!row)return null;
