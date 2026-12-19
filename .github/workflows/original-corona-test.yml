@@ -1,0 +1,30 @@
+name: Original Corona investigation
+on:
+  push:
+    paths: ['.github/workflows/original-corona-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  original:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Retrieve pinned original
+        run: |
+          git clone https://github.com/letox4/OsintHunter.git upstream
+          git -C upstream checkout "$(cat upstream-engine-revision.txt)"
+      - name: Install
+        working-directory: upstream
+        run: pip install -r requirements.txt
+      - name: Investigate
+        working-directory: upstream
+        run: python -m app.cli scan "Multitiendas Corona" --preset standard --export json --out corona-original.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corona-original
+          path: upstream/corona-original.json
+          if-no-files-found: error
