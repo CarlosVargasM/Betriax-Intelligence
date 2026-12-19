@@ -1,2 +1,0 @@
-export async function digest(bytes,subtle=globalThis.crypto?.subtle){if(!subtle)throw Error('SHA-256 no disponible en este contexto');if(!(bytes instanceof ArrayBuffer))throw TypeError('Se requieren bytes originales');return Array.from(new Uint8Array(await subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')}
-export function dateDeclared(s){if(s==='')return null;if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||!Number.isFinite(Date.parse(s))||new Date(s).toISOString().slice(0,10)!==s)throw Error('Fecha inválida');return s}
