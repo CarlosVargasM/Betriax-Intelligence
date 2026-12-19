@@ -1,0 +1,29 @@
+name: Import original engine
+on:
+  push:
+    paths:
+      - '.github/workflows/import-original-engine.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import upstream source preserving license
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/letox4/OsintHunter.git "$RUNNER_TEMP/original"
+          git -C "$RUNNER_TEMP/original" rev-parse HEAD > upstream-engine-revision.txt
+          mkdir -p original-engine
+          git -C "$RUNNER_TEMP/original" archive HEAD | tar -x -C original-engine
+          test -f original-engine/LICENSE
+          test -d original-engine/app
+          git add original-engine upstream-engine-revision.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --cached --quiet; then
+            git commit -m "Import complete original engine with upstream license"
+            git push
+          fi
