@@ -36,8 +36,7 @@ jobs:
               async with self._get_client().stream(method,url,**kwargs) as response:
                   yield response
           SmartClient.stream=stream
-          async def main():
-              value="Multitiendas Corona"
+          async def main(value):
               case=db.create_case(value)
               ent,_=db.upsert_entity(case["id"],detect_type(value),value,{},root=True)
               eng=Engine()
@@ -48,10 +47,11 @@ jobs:
                   await job.task
                   result={"graph":db.graph(case["id"]),"events":job.events}
                   print(json.dumps(result,ensure_ascii=False,default=str))
-                  open("corona-original.json","w").write(json.dumps(result,ensure_ascii=False,default=str))
+                  open("corona-original.json","a").write(json.dumps(result,ensure_ascii=False,default=str)+"\n")
               finally:
                   await eng.stop()
-          asyncio.run(main())
+          for value in ["Multitiendas Corona", "Corona S.A.", "corona.cl"]:
+              asyncio.run(main(value))
           PY
       - uses: actions/upload-artifact@v4
         with:
