@@ -33,7 +33,7 @@ class Engine:
             raise ValueError("Valid HTTPS source and claim required")
         ident=self.key(entity,claim,source,status)
         with self.db:
-            self.db.execute("INSERT OR IGNORE INTO evidence VALUES(?,?,?,?,?,?)",(ident,entity,claim,source,datetime.now(timezone.utc).isoformat(),status))
+            self.db.execute("INSERT INTO evidence VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",(ident,entity,claim,source,datetime.now(timezone.utc).isoformat(),status))
         return ident
     def relate(self,subject,object,kind,evidence_id):
         if subject==object or not kind.strip():
@@ -43,7 +43,7 @@ class Engine:
             raise ValueError("Evidence must belong to subject")
         ident=self.key(subject,object,kind,evidence_id)
         with self.db:
-            self.db.execute("INSERT OR IGNORE INTO relation VALUES(?,?,?,?,?)",(ident,subject,object,kind,evidence_id))
+            self.db.execute("INSERT INTO relation VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING",(ident,subject,object,kind,evidence_id))
         return ident
     def graph(self):
         self.db.row_factory=sqlite3.Row
