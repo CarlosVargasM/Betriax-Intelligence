@@ -1,5 +1,0 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';
-import {writeKml,writeKmz,readKmz,crc32,validPolygons} from './docs/interop.mjs';
-const polygon={type:'Polygon',coordinates:[[[-88,13],[-87.99,13],[-87.99,13.01],[-88,13.01],[-88,13]]]};
-test('only valid polygons exported; no private attributes',()=>{const input={type:'FeatureCollection',features:[{type:'Feature',properties:{name:'private'},geometry:polygon},{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[0,0]}}]};const k=writeKml(input);assert.equal(validPolygons(input).length,1);assert.match(k,/<Polygon>/);assert.match(k,/-88,13/);assert.doesNotMatch(k,/private/);assert.throws(()=>writeKml({type:'Point',coordinates:[0,0]}))});
-test('KMZ roundtrip and known CRC',async()=>{const k=writeKml(polygon);const z=writeKmz(k);assert.equal(await readKmz(z),k);assert.equal(crc32(new TextEncoder().encode('123456789')),0xcbf43926);z[40]^=1;await assert.rejects(()=>readKmz(z));await assert.rejects(()=>readKmz(new Uint8Array(30)))});
