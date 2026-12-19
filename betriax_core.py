@@ -7,7 +7,7 @@ import unicodedata
 from urllib.parse import urlparse
 
 COUNTRIES = {"CL", "PE", "CN"}
-CATEGORIES = {"corporate", "judicial", "beneficial_ownership", "procurement"}
+CATEGORIES = {"corporate", "judicial", "beneficial_ownership", "procurement", "public_web", "public_documents", "news", "entity_relationships", "financial_analysis", "document_forensics", "image_forensics", "geospatial", "evidence_graph"}
 
 def normalize(value):
     return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
