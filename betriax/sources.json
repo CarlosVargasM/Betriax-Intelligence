@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "mode": "manual_reference_only",
+  "sources": [
+    {
+      "country": "PE",
+      "name": "SUNAT",
+      "url": "https://www.sunat.gob.pe/",
+      "purpose": "corporate registration reference"
+    },
+    {
+      "country": "CN",
+      "name": "National Enterprise Credit Information Publicity System",
+      "url": "https://www.gsxt.gov.cn/",
+      "purpose": "corporate registration reference"
+    },
+    {
+      "country": "INT",
+      "name": "United Nations Security Council",
+      "url": "https://main.un.org/securitycouncil/en/content/un-sc-consolidated-list",
+      "purpose": "sanctions reference"
+    }
+  ],
+  "live_connectors_verified": false
+}
