@@ -1,0 +1,26 @@
+{
+  "company": {
+    "name": "Multitiendas Corona S.A.",
+    "country": "CL",
+    "registry_id": "83.150.900-7"
+  },
+  "cases": [
+    {
+      "case_id": "C-19050-2024",
+      "stage": "judgment",
+      "observed": "2025-07-25",
+      "source": "https://www.camara.cl/verDoc.aspx?prmID=16774&prmTipo=DOCUMENTORESPUESTAOFICIOCOMISION",
+      "claim": "Superir reported reorganization proceeding"
+    },
+    {
+      "case_id": "C-11205-2025",
+      "stage": "judgment",
+      "observed": "2025-08-12",
+      "source": "https://interferencia.cl/sites/default/files/quiebra_corona.pdf",
+      "claim": "Court ordered liquidation; copy hosted by third party"
+    }
+  ],
+  "beneficial_owner_status": "unknown",
+  "recipient_status": "unknown",
+  "collection": "manual_public_document_review"
+}
