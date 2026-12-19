@@ -1,0 +1,22 @@
+name: Betriax integrated tests
+on: [push, workflow_dispatch]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_betriax_integrated
+      - name: Live integrated checks
+        run: |
+          python - <<'PY'
+          from betriax_integrated import investigate
+          for country,entity in [('CL','Banco de Chile'),('PE','Banco de Credito del Peru'),('CN','Bank of China Limited')]:
+              r=investigate(entity,country)
+              print(country,r['coverage'])
+              assert not any(x['status']=='error' for x in r['coverage'])
+              assert any(x['category']=='corporate' and x['status']=='queried' for x in r['coverage'])
+              assert all(x['source_url'].startswith('https://') for x in r['evidence'])
+          PY
