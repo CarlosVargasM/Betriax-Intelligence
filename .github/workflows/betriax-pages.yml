@@ -9,7 +9,7 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: betriax-pages
+  group: github-pages
   cancel-in-progress: false
 jobs:
   deploy:
@@ -28,3 +28,12 @@ jobs:
           path: _site
       - uses: actions/deploy-pages@v4
         id: deployment
+      - name: Verify public site identity
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsSL "$SITE_URL" | grep -Fq 'BETRIAX / COMPLIANCE INTELLIGENCE'; then exit 0; fi
+            sleep 10
+          done
+          exit 1
