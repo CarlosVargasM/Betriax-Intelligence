@@ -28,6 +28,14 @@ jobs:
           from app.engine import Engine
           from app.db import db
           from app.models import detect_type
+          from app.net import SmartClient
+          from contextlib import asynccontextmanager
+          @asynccontextmanager
+          async def stream(self, method, url, **kwargs):
+              await self.limiter.acquire(url)
+              async with self._get_client().stream(method,url,**kwargs) as response:
+                  yield response
+          SmartClient.stream=stream
           async def main():
               value="Multitiendas Corona"
               case=db.create_case(value)
