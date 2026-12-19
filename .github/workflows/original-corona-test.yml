@@ -43,14 +43,14 @@ jobs:
               await eng.start()
               try:
                   print("MODULES",[(m.name,m.deep) for m in eng.modules_for(ent)])
-                  job=eng.start_scan(case["id"],ent["id"],None,0,preset="standard")
+                  job=eng.start_scan(case["id"],ent["id"],[m.name for m in eng.modules_for(ent) if m.name != "ahmia_onion"],1,preset="deep")
                   await job.task
                   result={"graph":db.graph(case["id"]),"events":job.events}
                   print(json.dumps(result,ensure_ascii=False,default=str))
                   open("corona-original.json","a").write(json.dumps(result,ensure_ascii=False,default=str)+"\n")
               finally:
                   await eng.stop()
-          for value in ["83.150.900-7", "Multitiendas Corona S.A.", "corona.cl"]:
+          for value in ["Multitiendas Corona"]:
               asyncio.run(main(value))
           PY
       - uses: actions/upload-artifact@v4
