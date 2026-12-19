@@ -1,0 +1,32 @@
+[
+  {
+    "country": "CL",
+    "name": "ChileCompra",
+    "url": "https://www.chilecompra.cl/api/",
+    "access": "ticket_required"
+  },
+  {
+    "country": "CL",
+    "name": "OCDS",
+    "url": "https://datos-abiertos.chilecompra.cl/descargas/procesos-ocds",
+    "access": "open_download"
+  },
+  {
+    "country": "PE",
+    "name": "OECE SEACE",
+    "url": "https://www.gob.pe/es/14272-acceder-al-portal-de-datos-abiertos-del-oece",
+    "access": "open_download_pending_validation"
+  },
+  {
+    "country": "CN",
+    "name": "CCGP",
+    "url": "https://www.ccgp.gov.cn/",
+    "access": "portal_pending_validation"
+  },
+  {
+    "country": "CN",
+    "name": "GGZY",
+    "url": "https://www.ggzy.gov.cn/",
+    "access": "portal_pending_validation"
+  }
+]
