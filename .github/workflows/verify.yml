@@ -1,13 +1,10 @@
 name: Verificación GeoJSON
-
 on:
   pull_request:
   push:
     branches: [main]
-
 permissions:
   contents: read
-
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -22,47 +19,3 @@ jobs:
       - run: python -B -m unittest discover -v
       - run: node --test test_engine.mjs test_evidence.mjs test_interop.mjs
       - run: node --check docs/app.mjs
-      - name: Preparar archivos públicos
-        run: |
-          mkdir site
-          cp docs/index.html docs/styles.css docs/app.mjs docs/engine.mjs docs/evidence.mjs docs/interop.mjs docs/metodo.md site/
-      - name: Empaquetar para Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-
-  deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: test
-    runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    concurrency:
-      group: github-pages
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
-    outputs:
-      url: ${{ steps.pages.outputs.page_url }}
-    steps:
-      - name: Publicar en GitHub Pages
-        id: pages
-        uses: actions/deploy-pages@v5
-
-  smoke:
-    needs: deploy
-    runs-on: ubuntu-24.04
-    permissions: {}
-    env:
-      SITE_URL: ${{ needs.deploy.outputs.url }}
-    steps:
-      - name: Comprobar HTTP y ejecutar la demo en Chrome
-        run: |
-          curl --fail --silent --show-error --location --retry 8 --retry-all-errors --max-time 15 "$SITE_URL" -o /dev/null
-          google-chrome --headless --no-sandbox --disable-dev-shm-usage --virtual-time-budget=8000 --dump-dom "$SITE_URL" > rendered.html
-          grep -Fq 'id="total">3<' rendered.html
-          grep -Fq 'id="valid">2<' rendered.html
-          grep -Fq 'id="invalid">1<' rendered.html
-          grep -Fq 'id="issues">1<' rendered.html
