@@ -1,4 +1,12 @@
-# DeltaX-GeoVerify
+# Betriax Intelligence
+
+Motor propio de inteligencia empresarial OSINT. Alcance de desarrollo: Chile, Perú y China. Objetivos: búsqueda empresarial, fuentes societarias y judiciales públicas, beneficiarios finales cuando sean accesibles legalmente, contratación pública, trazabilidad de evidencias y visor web. Caso de validación: Multitiendas Corona.
+
+La implementación y publicación de estos módulos requieren verificación; este documento no certifica conectores operativos.
+
+## Componentes heredados
+
+### DeltaX-GeoVerify
 Verificación geoespacial de evidencias de campo. Contrasta fotografías georreferenciadas con los límites de las parcelas y documenta los resultados para el expediente ambiental de DeltaX. Piloto inicial en San Carlos Dos, El Salvador.
 
 ## Validación GeoJSON básica
