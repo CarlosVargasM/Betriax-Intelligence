@@ -50,7 +50,7 @@ jobs:
                   open("corona-original.json","a").write(json.dumps(result,ensure_ascii=False,default=str)+"\n")
               finally:
                   await eng.stop()
-          for value in ["Multitiendas Corona", "Corona S.A.", "corona.cl"]:
+          for value in ["83.150.900-7", "Multitiendas Corona S.A.", "corona.cl"]:
               asyncio.run(main(value))
           PY
       - uses: actions/upload-artifact@v4
