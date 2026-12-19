@@ -1,0 +1,165 @@
+{
+  "sources": [
+    {
+      "country": "CL",
+      "name": "Poder Judicial",
+      "url": "https://www.pjud.cl/",
+      "category": "judicial",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "Superir",
+      "url": "https://www.superir.gob.cl/",
+      "category": "insolvency",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "RES",
+      "url": "https://www.registrodeempresasysociedades.cl/",
+      "category": "ownership",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "CMF",
+      "url": "https://www.cmfchile.cl/",
+      "category": "ownership",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "SII",
+      "url": "https://www.sii.cl/",
+      "category": "beneficial_ownership_restricted",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "PE",
+      "name": "Poder Judicial",
+      "url": "https://www.pj.gob.pe/",
+      "category": "judicial",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "PE",
+      "name": "INDECOPI",
+      "url": "https://www.gob.pe/indecopi",
+      "category": "insolvency",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "PE",
+      "name": "SUNARP",
+      "url": "https://www.sunarp.gob.pe/",
+      "category": "ownership",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "PE",
+      "name": "SMV",
+      "url": "https://www.smv.gob.pe/",
+      "category": "ownership",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "PE",
+      "name": "SUNAT",
+      "url": "https://www.sunat.gob.pe/",
+      "category": "beneficial_ownership_restricted",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CN",
+      "name": "Supreme People's Court",
+      "url": "https://www.court.gov.cn/",
+      "category": "judicial",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CN",
+      "name": "China Judgments Online",
+      "url": "https://wenshu.court.gov.cn/",
+      "category": "judicial",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CN",
+      "name": "Enforcement Information",
+      "url": "https://zxgk.court.gov.cn/",
+      "category": "enforcement",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CN",
+      "name": "Enterprise Bankruptcy Information",
+      "url": "https://pccz.court.gov.cn/",
+      "category": "insolvency",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CN",
+      "name": "GSXT",
+      "url": "https://www.gsxt.gov.cn/",
+      "category": "ownership",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CN",
+      "name": "CSRC",
+      "url": "https://www.csrc.gov.cn/",
+      "category": "ownership",
+      "access": "pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CN",
+      "name": "People's Bank of China",
+      "url": "https://www.pbc.gov.cn/",
+      "category": "beneficial_ownership_restricted",
+      "access": "pending_validation",
+      "automated": false
+    }
+  ],
+  "countries": [
+    "CL",
+    "PE",
+    "CN"
+  ],
+  "transaction_recipient": {
+    "applies_to": [
+      "CL",
+      "PE",
+      "CN"
+    ],
+    "evidence": [
+      "invoice",
+      "shipping document",
+      "authorized payment confirmation",
+      "end-use declaration"
+    ],
+    "verification": "manual_pending"
+  },
+  "rules": [
+    "No inference of beneficial ownership from legal representation alone",
+    "No inference of guilt from pending litigation",
+    "Restricted records require authorization",
+    "Unknown is not negative evidence"
+  ]
+}
