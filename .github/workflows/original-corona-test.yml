@@ -22,7 +22,29 @@ jobs:
         run: pip install -r requirements.txt
       - name: Investigate
         working-directory: upstream
-        run: python -m app.cli scan "Multitiendas Corona" --preset standard --export json --out corona-original.json
+        run: |
+          python - <<'PY'
+          import asyncio,json
+          from app.engine import Engine
+          from app.db import db
+          from app.models import detect_type
+          async def main():
+              value="Multitiendas Corona"
+              case=db.create_case(value)
+              ent,_=db.upsert_entity(case["id"],detect_type(value),value,{},root=True)
+              eng=Engine()
+              await eng.start()
+              try:
+                  print("MODULES",[(m.name,m.deep) for m in eng.modules_for(ent)])
+                  job=eng.start_scan(case["id"],ent["id"],None,0,preset="standard")
+                  await job.task
+                  result={"graph":db.graph(case["id"]),"events":job.events}
+                  print(json.dumps(result,ensure_ascii=False,default=str))
+                  open("corona-original.json","w").write(json.dumps(result,ensure_ascii=False,default=str))
+              finally:
+                  await eng.stop()
+          asyncio.run(main())
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: corona-original
