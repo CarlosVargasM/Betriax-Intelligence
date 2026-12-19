@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "country": "CL",
+      "name": "SII",
+      "url": "https://www.sii.cl/",
+      "category": "tax",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "CMF",
+      "url": "https://www.cmfchile.cl/",
+      "category": "financial",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "RES",
+      "url": "https://www.registrodeempresasysociedades.cl/",
+      "category": "ownership",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "Diario Oficial",
+      "url": "https://www.diariooficial.interior.gob.cl/",
+      "category": "ownership",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "Mercado Publico",
+      "url": "https://www.mercadopublico.cl/",
+      "category": "procurement",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "Aduanas",
+      "url": "https://www.aduana.cl/",
+      "category": "trade",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "UAF",
+      "url": "https://www.uaf.cl/",
+      "category": "compliance",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "INAPI",
+      "url": "https://www.inapi.cl/",
+      "category": "ip",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "NIC Chile",
+      "url": "https://www.nic.cl/",
+      "category": "domain",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "Banco Central",
+      "url": "https://www.bcentral.cl/",
+      "category": "macro",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "INE",
+      "url": "https://www.ine.gob.cl/",
+      "category": "macro",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "TDLC",
+      "url": "https://www.tdlc.cl/",
+      "category": "judicial",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "FNE",
+      "url": "https://www.fne.gob.cl/",
+      "category": "competition",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "Datos Abiertos",
+      "url": "https://datos.gob.cl/",
+      "category": "open_data",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "Poder Judicial",
+      "url": "https://www.pjud.cl/",
+      "category": "judicial",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "Boletin Concursal",
+      "url": "https://www.boletinconcursal.cl/",
+      "category": "insolvency",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    },
+    {
+      "country": "CL",
+      "name": "Superir",
+      "url": "https://www.superir.gob.cl/",
+      "category": "insolvency",
+      "access": "manual_or_pending_validation",
+      "automated": false
+    }
+  ],
+  "ownership": {
+    "sources": [
+      "RES",
+      "Diario Oficial",
+      "CMF",
+      "authorized corporate declarations"
+    ],
+    "status": "unverified_until_documented",
+    "restricted_registry_access": "authorization_required"
+  },
+  "transaction_recipient": {
+    "sources": [
+      "commercial invoice",
+      "transport document",
+      "authorized payment confirmation",
+      "end-use declaration"
+    ],
+    "status": "unverified_until_documented"
+  },
+  "judicial": {
+    "scope": "corporate public cases only",
+    "distinguish": [
+      "claim",
+      "pending",
+      "judgment",
+      "appeal",
+      "final judgment"
+    ]
+  }
+}
