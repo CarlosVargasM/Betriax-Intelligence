@@ -42,24 +42,69 @@ class Engine:
     def __init__(self, connectors=()):
         self.connectors = tuple(connectors)
 
-    def investigate(self, entity, country):
-        if country not in COUNTRIES or not entity.strip():
+    def investigate(self, entity, country, *, subject_type="company", subject_id=None):
+        if country not in COUNTRIES or not entity.strip() or subject_type not in {"company", "person"}:
             raise ValueError("Invalid query")
+        if subject_id is not None and (subject_type != "person" or not isinstance(subject_id, str) or not subject_id.strip()):
+            raise ValueError("Person identifier required")
         evidence, coverage = {}, []
         for connector in self.connectors:
-            if connector.country != country:
+            if connector.country != country or subject_type not in getattr(connector, "subject_types", {"company"}):
                 continue
             try:
                 count = 0
+                fingerprints = set()
                 for record in connector.search(entity):
                     if not isinstance(record, Evidence) or record.country != country or record.category != connector.category:
                         raise ValueError("Invalid connector evidence")
-                    evidence[record.fingerprint()] = asdict(record)
+                    if subject_type == "person" and normalize(record.entity) != normalize(entity):
+                        raise ValueError("Unexpected person name")
+                    fingerprint = record.fingerprint()
+                    evidence[fingerprint] = asdict(record)
+                    fingerprints.add(fingerprint)
                     count += 1
-                coverage.append({"source": connector.name, "category": connector.category, "status": "queried", "records": count})
+                coverage.append({"source": connector.name, "category": connector.category, "status": "queried", "records": count, "unique_records": len(fingerprints)})
             except Exception as exc:
                 coverage.append({"source": connector.name, "category": connector.category, "status": "error", "error_type": type(exc).__name__})
         for category in sorted(CATEGORIES):
             if not any(c["category"] == category for c in coverage):
                 coverage.append({"category": category, "status": "not_connected"})
-        return {"entity": entity, "country": country, "generated_at": datetime.now(timezone.utc).isoformat(), "evidence": list(evidence.values()), "coverage": coverage, "interpretation": "No results do not establish absence of risk; identity matches require verification."}
+        result = {"entity": entity, "country": country, "subject_type": subject_type, "generated_at": datetime.now(timezone.utc).isoformat(), "evidence": list(evidence.values()), "coverage": coverage, "interpretation": "No results do not establish absence of risk; identity matches require verification."}
+        if subject_type == "person":
+            classify_person(result, subject_id)
+        return result
+
+def classify_person(result, subject_id=None):
+    """Keep name-only results separate from evidence with a source-scoped candidate key.
+    A key match is not independent verification of identity or of an allegation.
+    """
+    groups, unassigned = {}, []
+    for record in result["evidence"]:
+        payload = record["payload"]
+        key = payload.get("subject_id") if payload.get("entity_type") == "person" else None
+        if isinstance(key, str) and key.strip():
+            groups.setdefault(key, []).append(record)
+        else:
+            unassigned.append(record)
+    if subject_id is not None:
+        status = "identifier_matched" if subject_id in groups else "identifier_not_found"
+        result["evidence"] = groups.get(subject_id, [])
+    elif len(groups) > 1:
+        status = "ambiguous"
+    elif groups:
+        status = "candidate_unverified"
+    elif unassigned:
+        status = "unresolved"
+    else:
+        status = "no_evidence"
+    result["identity"] = {
+        "status": status,
+        "requested_identifier": subject_id,
+        "candidate_count": len(groups),
+        "candidates": [{"subject_id": key, "record_ids": [r["record_id"] for r in records],
+                        "record_count": len(records)} for key, records in sorted(groups.items())],
+        "identity_verified": False,
+        "unassigned_count": len(unassigned),
+    }
+    # A news article or other name-only reference never attaches to a selected candidate.
+    result["unassigned_evidence"] = unassigned

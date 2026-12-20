@@ -7,6 +7,7 @@ from betriax_core import Evidence
 
 class PublicNews:
     category = "news"
+    subject_types = {"company", "person"}
     name = "GDELT public news"
     def __init__(self, country):
         self.country = country

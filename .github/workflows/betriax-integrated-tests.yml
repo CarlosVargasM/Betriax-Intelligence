@@ -1,5 +1,16 @@
 name: Betriax integrated tests
-on: [push, workflow_dispatch]
+on:
+  push:
+    paths:
+      - 'betriax_*.py'
+      - 'test_betriax_*.py'
+      - '.github/workflows/betriax-integrated-tests.yml'
+  workflow_dispatch:
+    inputs:
+      live_checks:
+        description: 'Explicitly run live company source checks'
+        type: boolean
+        default: false
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -8,13 +19,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m unittest -v test_betriax_integrated
-      - name: Live integrated checks
+      - run: python -m unittest discover -p 'test_betriax_*.py' -v
+      - name: Live integrated checks (manual opt-in only)
+        if: github.event_name == 'workflow_dispatch' && inputs.live_checks == true
         run: |
           python - <<'PY'
           from betriax_integrated import investigate
           for country,entity in [('CL','Banco de Chile'),('PE','Banco de Credito del Peru'),('CN','Bank of China Limited')]:
-              r=investigate(entity,country)
+              r=investigate(entity,country,include_news=False)
               print(country,r['coverage'])
               assert not any(x['status']=='error' for x in r['coverage'])
               assert any(x['category']=='corporate' and x['status']=='queried' for x in r['coverage'])

@@ -1,5 +1,5 @@
 import unittest
-from betriax_core import Engine, Evidence
+from betriax_core import Engine, Evidence, CATEGORIES
 
 class Connector:
     country = "CL"
@@ -18,7 +18,9 @@ class CoreTests(unittest.TestCase):
     def test_deduplication(self):
         result = Engine([Connector()]).investigate("Test Company", "CL")
         self.assertEqual(len(result["evidence"]), 1)
-        self.assertEqual(len(result["coverage"]), 4)
+        self.assertEqual(len(result["coverage"]), len(CATEGORIES))
+        self.assertEqual(result["coverage"][0]["records"], 2)
+        self.assertEqual(result["coverage"][0]["unique_records"], 1)
     def test_error(self):
         result = Engine([Broken()]).investigate("Test Company", "CL")
         self.assertEqual(result["coverage"][0]["status"], "error")
