@@ -1074,8 +1074,14 @@ def _as_list(x):
 
 
 def _eval_site_response(site: dict, types: list, status_code: int, text: str) -> str:
-    if status_code == 429 or any(m in text for m in WAF_MARKERS):
+    if status_code in (401, 403, 429) or any(m in text for m in WAF_MARKERS):
         return "blocked"
+    if status_code in (404, 410):
+        return "missing"
+    if status_code >= 500 or status_code in (408, 425):
+        return "error"
+    if not 200 <= status_code < 300:
+        return "error"
     for t in types:
         if t == "message":
             if any(m and m in text for m in _as_list(site.get("errorMsg"))):
