@@ -19,3 +19,19 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m app.cli --help
       - run: python -m app.cli scan --help
+      - name: Test synthetic alias response classification
+        run: |
+          python - <<'PY'
+          from app.modules.username import _eval_site_response
+          cases = [(200,"profile","found"),(200,"not found","missing"),(401,"","blocked"),(403,"","blocked"),(429,"","blocked"),(404,"","missing"),(410,"","missing"),(408,"","error"),(425,"","error"),(500,"","error"),(503,"","error"),(200,"_cf_chl_opt","blocked")]
+          for status, body, expected in cases:
+              actual = _eval_site_response({"errorMsg":"not found"}, ["message"], status, body)
+              print(status, expected, actual)
+              assert actual == expected
+          import json
+          from pathlib import Path
+          data = json.loads(Path("app/resources/sherlock-data.json").read_text())
+          count = sum(isinstance(v,dict) and "url" in v for k,v in data.items() if not k.startswith("$"))
+          print("Sherlock catalog:", count)
+          assert count >= 500
+          PY
