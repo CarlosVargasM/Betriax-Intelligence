@@ -984,6 +984,13 @@ async def load_sites(http: httpx.AsyncClient, include_maigret: bool | None = Non
 
     if settings.get("sherlock_db", True):
         cache = DATA_DIR / "sherlock.json"
+        bundled = RESOURCES_DIR / "sherlock-data.json"
+        if not cache.exists() and bundled.exists():
+            try:
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                cache.write_text(bundled.read_text(encoding="utf-8"), encoding="utf-8")
+            except OSError:
+                pass
         stale = not cache.exists() or time.time() - cache.stat().st_mtime > 7 * 86400
         if stale:
             try:
