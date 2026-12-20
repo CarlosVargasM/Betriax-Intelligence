@@ -9,7 +9,7 @@ El motor integrado admite CL, PE y CN. La ruta por defecto sigue siendo empresar
 - Para separar homónimos, añade `--subject-id CLAVE_DE_CANDIDATO`. La clave debe ser estable y no inferida del nombre; el resultado no equivale a una identidad civil verificada.
 - Noticias de personas: opt-in con `--include-news`. Los artículos sin identificador quedan sin atribuir a una persona concreta. Para empresas se incluyen por defecto; `--no-news` los desactiva.
 - Empresas: `--registry-export registro.csv --registry-source "SUNAT"` y/o `--judicial-export casos.csv` incorporan archivos oficiales obtenidos previamente.
-- ChileCompra requiere un RUT de proveedor aportado y previamente verificado y el ticket configurado en el entorno. Perú y China aún no cuentan con conectores de compras públicas.
+- ChileCompra requiere un RUT de proveedor aportado y previamente verificado y el ticket configurado en el entorno. Perú y China admiten consultas acotadas de compras públicas; consulta [fuentes oficiales](BETRIAX-FUENTES-PUBLICAS.md).
 
 ## Exportación de personas
 

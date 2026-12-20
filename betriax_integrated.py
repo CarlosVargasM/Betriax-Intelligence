@@ -10,15 +10,18 @@ from betriax_judicial import JudicialExportConnector
 from betriax_registry_import import RegistryExportConnector
 from betriax_public_web import PublicNews
 from betriax_people import person_connectors
+from betriax_official_roles import OfficialRoleConnector, role_source_plan
+from betriax_procurement_international import PeruOCDSConnector, ChinaCCGPConnector
 
 def investigate(entity, country, supplier_rut=None, *, subject_type="company",
                 subject_id=None, registry_export=None, judicial_export=None,
-                person_export=None, include_news=None):
+                person_export=None, official_role_export=None, procurement_export=None,
+                procurement_ocids=(), procurement_notices=(), procurement_supplier_id=None, include_news=None):
     if country not in COUNTRIES or subject_type not in {"company", "person"}:
         raise ValueError("Unsupported country or subject type")
     connectors = []
     if subject_type == "company":
-        if person_export is not None or subject_id is not None:
+        if person_export is not None or official_role_export is not None or subject_id is not None:
             raise ValueError("Person inputs require subject_type=person")
         connectors.extend([GleifConnector(country), OwnershipConnector(country)])
         if registry_export is not None:
@@ -27,16 +30,41 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
             connectors.append(JudicialExportConnector(country, judicial_export))
         if country == "CL" and supplier_rut and os.environ.get("CHILECOMPRA_TICKET"):
             connectors.append(ChileCompraConnector({entity: supplier_rut}))
+        if procurement_export is not None or procurement_ocids or procurement_notices:
+            if country == "PE" and not procurement_notices:
+                connectors.append(PeruOCDSConnector(procurement_export,procurement_ocids,procurement_supplier_id))
+            elif country == "CN" and not procurement_ocids:
+                if procurement_supplier_id:
+                    raise ValueError("CCGP notices do not establish supplier identifiers")
+                paths = {}
+                if procurement_export is not None:
+                    from pathlib import Path
+                    manifest=Path(procurement_export)
+                    paths={url:str(manifest.parent / path) for url,path in json.loads(manifest.read_text(encoding="utf-8")).items()}
+                connectors.append(ChinaCCGPConnector(paths,procurement_notices))
+            else:
+                raise ValueError("Procurement source does not match country")
     else:
-        if supplier_rut or registry_export is not None or judicial_export is not None:
+        if supplier_rut or registry_export is not None or judicial_export is not None or procurement_export is not None or procurement_ocids or procurement_notices or procurement_supplier_id:
             raise ValueError("Company inputs require subject_type=company")
         if person_export is not None:
             connectors.extend(person_connectors(country, person_export))
+        if official_role_export is not None:
+            connectors.append(OfficialRoleConnector(country,official_role_export))
     # Company news is part of the integrated flow; person name-only news requires opt-in.
     news_enabled = include_news if include_news is not None else subject_type == "company"
     if news_enabled:
         connectors.append(PublicNews(country))
-    return Engine(connectors).investigate(entity, country, subject_type=subject_type, subject_id=subject_id)
+    result=Engine(connectors).investigate(entity, country, subject_type=subject_type, subject_id=subject_id)
+    if subject_type=="company" and country in {"PE","CN"}:
+        result["procurement_scope"]={
+            "status":"bounded_source" if procurement_export is not None or procurement_ocids or procurement_notices else "source_required",
+            "coverage":"only supplied processes/notices; not exhaustive",
+            "automatic_supplier_search":False,
+        }
+    if subject_type=="person":
+        result["official_role_sources"]=role_source_plan(country)
+    return result
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -46,6 +74,11 @@ if __name__ == "__main__":
     parser.add_argument("--subject-id")
     parser.add_argument("--supplier-rut")
     parser.add_argument("--person-export")
+    parser.add_argument("--official-role-export", help="CSV extract of authorized official professional-role documents")
+    parser.add_argument("--procurement-export", help="PE: OCDS JSON; CN: JSON mapping official notice URLs to HTML files")
+    parser.add_argument("--procurement-ocid", action="append", default=[])
+    parser.add_argument("--procurement-notice", action="append", default=[])
+    parser.add_argument("--procurement-supplier-id")
     parser.add_argument("--judicial-export")
     parser.add_argument("--registry-export", help="Path to public company registry CSV")
     parser.add_argument("--registry-source", help="Official registry name")
@@ -65,4 +98,6 @@ if __name__ == "__main__":
     print(json.dumps(investigate(args.entity, args.country, args.supplier_rut,
           subject_type=args.subject_type, subject_id=args.subject_id, registry_export=registry,
           judicial_export=args.judicial_export, person_export=args.person_export,
-          include_news=args.include_news), ensure_ascii=False, indent=2))
+          official_role_export=args.official_role_export,procurement_export=args.procurement_export,
+          procurement_ocids=args.procurement_ocid,procurement_notices=args.procurement_notice,
+          procurement_supplier_id=args.procurement_supplier_id,include_news=args.include_news), ensure_ascii=False, indent=2))
