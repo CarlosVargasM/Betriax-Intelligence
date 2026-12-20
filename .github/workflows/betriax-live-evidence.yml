@@ -1,5 +1,5 @@
 name: Betriax live evidence
-on: [push, workflow_dispatch]
+on: workflow_dispatch
 jobs:
   query:
     runs-on: ubuntu-latest

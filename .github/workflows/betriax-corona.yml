@@ -1,5 +1,5 @@
 name: Betriax Corona investigation
-on: [push, workflow_dispatch]
+on: workflow_dispatch
 jobs:
   investigate:
     runs-on: ubuntu-latest
