@@ -961,12 +961,24 @@ async def load_sites(http: httpx.AsyncClient, include_maigret: bool | None = Non
 
     sites: dict = {}
     seen_domains: set[str] = set()
+    seen_urls: set[str] = set()
+    seen_names: set[str] = set()
 
     def _add_site(name: str, spec: dict, dedup_domain: bool = False) -> None:
-        dom = _site_domain(spec.get("url", ""))
+        from urllib.parse import urlsplit
+        url = spec.get("url", "")
+        dom = _site_domain(url)
+        parsed = urlsplit(url)
+        canonical = (dom + parsed.path.rstrip("/") + ("?" + parsed.query if parsed.query else "")) if dom else url
+        key = name.strip().casefold()
+        if key in seen_names or (canonical and canonical in seen_urls):
+            return
         if dedup_domain and dom and dom in seen_domains:
             return
         sites[name] = spec
+        seen_names.add(key)
+        if canonical:
+            seen_urls.add(canonical)
         if dom:
             seen_domains.add(dom)
 
