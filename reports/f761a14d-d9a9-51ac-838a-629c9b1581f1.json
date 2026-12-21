@@ -1,0 +1,191 @@
+{
+  "format": "betriax-actions-report-v1",
+  "mode": "synthetic",
+  "synthetic": true,
+  "report_id": "f761a14d-d9a9-51ac-838a-629c9b1581f1",
+  "run_id": "50902063162",
+  "commit": "67fc00647b8a0db38b0b7e16c2d3719f209874eb",
+  "validation": {
+    "subjects": 300,
+    "matched": 300,
+    "mismatches": 0,
+    "selection": "SIM-CL-E001"
+  },
+  "result": {
+    "entity": "Brumaclara 1 CL [FICTICIA]",
+    "country": "CL",
+    "subject_type": "company",
+    "generated_at": "2026-12-21T21:21:53.061889+00:00",
+    "evidence": [
+      {
+        "country": "CL",
+        "category": "corporate",
+        "entity": "Brumaclara 1 CL [FICTICIA]",
+        "source_url": "https://api.gleif.org/api/v1/lei-records/SIM-CL-E001-LEI",
+        "record_id": "SIM-CL-E001-LEI",
+        "payload": {
+          "entity": {
+            "legalName": {
+              "name": "Brumaclara 1 CL [FICTICIA]"
+            },
+            "legalAddress": {
+              "country": "CL"
+            },
+            "status": "ACTIVE"
+          }
+        },
+        "retrieved_at": "2026-12-21T21:21:53.060894+00:00"
+      },
+      {
+        "country": "CL",
+        "category": "corporate",
+        "entity": "Brumaclara 1 CL [FICTICIA]",
+        "source_url": "https://www.registrodeempresasysociedades.cl/",
+        "record_id": "SIM-CL-E001-REG",
+        "payload": {
+          "legal_name": "Brumaclara 1 CL [FICTICIA]",
+          "registry_id": "SIM-CL-E001-REG",
+          "acquisition": "local_registry_export"
+        },
+        "retrieved_at": "2026-12-21T21:21:53.061445+00:00"
+      },
+      {
+        "country": "CL",
+        "category": "procurement",
+        "entity": "Brumaclara 1 CL [FICTICIA]",
+        "source_url": "https://www.mercadopublico.cl/",
+        "record_id": "licitaciones.json:SIM-CL-E001-LIC",
+        "payload": {
+          "supplier_rut": "SIM-CL-E001",
+          "supplier_code": "SIM-CL-E001",
+          "record": {
+            "Codigo": "SIM-CL-E001-LIC",
+            "Monto": 10000,
+            "Moneda": "CLP",
+            "Nombre": "Contrato sintético"
+          },
+          "record_type": "licitaciones.json"
+        },
+        "retrieved_at": "2026-12-21T21:21:53.061706+00:00"
+      },
+      {
+        "country": "CL",
+        "category": "procurement",
+        "entity": "Brumaclara 1 CL [FICTICIA]",
+        "source_url": "https://www.mercadopublico.cl/",
+        "record_id": "ordenesdecompra.json:SIM-CL-E001-OC",
+        "payload": {
+          "supplier_rut": "SIM-CL-E001",
+          "supplier_code": "SIM-CL-E001",
+          "record": {
+            "Codigo": "SIM-CL-E001-OC",
+            "Monto": 10000,
+            "Moneda": "CLP",
+            "Nombre": "Contrato sintético"
+          },
+          "record_type": "ordenesdecompra.json"
+        },
+        "retrieved_at": "2026-12-21T21:21:53.061775+00:00"
+      }
+    ],
+    "coverage": [
+      {
+        "source": "GLEIF",
+        "category": "corporate",
+        "status": "queried",
+        "records": 1,
+        "unique_records": 1
+      },
+      {
+        "source": "GLEIF Level 2 (corporate control only)",
+        "category": "beneficial_ownership",
+        "status": "queried",
+        "records": 0,
+        "unique_records": 0,
+        "detail": {
+          "scope": "accounting_consolidation_parents_only",
+          "natural_person_ubo_verified": false,
+          "identity_verified": false,
+          "resolution": "exact_legal_name_candidate",
+          "candidate_count": 1,
+          "parent_checks": [
+            {
+              "relationship": "direct_accounting_parent",
+              "source_url": "https://api.gleif.org/api/v1/lei-records/SIM-CL-E001-LEI/direct-parent",
+              "status": "no_parent_record_returned"
+            },
+            {
+              "relationship": "ultimate_accounting_parent",
+              "source_url": "https://api.gleif.org/api/v1/lei-records/SIM-CL-E001-LEI/ultimate-parent",
+              "status": "no_parent_record_returned"
+            }
+          ],
+          "matching_candidate_count": 1,
+          "candidate_lei": "SIM-CL-E001-LEI",
+          "candidate_legal_name": "Brumaclara 1 CL [FICTICIA]"
+        }
+      },
+      {
+        "source": "Registro de Empresas y Sociedades",
+        "category": "corporate",
+        "status": "queried",
+        "records": 1,
+        "unique_records": 1
+      },
+      {
+        "source": "Official judicial records CL",
+        "category": "judicial",
+        "status": "queried",
+        "records": 0,
+        "unique_records": 0
+      },
+      {
+        "source": "ChileCompra",
+        "category": "procurement",
+        "status": "queried",
+        "records": 2,
+        "unique_records": 2
+      },
+      {
+        "source": "GDELT public news",
+        "category": "news",
+        "status": "queried",
+        "records": 0,
+        "unique_records": 0
+      },
+      {
+        "category": "document_forensics",
+        "status": "not_connected"
+      },
+      {
+        "category": "entity_relationships",
+        "status": "not_connected"
+      },
+      {
+        "category": "evidence_graph",
+        "status": "not_connected"
+      },
+      {
+        "category": "financial_analysis",
+        "status": "not_connected"
+      },
+      {
+        "category": "geospatial",
+        "status": "not_connected"
+      },
+      {
+        "category": "image_forensics",
+        "status": "not_connected"
+      },
+      {
+        "category": "public_documents",
+        "status": "not_connected"
+      },
+      {
+        "category": "public_web",
+        "status": "not_connected"
+      }
+    ],
+    "interpretation": "No results do not establish absence of risk; identity matches require verification."
+  }
+}
