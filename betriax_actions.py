@@ -1,15 +1,71 @@
-"""GitHub Actions runner for the existing integrated Betriax engine."""
+"""Github Actions runner and report publication for the integrated Betriax engine."""
 import argparse
+import base64
 import json
 import os
+import time
+import uuid
 from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 from betriax_core import COUNTRIES
 from betriax_integrated import investigate
 
+REPORT_FORMAT = "betriax-actions-report-v1"
+REPORT_BRANCH = "betriax-reports"
+REPORT_REPOSITORY = "CarlosVargasM/Betriax-Intelligence"
+API_ROOT = "https://api.github.com/repos/" + REPORT_REPOSITORY
+MAX_REPORT_SIZE = 900_000
+
+
+def validate_report_id(report_id):
+    if report_id is None or report_id == "":
+        return None
+    if not isinstance(report_id, str):
+        raise ValueError("report_id debe ser un UUID canónico")
+    try:
+        parsed = uuid.UUID(report_id)
+    except ValueError:
+        raise ValueError("report_id debe ser un UUID canónico") from None
+    if str(parsed) != report_id or parsed.int == 0:
+        raise ValueError("report_id debe ser un UUID canónico no nulo")
+    return report_id
+
+
+def report_id_from_environment():
+    report_id = validate_report_id(os.getenv("BETRIAX_REPORT_ID", ""))
+    # The push-triggered proof uses only synthetic data. Unique deterministic
+    # run+attempt identifiers avoid collisions, overwriting, or pending dispatches.
+    if report_id is None and os.getenv("GITHUB_EVENT_NAME") == "push":
+        if os.getenv("GITHUB_REF") != "refs/heads/main":
+            raise ValueError("Publicación automática permitida solo desde main")
+        run_id = os.getenv("GITHUB_RUN_ID", "")
+        attempt = os.getenv("GITHUB_RUN_ATTEMPT", "")
+        if not run_id.isdigit() or not attempt.isdigit():
+            raise ValueError("Identificador de ejecución GitHub inválido")
+        report_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"https://github.com/{REPORT_REPOSITORY}/actions/runs/{run_id}/attempts/{attempt}"))
+    return report_id
+
+
+def check_publication(mode, report_id, publish_report, confirm_public):
+    report_id = validate_report_id(report_id)
+    if publish_report is not True:
+        return report_id
+    if report_id is None:
+        raise ValueError("Publicar requiere report_id")
+    if mode not in {"public_company", "synthetic"}:
+        raise ValueError("Modo no publicable")
+    if mode == "public_company" and confirm_public is not True:
+        raise ValueError("Publicar una investigación de empresa requiere consentimiento expreso")
+    return report_id
+
 
 def build_report(mode="synthetic", synthetic_id="SIM-CL-E001", country="CL",
-                 entity="", confirm_public=False, include_news=False):
+                 entity="", confirm_public=False, include_news=False,
+                 report_id=None, publish_report=False):
+    report_id = check_publication(mode, report_id, publish_report, confirm_public)
     summary = None
     if mode == "synthetic":
         from test_betriax_300_cases import run_suite
@@ -27,27 +83,136 @@ def build_report(mode="synthetic", synthetic_id="SIM-CL-E001", country="CL",
             raise ValueError("La consulta pública requiere confirmación expresa")
         if country not in COUNTRIES or not isinstance(entity, str) or not 1 <= len(entity.strip()) <= 180:
             raise ValueError("País o razón social inválidos")
-        # This public repository does not accept real person queries, private
-        # files, arbitrary source URLs or personal identifiers as workflow inputs.
-        result = investigate(entity.strip(), country, subject_type="company", include_news=include_news)
+        # Public repo: no real-person query, private files, arbitrary source URLs,
+        # personal identifiers, or data imported from local documents.
+        result = investigate(entity.strip(), country, subject_type="company", include_news=include_news, include_regulator=True)
+        result.setdefault("coverage_notes", [
+            "GLEIF cubre titulares de LEI; no todos los registros mercantiles.",
+            "GLEIF Level 2 identifica controladores contables corporativos, no verifica beneficiarios finales naturales.",
+            "Los registros nacionales, expedientes judiciales y compras públicas requieren un conector operativo o exportaciones autorizadas.",
+            "Una fuente no conectada, con error o sin registros no demuestra ausencia de riesgo.",
+        ])
     else:
         raise ValueError("Modo inválido")
-    return {"format": "betriax-actions-report-v1", "mode": mode, "synthetic": mode == "synthetic",
-            "run_id": os.environ.get("GITHUB_RUN_ID"), "commit": os.environ.get("GITHUB_SHA"),
-            "validation": summary, "result": result}
+    return {"format": REPORT_FORMAT, "mode": mode, "synthetic": mode == "synthetic",
+            "report_id": report_id, "run_id": os.environ.get("GITHUB_RUN_ID"),
+            "commit": os.environ.get("GITHUB_SHA"), "validation": summary, "result": result}
 
 
-if __name__ == "__main__":
+class NoRedirect(HTTPRedirectHandler):
+    """Never forward the publication credential to a redirect target."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def api_request(method, url, token, data=None):
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": "Bearer " + token,
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "Betriax report publisher",
+    }
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(data).encode("utf-8")
+    request = Request(url, data=data, headers=headers, method=method)
+    try:
+        with build_opener(NoRedirect()).open(request, timeout=30) as response:
+            return response.status, json.load(response)
+    except HTTPError as exc:
+        # Avoid outputting response bodies, authorization headers or user input.
+        return exc.code, None
+    except (URLError, TimeoutError, OSError, ValueError):
+        raise RuntimeError("No se pudo comunicar con GitHub para publicar el informe") from None
+
+
+def publish_report_file(report_file, *, report_id, mode, confirm_public, token, repository, request=api_request, retry_wait=time.sleep):
+    report_id = check_publication(mode, report_id, True, confirm_public)
+    if repository.casefold() != REPORT_REPOSITORY.casefold():
+        raise ValueError("Repositorio de publicación no autorizado")
+    if not token:
+        raise ValueError("GitHub Actions no proporcionó credenciales de publicación")
+    report_file = Path(report_file)
+    if report_file.stat().st_size > MAX_REPORT_SIZE:
+        raise ValueError("El informe excede el límite de publicación de 900 KB; consulte el artefacto")
+    report_bytes = report_file.read_bytes()
+    try:
+        report = json.loads(report_bytes)
+    except (UnicodeDecodeError, ValueError):
+        raise ValueError("El informe no es JSON válido") from None
+    if (report.get("format") != REPORT_FORMAT or report.get("report_id") != report_id
+            or report.get("mode") != mode or report.get("synthetic") is not (mode == "synthetic")
+            or not isinstance(report.get("result"), dict)):
+        raise ValueError("El informe no coincide con la solicitud")
+    if mode == "public_company" and report["result"].get("subject_type") != "company":
+        raise ValueError("No se publican investigaciones sobre personas reales")
+    encoded = base64.b64encode(report_bytes).decode("ascii")
+    path = f"reports/{report_id}.json"
+    url = API_ROOT + "/contents/" + path
+    data = {"message": f"Betriax report {report_id}", "content": encoded, "branch": REPORT_BRANCH}
+    existing_url = url + "?" + urlencode({"ref": REPORT_BRANCH})
+
+    # Never pass sha: publication creates only unique paths. On conflict allow
+    # exact replay (not overwrite) and retry branch-head races on new paths.
+    for attempt in range(5):
+        status, _ = request("PUT", url, token, data)
+        if status == 201:
+            return path
+        if status not in {409, 422}:
+            raise RuntimeError(f"GitHub rechazó la publicación del informe (HTTP {status})")
+        get_status, existing = request("GET", existing_url, token)
+        if get_status == 200:
+            if isinstance(existing, dict) and existing.get("encoding") == "base64":
+                try:
+                    existing_bytes = base64.b64decode(existing.get("content", ""), validate=False)
+                except (ValueError, TypeError):
+                    existing_bytes = None
+                if existing_bytes == report_bytes:
+                    return path
+            raise RuntimeError("report_id ya existe con otro contenido; no se sobrescribió")
+        if get_status != 404:
+            raise RuntimeError(f"No se pudo resolver el conflicto de publicación (HTTP {get_status})")
+        if attempt < 4:
+            retry_wait(attempt + 1)
+    raise RuntimeError("GitHub no pudo publicar el informe tras resolver conflictos; el artefacto sigue disponible")
+
+
+def env_true(name):
+    return os.getenv(name, "false").lower() == "true"
+
+
+def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, required=True)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--output", type=Path)
+    action.add_argument("--publish", type=Path)
     args = parser.parse_args()
+    mode = os.getenv("BETRIAX_MODE", "synthetic")
+    report_id = report_id_from_environment()
+    publish = env_true("BETRIAX_PUBLISH_REPORT")
+    confirm_public = env_true("BETRIAX_CONFIRM_PUBLIC")
+    if publish and os.getenv("GITHUB_REF") != "refs/heads/main":
+        raise ValueError("Publicación de informes permitida solo desde main")
+    if args.publish:
+        if not publish:
+            raise ValueError("Publicación no solicitada")
+        path = publish_report_file(args.publish, report_id=report_id, mode=mode,
+            confirm_public=confirm_public, token=os.getenv("GITHUB_TOKEN", ""),
+            repository=os.getenv("GITHUB_REPOSITORY", ""))
+        print("Informe publicado en branch", REPORT_BRANCH, "ruta", path)
+        return
     report = build_report(
-        mode=os.getenv("BETRIAX_MODE", "synthetic"),
+        mode=mode, report_id=report_id, publish_report=publish,
         synthetic_id=os.getenv("BETRIAX_SYNTHETIC_ID", "SIM-CL-E001"),
         country=os.getenv("BETRIAX_COUNTRY", "CL"),
         entity=os.getenv("BETRIAX_ENTITY", ""),
-        confirm_public=os.getenv("BETRIAX_CONFIRM_PUBLIC", "false").lower() == "true",
-        include_news=os.getenv("BETRIAX_NEWS", "false").lower() == "true")
+        confirm_public=confirm_public, include_news=env_true("BETRIAX_NEWS"))
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print("Informe generado. Modo:", report["mode"])
     print("Fuentes consultadas:", sum(c["status"] == "queried" for c in report["result"]["coverage"]))
+    if report_id:
+        print("report_id:", report_id)
+
+
+if __name__ == "__main__":
+    main()

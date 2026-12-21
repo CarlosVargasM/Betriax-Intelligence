@@ -7,6 +7,7 @@ from urllib.request import Request, build_opener
 from urllib.parse import urlencode
 from betriax_procurement_international import PE_API, PE_HOSTS, NoRedirect, download, ocds_releases
 from betriax_official_roles import role_source_plan
+from betriax_peru_sbs import check_sbs_listing
 
 def probe_page(url):
     try:
@@ -41,4 +42,5 @@ if __name__=="__main__":
     with ThreadPoolExecutor(max_workers=4) as pool:
         results=list(pool.map(probe_page,pages))
     results.append(probe_pe())
-    print(json.dumps({"probe":"metadata and synthetic OCID only","results":results},ensure_ascii=False,indent=2))
+    results.append(check_sbs_listing())
+    print(json.dumps({"probe":"metadata, synthetic OCID, and SBS directory structure only","results":results},ensure_ascii=False,indent=2))

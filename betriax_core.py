@@ -51,9 +51,9 @@ class Engine:
         for connector in self.connectors:
             if connector.country != country or subject_type not in getattr(connector, "subject_types", {"company"}):
                 continue
+            count = 0
+            fingerprints = set()
             try:
-                count = 0
-                fingerprints = set()
                 for record in connector.search(entity):
                     if not isinstance(record, Evidence) or record.country != country or record.category != connector.category:
                         raise ValueError("Invalid connector evidence")
@@ -63,9 +63,16 @@ class Engine:
                     evidence[fingerprint] = asdict(record)
                     fingerprints.add(fingerprint)
                     count += 1
-                coverage.append({"source": connector.name, "category": connector.category, "status": "queried", "records": count, "unique_records": len(fingerprints)})
+                item = {"source": connector.name, "category": connector.category, "status": "queried", "records": count, "unique_records": len(fingerprints)}
             except Exception as exc:
-                coverage.append({"source": connector.name, "category": connector.category, "status": "error", "error_type": type(exc).__name__})
+                item = {"source": connector.name, "category": connector.category, "status": "error", "error_type": type(exc).__name__, "records": count, "unique_records": len(fingerprints), "partial_evidence_retained": bool(fingerprints)}
+            detail = getattr(connector, "coverage_detail", None)
+            if isinstance(detail, dict) and detail:
+                # A source can distinguish an empty response, an ambiguous
+                # identifier and an unavailable endpoint beyond the broad
+                # queried/error state. Preserve the nested data for the report.
+                item["detail"] = detail
+            coverage.append(item)
         for category in sorted(CATEGORIES):
             if not any(c["category"] == category for c in coverage):
                 coverage.append({"category": category, "status": "not_connected"})

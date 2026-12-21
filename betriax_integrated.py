@@ -4,6 +4,7 @@ import json
 import os
 from betriax_core import Engine, COUNTRIES
 from betriax_corporate import GleifConnector
+from betriax_peru_sbs import PeruSBSConnector
 from betriax_ownership import OwnershipConnector
 from betriax_procurement import ChileCompraConnector
 from betriax_judicial import JudicialExportConnector
@@ -16,7 +17,8 @@ from betriax_procurement_international import PeruOCDSConnector, ChinaCCGPConnec
 def investigate(entity, country, supplier_rut=None, *, subject_type="company",
                 subject_id=None, registry_export=None, judicial_export=None,
                 person_export=None, official_role_export=None, procurement_export=None,
-                procurement_ocids=(), procurement_notices=(), procurement_supplier_id=None, include_news=None):
+                procurement_ocids=(), procurement_notices=(), procurement_supplier_id=None, include_news=None,
+                include_regulator=False):
     if country not in COUNTRIES or subject_type not in {"company", "person"}:
         raise ValueError("Unsupported country or subject type")
     connectors = []
@@ -24,6 +26,8 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
         if person_export is not None or official_role_export is not None or subject_id is not None:
             raise ValueError("Person inputs require subject_type=person")
         connectors.extend([GleifConnector(country), OwnershipConnector(country)])
+        if country == "PE" and include_regulator:
+            connectors.append(PeruSBSConnector())
         if registry_export is not None:
             connectors.append(RegistryExportConnector(country, **registry_export))
         if judicial_export is not None:
@@ -72,6 +76,7 @@ if __name__ == "__main__":
     parser.add_argument("entity")
     parser.add_argument("--type", choices=["company", "person"], default="company", dest="subject_type")
     parser.add_argument("--subject-id")
+    parser.add_argument("--include-regulator", action="store_true", help="Consultar listado público SBS Perú para compañías")
     parser.add_argument("--supplier-rut")
     parser.add_argument("--person-export")
     parser.add_argument("--official-role-export", help="CSV extract of authorized official professional-role documents")
@@ -100,4 +105,5 @@ if __name__ == "__main__":
           judicial_export=args.judicial_export, person_export=args.person_export,
           official_role_export=args.official_role_export,procurement_export=args.procurement_export,
           procurement_ocids=args.procurement_ocid,procurement_notices=args.procurement_notice,
-          procurement_supplier_id=args.procurement_supplier_id,include_news=args.include_news), ensure_ascii=False, indent=2))
+          procurement_supplier_id=args.procurement_supplier_id,include_news=args.include_news,
+          include_regulator=args.include_regulator), ensure_ascii=False, indent=2))

@@ -48,7 +48,7 @@ class WebTests(TestCase):
         self.assertEqual(json.loads(body)["service"], "betriax-integrated")
         status, body = self.request("/")
         self.assertIn(b"BETRIAX / COMPLIANCE INTELLIGENCE", body)
-        self.assertIn(b"api/investigate", body)
+        self.assertIn(b"betriax-github-investigation.yml", body)
 
     def test_company_integrated_three_countries(self):
         for country in ("CL", "PE", "CN"):

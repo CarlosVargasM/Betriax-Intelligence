@@ -1,6 +1,8 @@
 name: Betriax | Investigación integrada
+run-name: Betriax ${{ inputs.report_id || github.run_id }}
 on:
   push:
+    branches: [main]
     paths:
       - 'betriax_actions.py'
       - 'test_betriax_actions.py'
@@ -34,21 +36,33 @@ on:
         description: 'Consultar noticias publicas de la empresa'
         type: boolean
         default: false
+      report_id:
+        description: 'UUID canonico generado por la interfaz'
+        type: string
+        default: ''
+      publish_report:
+        description: 'Publicar JSON en branch publico betriax-reports; solo datos publicos o sinteticos'
+        type: boolean
+        default: false
 permissions:
   contents: read
+env:
+  BETRIAX_MODE: ${{ inputs.mode || 'synthetic' }}
+  BETRIAX_SYNTHETIC_ID: ${{ inputs.synthetic_id || 'SIM-CL-E001' }}
+  BETRIAX_COUNTRY: ${{ inputs.country || 'CL' }}
+  BETRIAX_ENTITY: ${{ inputs.entity || '' }}
+  BETRIAX_CONFIRM_PUBLIC: ${{ inputs.confirm_public || false }}
+  BETRIAX_NEWS: ${{ inputs.include_news || false }}
+  BETRIAX_REPORT_ID: ${{ inputs.report_id || '' }}
+  BETRIAX_PUBLISH_REPORT: ${{ github.event_name == 'push' || inputs.publish_report || false }}
 jobs:
   investigate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      BETRIAX_MODE: ${{ inputs.mode || 'synthetic' }}
-      BETRIAX_SYNTHETIC_ID: ${{ inputs.synthetic_id || 'SIM-CL-E001' }}
-      BETRIAX_COUNTRY: ${{ inputs.country || 'CL' }}
-      BETRIAX_ENTITY: ${{ inputs.entity || '' }}
-      BETRIAX_CONFIRM_PUBLIC: ${{ inputs.confirm_public || false }}
-      BETRIAX_NEWS: ${{ inputs.include_news || false }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -60,3 +74,25 @@ jobs:
           path: betriax-report.json
           retention-days: 7
           if-no-files-found: error
+  publish:
+    if: ${{ github.event_name == 'push' || inputs.publish_report }}
+    needs: investigate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: betriax-report
+          path: report-artifact
+      - name: Publish report to dedicated branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python betriax_actions.py --publish report-artifact/betriax-report.json
