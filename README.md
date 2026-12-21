@@ -98,7 +98,7 @@ peticiones HTTP al servidor con fuentes simuladas y regresión del motor.
 2. Para iniciar una ejecución desde la página, el operador autorizado debe
    proporcionar un token de acceso personal de GitHub de alcance fino,
    limitado exclusivamente a este repositorio, con permisos de Actions
-   de lectura/escritura y una expiración corta. No comparta el token por
+   de lectura/escritura, Contents de solo lectura y expiración corta. No comparta el token por
    correo/chat, no lo incluya en archivos, ni otorgue permisos de Contents
    de escritura al token del navegador. Consulte las instrucciones oficiales:
    https://docs.github.com/es/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens.
