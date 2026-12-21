@@ -378,7 +378,8 @@ class LatamIds(Module):
 
         if validate_cuit(v):
             matched.append("CUIT/CUIL (AR) válido")
-            links.append(["CUIT Online", f"https://www.cuitonline.com/search.php?q={quote(re.sub(r'\\D', '', v))}"])
+            digits = re.sub(r'\D', '', v)
+            links.append(["CUIT Online", f"https://www.cuitonline.com/search.php?q={quote(digits)}"])
         if validate_ruc_pe(v):
             matched.append("RUC (PE) válido")
             links.append(["SUNAT RUC", "https://e-consultaruc.sunat.gob.pe/cl-ti-itmrconsruc/FrameCriterioBusquedaWeb.jsp"])
