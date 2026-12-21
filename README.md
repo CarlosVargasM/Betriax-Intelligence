@@ -90,3 +90,22 @@ despliegue de backend público.
 
 Pruebas: `python3 -m unittest discover -p 'test_betriax_*.py' -v` incluye
 peticiones HTTP al servidor con fuentes simuladas y regresión del motor.
+
+
+## Ejecución íntegramente en GitHub (sin servidor privado)
+
+1. Abra [Betriax | Investigación integrada](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/workflows/betriax-github-investigation.yml).
+2. Pulse **Run workflow**. El modo predeterminado `synthetic` ejecuta las pruebas
+   y selecciona una entidad ficticia del conjunto de 300 casos.
+3. Cuando termine, descargue el artefacto **betriax-report** desde el resumen de la
+   ejecución (ZIP) y extraiga `betriax-report.json`.
+4. Abra [Betriax Compliance](https://carlosvargasm.github.io/Betriax-Intelligence/),
+   y seleccione el JSON en **Informe generado por GitHub Actions**.
+
+El modo `public_company` requiere confirmación expresa porque el repositorio es
+público. Solo para razones sociales públicas: nunca introducir nombres de personas
+reales ni datos reservados. No se requiere ni se expone un token de GitHub en el
+navegador. Los conectores que dependen de exportaciones autorizadas permanecen
+sin conexión si esas fuentes no están configuradas. No se publican informes en
+GitHub Pages; el usuario los descarga del artefacto y los abre en su navegador.
+La ejecución local anterior es opcional y no se necesita para este flujo.

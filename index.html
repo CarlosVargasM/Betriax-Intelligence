@@ -11,6 +11,14 @@
 <body><header>BETRIAX / COMPLIANCE INTELLIGENCE</header>
 <main>
 <p id="connection" class="status" role="status">Comprobando conexión con el motor integrado…</p>
+<section id="githubMode">
+<h2>Investigación integrada en GitHub</h2>
+<p>Ejecute el motor Python en GitHub Actions. Al finalizar, descargue el artefacto <strong>betriax-report</strong>, extraiga su JSON y ábralo aquí.</p>
+<p><a href="https://github.com/CarlosVargasM/Betriax-Intelligence/actions/workflows/betriax-github-investigation.yml" target="_blank" rel="noopener noreferrer">Abrir ejecución del motor en GitHub</a></p>
+<label>Informe generado por GitHub Actions<input type="file" id="reportFile" accept=".json,application/json"></label>
+<p><small>El repositorio es público: utilice casos ficticios o razones sociales públicas. No ingrese datos personales reales ni información reservada. El informe importado se lee únicamente en este navegador.</small></p>
+</section>
+<h2 style="margin-top:24px">Consulta directa</h2>
 <form id="search">
 <label>País<select id="country"><option value="CL">Chile</option><option value="PE">Perú</option><option value="CN">China</option></select></label>
 <label>Tipo<select id="kind"><option value="company">Empresa</option><option value="person">Persona</option></select></label>
@@ -36,7 +44,19 @@ function render(r){const count=r.evidence.length;panel('Resultado de la investig
 const s=panel('Cobertura de fuentes'),t=el('table');row(t,['Categoría','Fuente','Estado','Registros únicos'],true);for(const c of r.coverage)row(t,[categoryNames[c.category]||c.category,c.source,statuses[c.status]||c.status,c.unique_records]);s.append(t);const unassigned=new Set((r.unassigned_evidence||[]).map(e=>e.source_url+'|'+e.record_id));for(const e of r.evidence)if(!unassigned.has(e.source_url+'|'+e.record_id))evidence(e);if(r.unassigned_evidence?.length){panel('Referencias no atribuidas','Estas referencias no se asignan a un candidato por coincidencia de nombre.');for(const e of r.unassigned_evidence)evidence(e)}}
 function fields(){const person=$('kind').value==='person', chile=$('country').value==='CL';$('entity').placeholder=person?'Nombre según documento público':'Razón social';$('identifierLabel').hidden=!integrated||(!person&&!chile);$('identifierTitle').textContent=person?'Clave de candidato (opcional)':'RUT proveedor verificado (opcional)';$('newsLabel').hidden=!integrated}
 $('kind').onchange=()=>{$('identifier').value='';$('news').checked=$('kind').value==='company';fields()};$('country').onchange=()=>{$('identifier').value='';fields()};
-async function initialize(){try{const response=await fetch('api/health',{cache:'no-store',signal:AbortSignal.timeout(3000)});const h=await response.json();integrated=response.ok&&h.service==='betriax-integrated'&&h.status==='ready'}catch{}$('connection').textContent=integrated?'Motor integrado conectado · Fuentes según configuración local.':'Modo público limitado: solo consulta societaria GLEIF. Para usar el motor completo, ejecute betriax_web.py y abra http://127.0.0.1:8765.';$('kind').disabled=!integrated;$('submit').disabled=false;fields()}
+async function initialize(){try{const response=await fetch('api/health',{cache:'no-store',signal:AbortSignal.timeout(3000)});const h=await response.json();integrated=response.ok&&h.service==='betriax-integrated'&&h.status==='ready'}catch{}$('connection').textContent=integrated?'Motor integrado conectado · Fuentes según configuración local.':'GitHub Pages · Motor integrado disponible en GitHub Actions. Consulta directa limitada a GLEIF.';$('kind').disabled=!integrated;$('submit').disabled=false;fields()}
 $('search').onsubmit=async e=>{e.preventDefault();out.replaceChildren();const country=$('country').value,entity=$('entity').value.trim(),kind=$('kind').value,id=$('identifier').value.trim();if(!entity)return;$('submit').disabled=true;const wait=panel('Consulta','Procesando…');try{if(integrated){const data={country,entity,subject_type:kind,include_news:$('news').checked};if(id&&!$('identifierLabel').hidden)data[kind==='person'?'subject_id':'supplier_rut']=id;const response=await fetch('api/investigate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const r=await response.json();if(!response.ok)throw Error(r.error||'Error del motor');wait.remove();render(r)}else{const u=new URL('https://api.gleif.org/api/v1/lei-records');u.search=new URLSearchParams({'filter[entity.legalName]':entity,'filter[entity.legalAddress.country]':country,'page[size]':'100'});const response=await fetch(u);if(!response.ok)throw Error('HTTP '+response.status);const r=await response.json();wait.remove();panel('Información societaria · GLEIF',r.data.length+' registros en la primera página; cobertura limitada al catálogo LEI.');for(const x of r.data){const a=x.attributes.entity,s=panel(a.legalName.name);s.append(el('pre',JSON.stringify({LEI:x.id,estado:a.status},null,2)));link(s,'https://api.gleif.org/api/v1/lei-records/'+encodeURIComponent(x.id))}panel('Otras fuentes','No conectadas en el modo público estático.')}}catch(err){wait.remove();panel('Consulta no disponible',err.message)}finally{$('submit').disabled=false}};
+function loadActionsReport(data){
+  if(!data||data.format!=='betriax-actions-report-v1'||!['synthetic','public_company'].includes(data.mode)||data.synthetic!==(data.mode==='synthetic'))throw Error('Formato de informe Betriax inválido');
+  const r=data.result;
+  if(!r||!Array.isArray(r.evidence)||!Array.isArray(r.coverage)||!['CL','PE','CN'].includes(r.country)||!['company','person'].includes(r.subject_type)||typeof r.entity!=='string'||typeof r.interpretation!=='string')throw Error('Informe incompleto');
+  if(r.evidence.length>5000||r.coverage.length>500||!r.evidence.every(x=>x&&typeof x.record_id==='string'&&typeof x.source_url==='string'&&typeof x.payload==='object')||!r.coverage.every(x=>x&&typeof x.status==='string')||(r.unassigned_evidence!==undefined&&(!Array.isArray(r.unassigned_evidence)||r.unassigned_evidence.length>5000||!r.unassigned_evidence.every(x=>x&&typeof x.record_id==='string'&&typeof x.source_url==='string'))))throw Error('Informe inválido o demasiado grande');
+  out.replaceChildren();
+  panel(data.synthetic?'INFORME SIMULADO · GITHUB ACTIONS':'INFORME DE EMPRESA · GITHUB ACTIONS',r.entity+' · '+r.country+' · '+(data.synthetic?'Datos ficticios; no constituyen evidencia real.':'Fuentes públicas y cobertura limitada.'));
+  if(data.validation)panel('Validación sintética',data.validation.matched+'/'+data.validation.subjects+' casos coincidentes; '+data.validation.mismatches+' discrepancias.');
+  if(/^\d+$/.test(String(data.run_id||''))){const s=panel('Ejecución de origen');link(s,'https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/'+data.run_id)}
+  render(r);
+}
+$('reportFile').onchange=async()=>{const f=$('reportFile').files?.[0];if(!f)return;try{if(f.size>5000000)throw Error('Informe mayor a 5 MB');loadActionsReport(JSON.parse(await f.text()))}catch(err){out.replaceChildren();panel('Informe no disponible',err.message)}};
 initialize();
 </script></body></html>

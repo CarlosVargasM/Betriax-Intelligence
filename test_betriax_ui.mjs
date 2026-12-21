@@ -11,7 +11,7 @@ class Element {
   get text(){return this.textContent+' '+this.children.map(n=>n.text).join(' ')}
 }
 async function session(online){
-  const ids=Object.fromEntries(['out','connection','search','country','kind','entity','identifier','identifierLabel','identifierTitle','news','newsLabel','submit'].map(k=>[k,new Element()]));
+  const ids=Object.fromEntries(['out','connection','search','country','kind','entity','identifier','identifierLabel','identifierTitle','news','newsLabel','submit','reportFile'].map(k=>[k,new Element()]));
   ids.country.value='CL';ids.kind.value='company';ids.news.checked=true;
   const calls=[];
   const evidence={category:'corporate',entity:'Ficticia',source_url:'https://example.invalid/test',record_id:'SIM-1',payload:{synthetic:true},retrieved_at:'2026-12-21T00:00:00Z'};
@@ -46,10 +46,20 @@ await ids.search.onsubmit({preventDefault});
 assert.equal(JSON.parse(calls.at(-1).opts.body).subject_id,'SIM-CL-P046');
 assert.match(ids.out.text,/identidad no verificada/);
 const staticMode=await session(false);
-assert.match(staticMode.ids.connection.textContent,/Modo público limitado/);
+assert.match(staticMode.ids.connection.textContent,/GitHub Pages/);
 assert.equal(staticMode.ids.kind.disabled,true);
 staticMode.ids.entity.value='Ficticia';
 await staticMode.ids.search.onsubmit({preventDefault});
 assert.match(staticMode.ids.out.text,/No conectadas en el modo público estático/);
 assert.match(staticMode.calls[1].url,/api\.gleif\.org/);
 console.log('UI: integrated company, person ambiguity, identifier selection and static fallback passed');
+
+const report={format:'betriax-actions-report-v1',mode:'synthetic',synthetic:true,run_id:'123',validation:{matched:300,subjects:300,mismatches:0},result:{country:'CL',subject_type:'company',entity:'Ficticia',interpretation:'Simulado',coverage:[],evidence:[]}};
+staticMode.ids.reportFile.files=[{size:200,text:async()=>JSON.stringify(report)}];
+await staticMode.ids.reportFile.onchange();
+assert.match(staticMode.ids.out.text,/INFORME SIMULADO/);
+assert.match(staticMode.ids.out.text,/300\/300/);
+staticMode.ids.reportFile.files=[{size:20,text:async()=>JSON.stringify({bad:true})}];
+await staticMode.ids.reportFile.onchange();
+assert.match(staticMode.ids.out.text,/Formato de informe Betriax inválido/);
+console.log('UI: GitHub Actions report import and invalid report handling passed');

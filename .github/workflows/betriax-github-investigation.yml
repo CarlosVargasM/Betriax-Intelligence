@@ -1,0 +1,62 @@
+name: Betriax | Investigación integrada
+on:
+  push:
+    paths:
+      - 'betriax_actions.py'
+      - 'test_betriax_actions.py'
+      - '.github/workflows/betriax-github-investigation.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Simulacion sin red o empresa de informacion publica'
+        type: choice
+        options: [synthetic, public_company]
+        default: synthetic
+        required: true
+      synthetic_id:
+        description: 'Caso ficticio SIM-CL-E001 a SIM-CN-P050 (solo modo synthetic)'
+        type: string
+        default: SIM-CL-E001
+      country:
+        description: 'Pais (solo empresa publica)'
+        type: choice
+        options: [CL, PE, CN]
+        default: CL
+      entity:
+        description: 'Razon social publica; no nombres de personas ni datos privados'
+        type: string
+        default: ''
+      confirm_public:
+        description: 'Confirmo que la consulta y el informe pueden ser visibles en este repositorio publico'
+        type: boolean
+        default: false
+      include_news:
+        description: 'Consultar noticias publicas de la empresa'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  investigate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BETRIAX_MODE: ${{ inputs.mode || 'synthetic' }}
+      BETRIAX_SYNTHETIC_ID: ${{ inputs.synthetic_id || 'SIM-CL-E001' }}
+      BETRIAX_COUNTRY: ${{ inputs.country || 'CL' }}
+      BETRIAX_ENTITY: ${{ inputs.entity || '' }}
+      BETRIAX_CONFIRM_PUBLIC: ${{ inputs.confirm_public || false }}
+      BETRIAX_NEWS: ${{ inputs.include_news || false }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_betriax_actions
+      - run: python betriax_actions.py --output betriax-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: betriax-report
+          path: betriax-report.json
+          retention-days: 7
+          if-no-files-found: error
