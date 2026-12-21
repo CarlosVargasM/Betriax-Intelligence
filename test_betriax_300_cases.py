@@ -10,7 +10,7 @@ from betriax_ownership import OwnershipConnector
 from betriax_registry_import import RegistryExportConnector
 from betriax_judicial import JudicialExportConnector
 from betriax_procurement import ChileCompraConnector
-from betriax_public_web import PublicNews
+from betriax_public_web import PublicNews, CorporateAdverseMedia
 from betriax_national_sources import REGISTRIES
 from betriax_people import person_connectors
 
@@ -58,7 +58,7 @@ def request_purchase(url,**kw):
     s=next(s for s in subjects if s["id"]==key)
     return res({"Listado":[{"Codigo":key+("-LIC" if "licitaciones" in p.path else "-OC"),"Monto":s["i"]*10000,"Moneda":"CLP","Nombre":"Contrato sintético"}]})
 def request_news(req,**kw):
-    name=parse_qs(urlsplit(req.full_url).query)["query"][0].strip('"')
+    name=parse_qs(urlsplit(req.full_url).query)["query"][0].split('"')[1]
     data=[]
     for s in subjects:
         if s["name"]==name and s["i"]<=40 and s["i"]%5==0:
@@ -109,7 +109,7 @@ def run_suite(output=None):
                         registry_export={"source_name":REGISTRIES[c][0]["name"],"path":reg,"name_column":"name","id_column":"id"} if company else None,
                         judicial_export=court if company else None,person_export=people if not company else None,
                         include_news=True)
-                    adapters=[GleifConnector(c),OwnershipConnector(c),RegistryExportConnector(c,REGISTRIES[c][0]["name"],reg,"name","id"),JudicialExportConnector(c,court),PublicNews(c)]
+                    adapters=[GleifConnector(c),OwnershipConnector(c),RegistryExportConnector(c,REGISTRIES[c][0]["name"],reg,"name","id"),JudicialExportConnector(c,court),CorporateAdverseMedia(c) if company else PublicNews(c)]
                     if company and c=="CL":adapters.append(ChileCompraConnector({name:s["id"]},ticket="SIMULATED"))
                     if not company:adapters.extend(person_connectors(c,people))
                     direct=Engine(adapters).investigate(name,c,subject_type="company" if company else "person")

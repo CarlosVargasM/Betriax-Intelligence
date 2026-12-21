@@ -85,11 +85,12 @@ def build_report(mode="synthetic", synthetic_id="SIM-CL-E001", country="CL",
             raise ValueError("País o razón social inválidos")
         # Public repo: no real-person query, private files, arbitrary source URLs,
         # personal identifiers, or data imported from local documents.
-        result = investigate(entity.strip(), country, subject_type="company", include_news=include_news, include_regulator=True)
+        result = investigate(entity.strip(), country, subject_type="company", include_news=include_news, include_regulator=True, include_sanctions=True, include_registry=True)
         result.setdefault("coverage_notes", [
             "GLEIF cubre titulares de LEI; no todos los registros mercantiles.",
             "GLEIF Level 2 identifica controladores contables corporativos, no verifica beneficiarios finales naturales.",
             "Los registros nacionales, expedientes judiciales y compras públicas requieren un conector operativo o exportaciones autorizadas.",
+            "Las listas de sanciones son globales: una coincidencia de nombre debe verificarse con identificadores y no equivale a una atribución.",
             "Una fuente no conectada, con error o sin registros no demuestra ausencia de riesgo.",
         ])
     else:

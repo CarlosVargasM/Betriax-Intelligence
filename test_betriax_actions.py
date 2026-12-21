@@ -34,7 +34,7 @@ class ActionsTests(TestCase):
         with patch("betriax_actions.investigate", return_value={"coverage": [], "evidence": []}) as engine:
             r = build_report("public_company", entity="Empresa ficticia", country="PE", confirm_public=True)
             self.assertFalse(r["synthetic"])
-            engine.assert_called_once_with("Empresa ficticia", "PE", subject_type="company", include_news=False, include_regulator=True)
+            engine.assert_called_once_with("Empresa ficticia", "PE", subject_type="company", include_news=False, include_regulator=True, include_sanctions=True, include_registry=True)
 
 
 class PublicationTests(TestCase):

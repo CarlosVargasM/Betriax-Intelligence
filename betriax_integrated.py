@@ -3,13 +3,17 @@ import argparse
 import json
 import os
 from betriax_core import Engine, COUNTRIES
+from betriax_national_sources import registry_lookup_plan
+from betriax_judicial import judicial_search_route
+from betriax_sanctions import sanctions_connectors
 from betriax_corporate import GleifConnector
 from betriax_peru_sbs import PeruSBSConnector
 from betriax_ownership import OwnershipConnector
 from betriax_procurement import ChileCompraConnector
 from betriax_judicial import JudicialExportConnector
 from betriax_registry_import import RegistryExportConnector
-from betriax_public_web import PublicNews
+from betriax_public_web import PublicNews, CorporateAdverseMedia
+from betriax_national_public import ChileCMFBanksConnector, PeruSUNATConnector
 from betriax_people import person_connectors
 from betriax_official_roles import OfficialRoleConnector, role_source_plan
 from betriax_procurement_international import PeruOCDSConnector, ChinaCCGPConnector
@@ -18,7 +22,7 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
                 subject_id=None, registry_export=None, judicial_export=None,
                 person_export=None, official_role_export=None, procurement_export=None,
                 procurement_ocids=(), procurement_notices=(), procurement_supplier_id=None, include_news=None,
-                include_regulator=False):
+                include_regulator=False, include_sanctions=False, include_registry=False):
     if country not in COUNTRIES or subject_type not in {"company", "person"}:
         raise ValueError("Unsupported country or subject type")
     connectors = []
@@ -28,6 +32,10 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
         connectors.extend([GleifConnector(country), OwnershipConnector(country)])
         if country == "PE" and include_regulator:
             connectors.append(PeruSBSConnector())
+        if country == "CL" and include_regulator:
+            connectors.append(ChileCMFBanksConnector())
+        if country == "PE" and include_registry:
+            connectors.append(PeruSUNATConnector())
         if registry_export is not None:
             connectors.append(RegistryExportConnector(country, **registry_export))
         if judicial_export is not None:
@@ -55,11 +63,18 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
             connectors.extend(person_connectors(country, person_export))
         if official_role_export is not None:
             connectors.append(OfficialRoleConnector(country,official_role_export))
+    if include_sanctions:
+        connectors.extend(sanctions_connectors(country, subject_type))
     # Company news is part of the integrated flow; person name-only news requires opt-in.
     news_enabled = include_news if include_news is not None else subject_type == "company"
     if news_enabled:
-        connectors.append(PublicNews(country))
+        connectors.append(CorporateAdverseMedia(country) if subject_type == "company" else PublicNews(country))
     result=Engine(connectors).investigate(entity, country, subject_type=subject_type, subject_id=subject_id)
+    if subject_type == "company":
+        for item in result["coverage"]:
+            if item["status"] == "not_connected" and item["category"] == "judicial":
+                item["detail"] = judicial_search_route(country, entity)
+        result["national_registry_routes"] = registry_lookup_plan(country, entity)
     if subject_type=="company" and country in {"PE","CN"}:
         result["procurement_scope"]={
             "status":"bounded_source" if procurement_export is not None or procurement_ocids or procurement_notices else "source_required",
@@ -76,6 +91,8 @@ if __name__ == "__main__":
     parser.add_argument("entity")
     parser.add_argument("--type", choices=["company", "person"], default="company", dest="subject_type")
     parser.add_argument("--subject-id")
+    parser.add_argument("--include-registry", action="store_true", help="Consultar padrón tributario público cuando esté disponible")
+    parser.add_argument("--include-sanctions", action="store_true", help="Consultar listas oficiales internacionales de sanciones")
     parser.add_argument("--include-regulator", action="store_true", help="Consultar listado público SBS Perú para compañías")
     parser.add_argument("--supplier-rut")
     parser.add_argument("--person-export")
@@ -106,4 +123,4 @@ if __name__ == "__main__":
           official_role_export=args.official_role_export,procurement_export=args.procurement_export,
           procurement_ocids=args.procurement_ocid,procurement_notices=args.procurement_notice,
           procurement_supplier_id=args.procurement_supplier_id,include_news=args.include_news,
-          include_regulator=args.include_regulator), ensure_ascii=False, indent=2))
+          include_regulator=args.include_regulator, include_sanctions=args.include_sanctions, include_registry=args.include_registry), ensure_ascii=False, indent=2))
