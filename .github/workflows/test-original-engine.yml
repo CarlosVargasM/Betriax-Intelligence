@@ -1,7 +1,7 @@
 name: Test original engine
 on:
   push:
-    paths: ['.github/workflows/test-original-engine.yml']
+    paths: ['.github/workflows/test-original-engine.yml', 'original-engine/**/*.py', 'original-engine/app/resources/*.json', 'original-engine/requirements.txt']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +17,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt
+      - run: python -m compileall -q app
       - run: python -m app.cli --help
       - run: python -m app.cli scan --help
       - name: Test synthetic alias response classification
