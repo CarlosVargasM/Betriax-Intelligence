@@ -4,6 +4,8 @@ on:
     paths:
       - 'betriax_*.py'
       - 'test_betriax_*.py'
+      - 'index.html'
+      - 'test_betriax_ui.mjs'
       - '.github/workflows/betriax-integrated-tests.yml'
   workflow_dispatch:
     inputs:
@@ -20,6 +22,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -p 'test_betriax_*.py' -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node test_betriax_ui.mjs
       - name: Live integrated checks (manual opt-in only)
         if: github.event_name == 'workflow_dispatch' && inputs.live_checks == true
         run: |

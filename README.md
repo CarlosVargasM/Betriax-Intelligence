@@ -44,3 +44,49 @@ diagnósticos y descargar el informe desde el navegador.
 Para probar el motor del visor, ejecuta `node --test test_engine.mjs`.
 Consulta [el método de verificación](docs/metodo.md) para ver las reglas,
 fuentes, límites y opciones de publicación.
+
+
+## Interfaz web integrada de Betriax Compliance
+
+El servidor local ejecuta el motor Python existente; no requiere instalar un framework web.
+
+```sh
+python3 betriax_web.py
+```
+
+Abra http://127.0.0.1:8765 en el navegador. Consulte empresas en CL, PE o CN y revise
+la evidencia y cobertura por fuente. Las consultas de personas utilizan las
+exportaciones profesionales autorizadas configuradas por el operador; por defecto
+no se consultan noticias de personas ni se afirma verificación de identidad.
+
+Opcionalmente, configure fuentes locales con `--sources fuentes.json`. Ejemplo de
+estructura (rutas ficticias: reemplazar por documentos obtenidos legítimamente):
+
+```json
+{
+  "CL": {
+    "registry_export": {
+      "source_name": "Registro de Empresas y Sociedades",
+      "path": "/ruta/autorizada/registro.csv",
+      "name_column": "name",
+      "id_column": "id"
+    },
+    "person_export": "/ruta/autorizada/personas.csv"
+  },
+  "PE": {
+    "official_role_export": "/ruta/autorizada/cargos.csv",
+    "procurement_export": "/ruta/autorizada/ocds.json"
+  }
+}
+```
+
+Los argumentos aceptados corresponden al motor integrado. ChileCompra requiere el
+ticket configurado en el entorno y un RUT de proveedor aportado y verificado.
+No se aceptan rutas de archivos desde el formulario web. El servicio escucha solamente
+en loopback, no registra consultas y no está diseñado para exposición pública.
+GitHub Pages no ejecuta Python: su versión estática conserva una consulta GLEIF
+limitada, señalada expresamente como tal. El servicio local no constituye un
+despliegue de backend público.
+
+Pruebas: `python3 -m unittest discover -p 'test_betriax_*.py' -v` incluye
+peticiones HTTP al servidor con fuentes simuladas y regresión del motor.
