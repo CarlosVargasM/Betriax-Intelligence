@@ -37,3 +37,29 @@ def estimate(country,sector,parameters,reported_usd=None):
         if isinstance(reported_usd,bool) or not isinstance(reported_usd,(int,float)) or not isfinite(reported_usd) or reported_usd<0:raise ValueError("Invalid comparison")
         result["coherence"]={"comparison_usd":reported_usd,"position":"below" if reported_usd<low else "above" if reported_usd>high else "within","interpretation":"Manual review only; compare like-for-like measures and periods; no automatic risk inference"}
     return result
+
+
+FINANCIAL_ORIGINS={"company_due_diligence","commercial_provider","bank","public_disclosure"}
+def financial_inputs(records):
+    """Normalize authorized inputs; preserve conflicting observations and provenance."""
+    output=[]
+    for r in records:
+        if r.get("origin") not in FINANCIAL_ORIGINS:raise ValueError("Unsupported origin")
+        for key in ("source","period","metric","currency","document_reference","verification"):
+            if not isinstance(r.get(key),str) or not r[key].strip():raise ValueError("Missing "+key)
+        if r["verification"] not in {"declared","document_reviewed","independently_verified"}:raise ValueError("Invalid verification")
+        if r["origin"]!="public_disclosure" and not r.get("authorization_reference"):raise ValueError("Authorization reference required")
+        value=r.get("value")
+        if isinstance(value,bool) or not isinstance(value,(int,float)) or not isfinite(value):raise ValueError("Invalid financial value")
+        output.append({k:r[k] for k in ("origin","source","period","metric","currency","document_reference","verification","value")}|{"confidential":r["origin"]!="public_disclosure"})
+    return output
+
+def financial_review(country,sector,parameters,records=(),reported_usd=None):
+    scenario=estimate(country,sector,parameters,reported_usd)
+    observations=financial_inputs(records)
+    groups={}
+    for i,r in enumerate(observations):
+        key=(r["metric"],r["period"],r["currency"])
+        groups.setdefault(key,[]).append(i)
+    conflicts=[{"metric":k[0],"period":k[1],"currency":k[2],"observation_indices":idx} for k,idx in groups.items() if len({observations[i]["value"] for i in idx})>1]
+    return {"scenario":scenario,"financial_observations":observations,"differences_for_review":conflicts,"scope":"Authorized financial inputs; verification labels supplied by reviewer; no automatic reconciliation or credit decision"}
