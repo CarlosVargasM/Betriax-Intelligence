@@ -1,0 +1,36 @@
+name: Betriax stage 5 person sanctions validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-person-sanctions.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json
+          from betriax_sanctions import SOURCES, PARSERS, fetch, SanctionsConnector
+          failures=0
+          for source in SOURCES:
+              try:
+                  raw=fetch(source[1])
+                  rows,_=PARSERS[source[2]](raw)
+                  persons=[r for r in rows if r.entity_type=="person"]
+                  assert persons
+                  for country in ("CL","PE","CN"):
+                      c=SanctionsConnector(country,*source,subject_type="person",loader=lambda _:raw)
+                      positive=list(c.search(persons[0].names[0][0]))
+                      assert positive
+                      assert not list(c.search("BETRIAX-SYNTHETIC-NONEXISTENT-PERSON-72931"))
+                  print(json.dumps({"source":source[0],"person_rows":len(persons),"countries_tested":3,"positive_negative":"passed"}))
+              except Exception as e:
+                  failures+=1
+                  print(json.dumps({"source":source[0],"error":type(e).__name__}))
+          assert failures==0
+          PY
