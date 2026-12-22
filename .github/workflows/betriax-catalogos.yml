@@ -1,0 +1,44 @@
+name: Betriax etapa 3 catalogos
+on:
+  push:
+    paths:
+      - '.github/workflows/betriax-catalogos.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          python - <<'PY'
+          import json,hashlib,urllib.request,urllib.parse
+          sources={
+            "Sherlock":"https://raw.githubusercontent.com/sherlock-project/sherlock/master/sherlock_project/resources/data.json",
+            "WhatsMyName":"https://raw.githubusercontent.com/WebBreacher/WhatsMyName/main/wmn-data.json",
+            "Maigret":"https://raw.githubusercontent.com/soxoj/maigret/main/maigret/resources/data.json",
+            "OsintHunter":"https://raw.githubusercontent.com/letox4/OsintHunter/9b66033d14da803be0d3260ad1b60e9e22b73679/app/resources/sites.json"}
+          seen=set()
+          report={}
+          for name,url in sources.items():
+              with urllib.request.urlopen(url,timeout=45) as r: raw=r.read(30_000_001)
+              assert len(raw)<=30_000_000
+              data=json.loads(raw)
+              entries=data.get("sites",data)
+              entries=entries if isinstance(entries,list) else list(entries.values())
+              domains=set()
+              valid=0
+              for e in entries:
+                  if not isinstance(e,dict):continue
+                  u=e.get("url") or e.get("uri_check") or ""
+                  if not isinstance(u,str):continue
+                  host=urllib.parse.urlsplit(u).hostname
+                  if host and "{" not in host:
+                      valid+=1
+                      domains.add(host.lower().removeprefix("www."))
+              assert valid>0,name
+              report[name]={"entries":len(entries),"valid_url_entries":valid,"unique_hosts":len(domains),"overlap_hosts":len(domains & seen),"additional_hosts":len(domains-seen),"sha256":hashlib.sha256(raw).hexdigest()}
+              seen.update(domains)
+          print(json.dumps({"sources":report,"unique_hosts":len(seen),"scope":"static metadata only; host counts are not exact upstream runtime platform counts"},indent=2))
+          PY
