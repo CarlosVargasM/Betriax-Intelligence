@@ -3,11 +3,11 @@
 <h2>Fuentes y capacidades de compliance</h2><div class="scroll"><table><thead><tr><th>Revisión</th><th>Fuentes / método</th><th>Estado</th></tr></thead><tbody>
 <tr><td>Entidades jurídicas y control contable</td><td>GLEIF, Level 2</td><td class="ok">Conectadas; alcance LEI y relaciones contables, no beneficiarios naturales.</td></tr>
 <tr><td>Supervisión bancaria</td><td>CMF Chile, SBS Perú</td><td>CMF validada; SBS rechazó el acceso.</td></tr>
-<tr><td>Registro tributario</td><td>SUNAT Perú, SII Chile</td><td class="pending">SUNAT: conector con error de procesamiento real. SII: pendiente.</td></tr>
+<tr><td>Registro tributario</td><td>SUNAT Perú, SII Chile</td><td class="pending">SUNAT: corregido el diagnóstico; pendiente nueva prueba real. SII: pendiente.</td></tr>
 <tr><td>Sanciones</td><td>OFAC SDN, Non-SDN, ONU, Reino Unido</td><td class="ok">Cuatro fuentes verificadas mediante descarga y procesamiento real; coincidencias nominales no acreditan identidad.</td></tr>
 <tr><td>Contrataciones</td><td>ChileCompra, OECE–SEACE, CCGP</td><td class="pending">Fuentes parciales con ticket o exportaciones; búsqueda integral automática pendiente.</td></tr>
 <tr><td>Judicial, titulares reales, PEP</td><td>Poder Judicial, SUNARP, registros nacionales y fuentes de cargos oficiales</td><td class="pending">Pendiente automatización verificable de cobertura completa.</td></tr>
-<tr><td>Noticias</td><td>GDELT</td><td class="pending">Conector integrado; último procesamiento real no válido.</td></tr>
+<tr><td>Noticias</td><td>GDELT</td><td class="pending">Conector corregido; pendiente nueva prueba real.</td></tr>
 </tbody></table></div>
 <h2>Capacidades de los proyectos de referencia</h2><p><a href="https://github.com/letox4/OsintHunter">OsintHunter</a> y <a href="https://github.com/sherlock-project/sherlock">Sherlock</a> son referencias funcionales. Se desarrolla una interfaz propia, sin copiar sus pantallas. Esta matriz agrupa capacidades; no certifica una equivalencia exacta de todos sus módulos.</p>
 <div class="scroll"><table><thead><tr><th>Familia</th><th>Implementación Betriax</th><th>Estado</th></tr></thead><tbody>
@@ -17,7 +17,7 @@
 <tr><td>FININT</td><td>CSV autorizado, duplicados, usos de referencias, importes por moneda, pares recíprocos y ciclos de tres organizaciones.</td><td class="ok"><a href="./finance.html">Laboratorio local</a>; señales de revisión, no atribución de hechos.</td></tr>
 <tr><td>Documentos</td><td>Comparación SHA-256, firma inicial de formato y diferencias de líneas de texto.</td><td class="ok">Laboratorio local; PDF/Office estructural, OCR y metadatos detallados aún pendientes.</td></tr>
 <tr><td>Informe</td><td>HTML, PDF mediante impresión, JSON.</td><td class="ok">Operativo con los datos recuperados.</td></tr>
-<tr><td>Infraestructura digital, dominio, geoinformación, análisis de imágenes</td><td>Referencia funcional; sin seguimiento de personas ni explotación de infraestructura.</td><td class="pending">Pendiente de implementación y prueba.</td></tr>
-<tr><td>Evaluación de riesgo y contraste de hipótesis</td><td>Se conserva evidencia e incertidumbre por fuente sin asignar culpabilidad.</td><td class="pending">Matriz analítica por desarrollar.</td></tr>
-<tr><td>Catálogo completo de plataformas originales</td><td>Sin integración masiva. La búsqueda de alias se limita a organizaciones en dos plataformas públicas.</td><td class="pending">No se declara completado Sherlock ni OsintHunter.</td></tr>
+<tr><td>Infraestructura digital, dominio y geoinformación</td><td>Referencia funcional; sin seguimiento de personas ni explotación de infraestructura.</td><td class="pending">Pendiente de implementación y prueba.</td></tr>
+<tr><td>Integridad de imágenes</td><td>PNG: firma, dimensiones, CRC, bloques, datos posteriores a IEND y SHA-256.</td><td class="ok"><a href="./finance.html">Laboratorio local</a>; no autentica contenido ni detecta toda alteración.</td></tr><tr><td>Contraste de hipótesis</td><td>Matriz manual con referencias de evidencia, compatibilidad y contradicciones; sin calificar personas.</td><td class="ok"><a href="./finance.html">Laboratorio local</a>; evaluación integral de riesgos pendiente.</td></tr>
+<tr><td>Catálogo completo de plataformas originales</td><td>Inventario estático: 61 módulos declarados de OsintHunter y 572 plataformas de Sherlock. <a href="https://github.com/CarlosVargasM/Betriax-Intelligence/blob/main/INVENTARIO_REFERENCIAS.md">Ver inventario</a>. No equivale a integración; búsqueda de presencia corporativa en dos plataformas.</td><td class="pending">No se declara completado Sherlock ni OsintHunter.</td></tr>
 </tbody></table></div><p><small>Acceso y alcance por fuente: <a href="https://github.com/CarlosVargasM/Betriax-Intelligence/actions/workflows/betriax-live-check.yml">pruebas reales</a>.</small></p></body></html>

@@ -20,11 +20,11 @@
 | 12 | Noticias adversas | En corrección |
 | 13 | Análisis financiero | Parcial |
 | 14 | Análisis forense documental | Parcial |
-| 15 | Análisis forense de imágenes | Pendiente |
+| 15 | Análisis forense de imágenes | Parcial: integridad PNG local, pruebas aprobadas |
 | 16 | Inteligencia geográfica empresarial | Pendiente |
 | 17 | Grafo de relaciones y evidencias | Versión inicial operativa |
 | 18 | Cronología de evidencias | Versión inicial operativa |
-| 19 | Evaluación de riesgos y contraste de hipótesis | Pendiente |
+| 19 | Evaluación de riesgos y contraste de hipótesis | Parcial: matriz manual local y exportación; riesgo integral pendiente |
 | 20 | Generación de informes consolidados | Operativa |
 | 21 | Validación integral con consultas reales | Pendiente |
 
@@ -76,3 +76,5 @@ Matriz operativa: [cobertura.html](cobertura.html).
 - 21-12-2026: [inventario de referencias](INVENTARIO_REFERENCIAS.md): 61 nombres de módulos estáticos y 572 entradas Sherlock verificadas como catálogo; quedan extensiones dinámicas y capacidades fuera del registro.
 - SUNAT: validación de esquema y diagnóstico seguro por etapa de procesamiento; GDELT: uso de ventana predeterminada y diagnóstico de respuesta inválida. 65 pruebas Python y regresión de interfaz aprobadas localmente. Comprobación real pendiente de GitHub Actions; no se declaran conectores operativos todavía.
 - Continuar con etapas independientes sin esperar resolución de fuentes que rechazan acceso.
+
+- Laboratorio local: se implementó revisión PNG (firma, dimensiones, CRC, IEND, SHA-256) y contraste manual de dos hipótesis con referencias de evidencia y exportación JSON. Nueve verificaciones nuevas más regresión de interfaz y financiera aprobadas. No se afirma autenticidad, manipulación, clasificación de riesgo ni cobertura de otros formatos.

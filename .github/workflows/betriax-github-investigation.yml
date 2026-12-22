@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - 'betriax_actions.py'
+      - 'index.html'
+      - 'finance.html'
+      - 'cobertura.html'
+      - 'test_betriax_finance.mjs'
+      - 'test_betriax_ui.mjs'
       - 'test_betriax_actions.py'
       - '.github/workflows/betriax-github-investigation.yml'
   workflow_dispatch:

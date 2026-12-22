@@ -15,3 +15,10 @@ const diff=await api.compareDocuments(a,b);assert.equal(diff.same_hash,false);as
 assert.equal((await api.compareDocuments(a,a)).same_hash,true);
 const pdf=enc.encode('%PDF-1.7');assert.equal((await api.compareDocuments(pdf,pdf)).text_comparison.available,false);
 console.log('Análisis local: 10 verificaciones correctas.');
+const png=Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/1uoAAAAASUVORK5CYII=','base64'));
+const image=await api.inspectPng(png);assert.equal(image.width,1);assert.equal(image.height,1);assert.equal(image.bytes_after_iend,0);
+const appended=Uint8Array.from([...png,1,2]);assert.equal((await api.inspectPng(appended)).bytes_after_iend,2);
+await assert.rejects(()=>api.inspectPng(png.slice(0,30)));
+const ach=api.contrastHypotheses(['A','B'],[{ref:'EV-1',assessments:['supports','contradicts']},{ref:'EV-2',assessments:['unknown','neutral']}]);assert.equal(ach.hypotheses[0].supports,1);assert.equal(ach.hypotheses[1].contradicts,1);assert.equal(ach.hypotheses[0].unknown,1);
+assert.throws(()=>api.contrastHypotheses(['A','B'],[{ref:'EV-1',assessments:['supports','contradicts']},{ref:'EV-1',assessments:['unknown','neutral']}]));
+console.log('Imagen PNG y contraste de hipótesis: 9 verificaciones correctas.');
