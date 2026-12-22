@@ -37,6 +37,13 @@ class ActionsTests(TestCase):
             engine.assert_called_once_with("Empresa ficticia", "PE", subject_type="company", include_news=False, include_regulator=True, include_sanctions=True, include_registry=True, include_presence=True)
 
 
+    def test_domain_passed_only_to_company_engine(self):
+        with patch("betriax_actions.investigate", return_value={"coverage": [], "evidence": []}) as engine:
+            build_report("public_company", entity="Empresa ficticia", country="PE", confirm_public=True, corporate_domain="example.org")
+            self.assertEqual(engine.call_args.kwargs["corporate_domain"],"example.org")
+        with self.assertRaises(ValueError):
+            build_report(corporate_domain="example.org")
+
 class PublicationTests(TestCase):
     report_id = "12345678-1234-4abc-abcd-0123456789ab"
 

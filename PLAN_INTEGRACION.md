@@ -9,19 +9,19 @@
 | 1 | Motor propio de consultas | Completado |
 | 2 | Infraestructura GitHub y publicación web | Completado |
 | 3 | Inventario completo de módulos y fuentes originales | Parcial: 62 módulos documentados OsintHunter (61 estáticos + 1 YAML); 572 plataformas Sherlock inventariadas |
-| 4 | Registros societarios y tributarios | Parcial |
+| 4 | Registros societarios y tributarios | Parcial: SUNAT recupera 2 candidatos tras recorrer archivo; 1 fila excluida |
 | 5 | Listas internacionales de sanciones | Parcial |
 | 6 | Personas políticamente expuestas (PEP) | Pendiente |
 | 7 | Antecedentes judiciales y concursales | Pendiente |
 | 8 | Contrataciones públicas | Parcial |
 | 9 | Beneficiarios finales y relaciones societarias | Parcial |
 | 10 | Integración de Sherlock | Parcial |
-| 11 | Infraestructura digital y dominios | Pendiente |
+| 11 | Infraestructura digital y dominios | Parcial: DNS NS/MX de dominio empresarial declarado; validación local aprobada |
 | 12 | Noticias adversas | En corrección |
 | 13 | Análisis financiero | Parcial |
 | 14 | Análisis forense documental | Parcial |
 | 15 | Análisis forense de imágenes | Parcial: integridad PNG local, pruebas aprobadas |
-| 16 | Inteligencia geográfica empresarial | Parcial: ciudad/región declarada de GLEIF, pruebas locales aprobadas |
+| 16 | Inteligencia geográfica empresarial | Parcial: 8 evidencias reales de ciudad/región declarada; China pendiente de nueva prueba |
 | 17 | Grafo de relaciones y evidencias | Versión inicial operativa |
 | 18 | Cronología de evidencias | Versión inicial operativa |
 | 19 | Evaluación de riesgos y contraste de hipótesis | Parcial: matriz manual local y exportación; riesgo integral pendiente |
@@ -90,3 +90,7 @@ Matriz operativa: [cobertura.html](cobertura.html).
 - Etapa 16: geografía empresarial por ciudad, región y país de GLEIF derivada de evidencia existente, sin nuevos accesos ni geolocalización personal. 6 pruebas nuevas aprobadas; validación real pendiente.
 - Continuidad: workflow [betriax-continuidad.yml](.github/workflows/betriax-continuidad.yml) ejecuta diariamente a las 08:17 UTC los cuatro conectores pendientes seleccionados (SUNAT, SBS, GitLab y GDELT) en paralelo, conserva aprobación acotada y reintenta errores/estados parciales. El punto de continuación se escribe en `ESTADO_FUENTES.json` en main; también hay ejecución manual y por cambios. No realiza programación de nuevas funciones ni sustituye intervención de desarrollo. Se respeta el límite de GitHub Actions y la programación puede desactivarse tras 60 días sin actividad del repositorio.
 - Regresión: 75 pruebas Python, 300/300 casos ficticios y pruebas de interfaz y laboratorio aprobadas localmente.
+
+- [Primer monitor automático 50948910356](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50948910356) finalizado y checkpoint persistido: [ESTADO_FUENTES.json](ESTADO_FUENTES.json). SUNAT recorrió 18.598.490 filas válidas y excluyó una irregular; recuperó dos coincidencias sin confirmar identidad. SBS sigue inaccesible; GitLab HTTP 500, GDELT HTTP 429. El reintento automático diario continúa para fuentes bloqueadas; para SUNAT, si el archivo se recorrió y solo quedan anomalías del proveedor, cadencia semanal para evitar repetir descargas voluminosas. Revalidación manual posible.
+- [50948910394](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50948910394): geografía derivada de datos reales: Chile 6, Perú 2, China 0 con nombre en inglés. Se añadió el respaldo por nombres alternativos y transliterados de GLEIF cuando la razón social nativa no devuelve coincidencias, comparando exactitud normalizada y sin atribuir identidad. Nueva prueba real pendiente.
+- Etapa 11: dominio empresarial público opcional en consulta integrada GitHub Actions. Conector DNS NS/MX limitado, no escaneo de IP, no enumeración de personas, no atribución automática de propiedad. 8 pruebas específicas; conexión real pendiente. Se conserva el punto de continuación en el monitor y en este plan.

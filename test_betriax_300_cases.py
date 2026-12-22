@@ -32,6 +32,7 @@ def matches(c,name,kind=None):
 def request_gleif(req,**kw):
     q=parse_qs(urlsplit(req.full_url).query)
     c=q["filter[entity.legalAddress.country]"][0]
+    if "filter[entity.legalName]" not in q:return res({"data":[],"links":{"next":None}})
     n=q["filter[entity.legalName]"][0]
     rows=[]
     for s in matches(c,n,"empresa"):

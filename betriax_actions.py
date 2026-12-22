@@ -64,10 +64,11 @@ def check_publication(mode, report_id, publish_report, confirm_public):
 
 def build_report(mode="synthetic", synthetic_id="SIM-CL-E001", country="CL",
                  entity="", confirm_public=False, include_news=False,
-                 report_id=None, publish_report=False):
+                 report_id=None, publish_report=False, corporate_domain=""):
     report_id = check_publication(mode, report_id, publish_report, confirm_public)
     summary = None
     if mode == "synthetic":
+        if corporate_domain:raise ValueError("El dominio requiere modo empresa pública")
         from test_betriax_300_cases import run_suite
         if not isinstance(synthetic_id, str) or not synthetic_id.startswith("SIM-"):
             raise ValueError("Se requiere un identificador ficticio del conjunto de pruebas")
@@ -85,7 +86,8 @@ def build_report(mode="synthetic", synthetic_id="SIM-CL-E001", country="CL",
             raise ValueError("País o razón social inválidos")
         # Public repo: no real-person query, private files, arbitrary source URLs,
         # personal identifiers, or data imported from local documents.
-        result = investigate(entity.strip(), country, subject_type="company", include_news=include_news, include_regulator=True, include_sanctions=True, include_registry=True, include_presence=True)
+        opts={"corporate_domain":corporate_domain.strip()} if corporate_domain and corporate_domain.strip() else {}
+        result = investigate(entity.strip(), country, subject_type="company", include_news=include_news, include_regulator=True, include_sanctions=True, include_registry=True, include_presence=True, **opts)
         result.setdefault("coverage_notes", [
             "GLEIF cubre titulares de LEI; no todos los registros mercantiles.",
             "GLEIF Level 2 identifica controladores contables corporativos, no verifica beneficiarios finales naturales.",
@@ -207,7 +209,7 @@ def main():
         synthetic_id=os.getenv("BETRIAX_SYNTHETIC_ID", "SIM-CL-E001"),
         country=os.getenv("BETRIAX_COUNTRY", "CL"),
         entity=os.getenv("BETRIAX_ENTITY", ""),
-        confirm_public=confirm_public, include_news=env_true("BETRIAX_NEWS"))
+        confirm_public=confirm_public, include_news=env_true("BETRIAX_NEWS"), corporate_domain=os.getenv("BETRIAX_DOMAIN",""))
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print("Informe generado. Modo:", report["mode"])
     print("Fuentes consultadas:", sum(c["status"] == "queried" for c in report["result"]["coverage"]))

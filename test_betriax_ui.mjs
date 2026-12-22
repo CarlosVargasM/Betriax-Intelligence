@@ -22,7 +22,7 @@ const result={country:'CL',subject_type:'company',entity:'Empresa ficticia',inte
 const syntheticReport={format:'betriax-actions-report-v1',mode:'synthetic',synthetic:true,report_id:ID,run_id:'123',validation:{matched:300,subjects:300,mismatches:0},result};
 const makeRes=(status,data)=>({ok:status>=200&&status<300,status,json:async()=>data});
 function session({dispatchStatus=204,failRun=false,readyFirst=false,wrongId=false,reportMode='synthetic',startupQuery=''}={}){
- const ids=Object.fromEntries(['out','connection','search','mode','country','syntheticId','syntheticLabel','entity','entityLabel','news','newsLabel','consent','consentLabel','token','submit','stop','reportFile','reportLookup','reportId','lookupSubmit','gleifSearch','gleifCountry','gleifEntity','gleifSubmit','gleifOut','appStyle','reportStyle'].map(k=>[k,new Element()])); ids.country.value='CL';ids.mode.value='synthetic';ids.news.checked=true;ids.gleifCountry.value='CL';
+ const ids=Object.fromEntries(['out','connection','search','mode','country','syntheticId','syntheticLabel','entity','entityLabel','domain','domainLabel','news','newsLabel','consent','consentLabel','token','submit','stop','reportFile','reportLookup','reportId','lookupSubmit','gleifSearch','gleifCountry','gleifEntity','gleifSubmit','gleifOut','appStyle','reportStyle'].map(k=>[k,new Element()])); ids.country.value='CL';ids.mode.value='synthetic';ids.news.checked=true;ids.gleifCountry.value='CL';
  const downloads=[],printed=[],body=new Element('body'),objects=new Map();let seq=0;
  ids.appStyle.textContent='body{font-family:sans-serif}';ids.reportStyle.textContent='.report-paper{color:#333}';
  class LocalURL extends URL {}
@@ -68,9 +68,9 @@ const preventDefault=()=>{};
  ids.mode.value='public_company';ids.mode.onchange();ids.entity.value='Empresa real pública';ids.token.value=TOKEN;ids.news.checked=true;
  assert.equal(ids.entityLabel.hidden,false);assert.equal(ids.consent.checked,false);
  await ids.search.onsubmit({preventDefault});assert.match(ids.out.text,/Confirmación necesaria/);assert.equal(calls.length,0);
- ids.consent.checked=true;ids.token.value=TOKEN;await ids.search.onsubmit({preventDefault});
+ ids.consent.checked=true;ids.domain.value='example.org';ids.token.value=TOKEN;await ids.search.onsubmit({preventDefault});
  const inputs=JSON.parse(calls[0].opts.body).inputs;
- assert.equal(inputs.confirm_public,'true');assert.equal(inputs.publish_report,'true');assert.equal(inputs.include_news,'true');assert.equal(inputs.entity,'Empresa real pública');assert.match(ids.out.text,/INFORME DE EMPRESA/);
+ assert.equal(inputs.confirm_public,'true');assert.equal(inputs.publish_report,'true');assert.equal(inputs.include_news,'true');assert.equal(inputs.entity,'Empresa real pública');assert.equal(inputs.corporate_domain,'example.org');assert.match(ids.out.text,/INFORME DE EMPRESA/);
 }
 {
  const {ids,calls}=session({dispatchStatus:403});

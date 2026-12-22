@@ -1,7 +1,7 @@
 import json, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
-from betriax_monitor import classify, run, publish, FORMAT
+from betriax_monitor import classify, run, publish, FORMAT, due, now
 
 class MonitorTests(unittest.TestCase):
     def test_partial_without_evidence_not_clearance(self):
@@ -13,6 +13,11 @@ class MonitorTests(unittest.TestCase):
         result=run({"sunat":{"status":"validated_bounded","records":1}})
         self.assertEqual(set(result["next_automatic"]),{"sbs","gitlab","gdelt"})
         self.assertNotIn("sunat",[call.args[0] for call in probe.call_args_list])
+    def test_large_partial_archive_cooldown(self):
+        recent={"status":"partial","archive_traversed":True,"checked_at":now()}
+        self.assertFalse(due("sunat",recent))
+        self.assertTrue(due("sunat",recent,True))
+        self.assertTrue(due("gdelt",recent))
     def test_publish_leased(self):
         with tempfile.TemporaryDirectory() as td,patch.dict("os.environ",{"GITHUB_REPOSITORY":"CarlosVargasM/Betriax-Intelligence","GITHUB_TOKEN":"fake"}):
             f=Path(td)/"r.json";f.write_text(json.dumps({"format":FORMAT}))

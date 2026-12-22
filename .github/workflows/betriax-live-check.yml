@@ -5,6 +5,8 @@ on:
     paths:
       - 'betriax_live_check.py'
       - 'betriax_geography.py'
+      - 'betriax_domain.py'
+      - 'betriax_corporate.py'
       - 'betriax_sanctions.py'
       - 'betriax_national_public.py'
       - 'betriax_public_web.py'
@@ -20,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        source: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["cl","pe","cn","sanctions","sunat","news","presence"]' || '["cl","pe","cn","sanctions","presence"]') }}
+        source: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["cl","pe","cn","sanctions","sunat","news","presence","dns"]' || '["cl","pe","cn","sanctions","presence","dns"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -24,9 +24,10 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
                 subject_id=None, registry_export=None, judicial_export=None,
                 person_export=None, official_role_export=None, procurement_export=None,
                 procurement_ocids=(), procurement_notices=(), procurement_supplier_id=None, include_news=None,
-                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False):
+                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None):
     if country not in COUNTRIES or subject_type not in {"company", "person"}:
         raise ValueError("Unsupported country or subject type")
+    if corporate_domain and subject_type != "company":raise ValueError("Corporate domain requires company mode")
     connectors = []
     if subject_type == "company":
         if person_export is not None or official_role_export is not None or subject_id is not None:
@@ -65,6 +66,9 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
             connectors.extend(person_connectors(country, person_export))
         if official_role_export is not None:
             connectors.append(OfficialRoleConnector(country,official_role_export))
+    if subject_type == "company" and corporate_domain:
+        from betriax_domain import CorporateDNSConnector
+        connectors.append(CorporateDNSConnector(country,corporate_domain))
     if subject_type == "company" and include_presence:
         connectors.extend(organization_connectors(country))
     if include_sanctions:
@@ -100,6 +104,7 @@ if __name__ == "__main__":
     parser.add_argument("--include-sanctions", action="store_true", help="Consultar listas oficiales internacionales de sanciones")
     parser.add_argument("--include-regulator", action="store_true", help="Consultar listado público SBS Perú para compañías")
     parser.add_argument("--supplier-rut")
+    parser.add_argument("--corporate-domain",help="Dominio empresarial público declarado; no demuestra titularidad")
     parser.add_argument("--person-export")
     parser.add_argument("--official-role-export", help="CSV extract of authorized official professional-role documents")
     parser.add_argument("--procurement-export", help="PE: OCDS JSON; CN: JSON mapping official notice URLs to HTML files")
@@ -128,4 +133,4 @@ if __name__ == "__main__":
           official_role_export=args.official_role_export,procurement_export=args.procurement_export,
           procurement_ocids=args.procurement_ocid,procurement_notices=args.procurement_notice,
           procurement_supplier_id=args.procurement_supplier_id,include_news=args.include_news,
-          include_regulator=args.include_regulator, include_sanctions=args.include_sanctions, include_registry=args.include_registry), ensure_ascii=False, indent=2))
+          include_regulator=args.include_regulator, include_sanctions=args.include_sanctions, include_registry=args.include_registry,corporate_domain=args.corporate_domain), ensure_ascii=False, indent=2))

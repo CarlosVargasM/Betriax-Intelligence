@@ -6,7 +6,7 @@ This is an automatic retry queue for sources, not an autonomous developer.
 import argparse
 import base64
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import json
 import os
 from pathlib import Path
@@ -59,14 +59,26 @@ def load_previous(path):
     if data.get("format")!=FORMAT or not isinstance(data.get("sources"),dict):
         raise ValueError("Invalid monitoring checkpoint")
     return data["sources"]
+def due(key, previous, force=False):
+    if force:return True
+    if previous.get("status")=="validated_bounded":return False
+    if key=="sunat" and previous.get("status")=="partial" and previous.get("archive_traversed") is True:
+        try:
+            checked=datetime.fromisoformat(previous["checked_at"])
+            if checked.tzinfo and datetime.now(timezone.utc)-checked<timedelta(days=7):return False
+        except (ValueError,TypeError,KeyError):
+            pass
+    return True
+
 def run(previous, force=False):
     results={k:v for k,v in previous.items() if k in CASES and isinstance(v,dict)}
-    pending=[k for k in CASES if force or results.get(k,{}).get("status")!="validated_bounded"]
+    pending=[k for k in CASES if due(k,results.get(k,{}),force)]
     with ThreadPoolExecutor(max_workers=3) as pool:
         for key,value in zip(pending,pool.map(probe,pending)):results[key]=value
     return {"format":FORMAT,"updated_at":now(),"commit":os.getenv("GITHUB_SHA"),
             "run_id":os.getenv("GITHUB_RUN_ID"),"sources":results,
             "next_automatic":[k for k in CASES if results.get(k,{}).get("status")!="validated_bounded"],
+            "retry_policy":"Pending sources daily; traversed SUNAT archive with publisher anomalies weekly; manually force to recheck.",
             "next_development":"PLAN_INTEGRACION.md",
             "scope":"Retries only the four selected unresolved connectors; not full 21-stage validation."}
 def publish(path,request=api_request):

@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'betriax_actions.py'
+      - 'betriax_domain.py'
+      - 'test_betriax_domain.py'
       - 'index.html'
       - 'finance.html'
       - 'cobertura.html'
@@ -33,6 +35,10 @@ on:
         description: 'Razon social publica; no nombres de personas ni datos privados'
         type: string
         default: ''
+      corporate_domain:
+        description: "Dominio empresarial público declarado (opcional)"
+        type: string
+        default: ""
       confirm_public:
         description: 'Confirmo que la consulta y el informe pueden ser visibles en este repositorio publico'
         type: boolean
@@ -56,6 +62,7 @@ env:
   BETRIAX_SYNTHETIC_ID: ${{ inputs.synthetic_id || 'SIM-CL-E001' }}
   BETRIAX_COUNTRY: ${{ inputs.country || 'CL' }}
   BETRIAX_ENTITY: ${{ inputs.entity || '' }}
+  BETRIAX_DOMAIN: ${{ inputs.corporate_domain || '' }}
   BETRIAX_CONFIRM_PUBLIC: ${{ inputs.confirm_public || false }}
   BETRIAX_NEWS: ${{ inputs.include_news || false }}
   BETRIAX_REPORT_ID: ${{ inputs.report_id || '' }}
