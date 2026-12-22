@@ -10,23 +10,23 @@
 | 2 | Infraestructura GitHub y publicación web | Completado |
 | 3 | Inventario completo de módulos y fuentes originales | Parcial: 62 módulos documentados OsintHunter (61 estáticos + 1 YAML); 572 plataformas Sherlock inventariadas |
 | 4 | Registros societarios y tributarios | Parcial: SUNAT recupera 2 candidatos tras recorrer archivo; 1 fila excluida |
-| 5 | Listas internacionales de sanciones | Parcial |
+| 5 | Listas internacionales de sanciones | Parcial: cinco fuentes oficiales; Canadá validada, integración en curso |
 | 6 | Personas políticamente expuestas (PEP) | Parcial: fuentes oficiales de cargos públicos y revisión local de extractos; no clasificación automática |
 | 7 | Antecedentes judiciales y concursales | Parcial: extractos judiciales y concursales con fuentes CL/PE/CN; búsqueda real automatizada pendiente |
-| 8 | Contrataciones públicas | Parcial |
+| 8 | Contrataciones públicas | Parcial: búsqueda anual OCDS Perú, Chile/China por acceso o extracto |
 | 9 | Beneficiarios finales y relaciones societarias | Parcial |
 | 10 | Integración de Sherlock | Parcial |
 | 11 | Infraestructura digital y dominios | Parcial: DNS NS/MX de dominio empresarial declarado; prueba real aprobada en dominio de documentación |
 | 12 | Noticias adversas | En corrección |
 | 13 | Análisis financiero | Parcial |
-| 14 | Análisis forense documental | Parcial |
-| 15 | Análisis forense de imágenes | Parcial: integridad PNG local, pruebas aprobadas |
+| 14 | Análisis forense documental | Parcial: SHA-256, diferencias de texto y estructura PDF local |
+| 15 | Análisis forense de imágenes | Parcial: integridad PNG y JPEG local, pruebas aprobadas |
 | 16 | Inteligencia geográfica empresarial | Operativa inicial: 10 evidencias geográficas derivadas reales en CL, PE y CN; cobertura LEI |
 | 17 | Grafo de relaciones y evidencias | Versión inicial operativa |
 | 18 | Cronología de evidencias | Versión inicial operativa |
-| 19 | Evaluación de riesgos y contraste de hipótesis | Parcial: matriz manual local y exportación; riesgo integral pendiente |
+| 19 | Evaluación de riesgos y contraste de hipótesis | Parcial: contraste de hipótesis y revisión documental por categoría; no puntuación automática |
 | 20 | Generación de informes consolidados | Operativa: HTML, PDF por impresión, JSON y CSV |
-| 21 | Validación integral con consultas reales | Parcial: pruebas reales por fuente y flujo integral automatizado en ejecución |
+| 21 | Validación integral con consultas reales | Parcial: flujo integral real ejecutado en CL, PE, CN; 22 evidencias, cobertura incompleta |
 
 ## 2. Orden de ejecución
 
@@ -102,3 +102,11 @@ Matriz operativa: [cobertura.html](cobertura.html).
 - [Validación 50949873410](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50949873410): segunda corrección de GLEIF confirmada. China: 1 candidato de nombre alternativo y 2 evidencias geográficas derivadas. Geografía inicial validada en los tres países (10 evidencias totales de las consultas verificadas), cobertura LEI limitada.
 - Etapa 20: CSV consolidado de evidencias y cobertura con neutralización de fórmulas de hoja de cálculo, generado localmente, además de HTML/PDF/JSON previos. 12 escenarios de interfaz aprobados. XLSX y otros formatos de referencia pendientes si son pertinentes.
 - Etapa 21: [validación integral automatizada](.github/workflows/betriax-validacion-integral.yml) ejecuta el motor completo con una empresa pública de cada país (CL, PE, CN), en paralelo, guardando únicamente resumen de cobertura y cantidades; no publica registros originales. La primera ejecución ha de verificar las fuentes y distinguir las no conectadas, parciales o fallidas. No se considera completada la etapa 21.
+
+- [Validación integral real 50950158656](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50950158656): 3 de 3 ejecuciones completadas. Evidencias recuperadas CL 13, PE 6, CN 3 (22 total). GitLab y GitHub respondieron en las tres consultas con alcance acotado. SUNAT conservó 2 coincidencias pese a una fila excluida; SBS y GDELT continuaron con errores. Las coincidencias no confirman identidad ni ausencia de riesgo. Etapa 21 queda parcial debido a fuentes no conectadas o incompletas.
+- Etapa 5: Canadá GAC integrado solamente en modo empresas. Validación real del XML: 5.830 filas, 1.542 designaciones de organizaciones, 3.557 personas y 731 buques excluidos; consulta ficticia sin coincidencias. Cuatro fuentes previamente validadas permanecen. [Catálogo oficial Canadá](https://open.canada.ca/data/en/dataset/ab076f2e-94b1-4039-bb3d-58002deb826d); nueva prueba GitHub pendiente.
+- Etapa 8: archivo anual OECE/SEACE redistribuido por [Open Contracting Partnership](https://data.open-contracting.org/en/publication/135), CC BY 4.0, selección opcional de año en consulta de empresa Perú; coincidencia exacta y RUC jurídico, referencias de adjudicación/contrato. No acredita pago ni cubre contrataciones excluidas; validación real en GitHub pendiente.
+- Etapas 14–15: comprobaciones estructurales PDF y JPEG sin OCR ni EXIF, procesamiento local y SHA-256, con once pruebas estructurales y siete comprobaciones de integración, incluyendo archivos generados válidos. No certifica autenticidad ni alteración deliberada.
+- Etapas 17–19: índice de procedencia con huella SHA-256 de evidencias, cronología por recuperación y revisión documental por categoría, separando fuentes incompletas de candidatos. No genera clasificación automática de riesgo ni certifica ausencia.
+- Etapa 3: workflow [inventario estático](.github/workflows/betriax-inventario.yml) recupera árbol completo del commit fijado de OsintHunter y persiste metadatos, sin ejecutar código upstream. Primera ejecución pendiente.
+- Regresión local: 112 pruebas Python aprobadas y 13 pruebas Node (incluye 11 estructurales, suites de interfaz y laboratorio). Casos ficticios 300/300.

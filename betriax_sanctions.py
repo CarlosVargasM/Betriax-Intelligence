@@ -263,7 +263,11 @@ class SanctionsConnector:
 
 
 def sanctions_connectors(country, subject_type):
-    return tuple(SanctionsConnector(country, *source, subject_type=subject_type) for source in SOURCES)
+    base=tuple(SanctionsConnector(country, *source, subject_type=subject_type) for source in SOURCES)
+    if subject_type=="company":
+        from betriax_sanctions_extra import CanadaSanctionsConnector
+        return base+(CanadaSanctionsConnector(country),)
+    return base
 
 
 if __name__ == "__main__":

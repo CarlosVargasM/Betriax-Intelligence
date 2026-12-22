@@ -8,6 +8,8 @@ on:
       - 'betriax_domain.py'
       - 'betriax_corporate.py'
       - 'betriax_sanctions.py'
+      - 'betriax_sanctions_extra.py'
+      - 'betriax_procurement_search.py'
       - 'betriax_national_public.py'
       - 'betriax_public_web.py'
       - 'betriax_org_presence.py'
@@ -22,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        source: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["cl","pe","cn","sanctions","sunat","news","presence","dns"]' || '["cl","pe","cn","sanctions","presence","dns"]') }}
+        source: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["cl","pe","cn","sanctions","sunat","news","presence","dns","procurement_pe"]' || '["cl","pe","cn","sanctions","presence","dns","procurement_pe"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

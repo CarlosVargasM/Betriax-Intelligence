@@ -114,7 +114,8 @@ class SanctionsTests(unittest.TestCase):
         self.assertEqual(result["coverage"][0]["detail"]["status"], "completed")
         self.assertEqual(result["coverage"][0]["detail"]["matching_designations"], 0)
         self.assertIn("not establish absence", result["interpretation"])
-        self.assertEqual(len(sanctions_connectors("CL", "company")), 4)
+        self.assertEqual(len(sanctions_connectors("CL", "company")), 5)
+        self.assertEqual(len(sanctions_connectors("CL", "person")), 4)
         self.assertNotEqual(SOURCES[0][1], SOURCES[1][1])
 
 

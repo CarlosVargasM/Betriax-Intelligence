@@ -11,6 +11,8 @@ on:
       - 'finance.html'
       - 'cobertura.html'
       - 'test_betriax_finance.mjs'
+      - 'betriax_file_integrity.js'
+      - 'test_betriax_file_integrity.mjs'
       - 'test_betriax_ui.mjs'
       - 'test_betriax_actions.py'
       - '.github/workflows/betriax-github-investigation.yml'
@@ -39,6 +41,10 @@ on:
         description: "Dominio empresarial público declarado (opcional)"
         type: string
         default: ""
+      procurement_year:
+        description: "Perú, año de archivo anual OCDS (opcional; consulta acotada)"
+        type: string
+        default: ""
       confirm_public:
         description: 'Confirmo que la consulta y el informe pueden ser visibles en este repositorio publico'
         type: boolean
@@ -63,6 +69,7 @@ env:
   BETRIAX_COUNTRY: ${{ inputs.country || 'CL' }}
   BETRIAX_ENTITY: ${{ inputs.entity || '' }}
   BETRIAX_DOMAIN: ${{ inputs.corporate_domain || '' }}
+  BETRIAX_PROCUREMENT_YEAR: ${{ inputs.procurement_year || '' }}
   BETRIAX_CONFIRM_PUBLIC: ${{ inputs.confirm_public || false }}
   BETRIAX_NEWS: ${{ inputs.include_news || false }}
   BETRIAX_REPORT_ID: ${{ inputs.report_id || '' }}
@@ -70,7 +77,7 @@ env:
 jobs:
   investigate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,7 +86,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -v
-      - run: node --test test_betriax_ui.mjs test_betriax_finance.mjs
+      - run: node --test test_betriax_ui.mjs test_betriax_finance.mjs test_betriax_file_integrity.mjs
       - run: python betriax_actions.py --output betriax-report.json
       - uses: actions/upload-artifact@v4
         with:

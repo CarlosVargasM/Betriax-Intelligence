@@ -1,0 +1,39 @@
+name: Betriax | Inventario estático de referencias
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'betriax_upstream_inventory.py'
+      - 'test_betriax_upstream_inventory.py'
+      - '.github/workflows/betriax-inventario.yml'
+permissions:
+  contents: read
+concurrency:
+  group: betriax-inventario
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest test_betriax_upstream_inventory
+      - run: python betriax_upstream_inventory.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upstream-tree-metadata
+          path: upstream-tree.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Persist verified static tree
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python betriax_upstream_inventory.py --publish

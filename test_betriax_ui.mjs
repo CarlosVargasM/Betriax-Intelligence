@@ -22,7 +22,7 @@ const result={country:'CL',subject_type:'company',entity:'Empresa ficticia',inte
 const syntheticReport={format:'betriax-actions-report-v1',mode:'synthetic',synthetic:true,report_id:ID,run_id:'123',validation:{matched:300,subjects:300,mismatches:0},result};
 const makeRes=(status,data)=>({ok:status>=200&&status<300,status,json:async()=>data});
 function session({dispatchStatus=204,failRun=false,readyFirst=false,wrongId=false,reportMode='synthetic',startupQuery=''}={}){
- const ids=Object.fromEntries(['out','connection','search','mode','country','syntheticId','syntheticLabel','entity','entityLabel','domain','domainLabel','news','newsLabel','consent','consentLabel','token','submit','stop','reportFile','reportLookup','reportId','lookupSubmit','gleifSearch','gleifCountry','gleifEntity','gleifSubmit','gleifOut','appStyle','reportStyle'].map(k=>[k,new Element()])); ids.country.value='CL';ids.mode.value='synthetic';ids.news.checked=true;ids.gleifCountry.value='CL';
+ const ids=Object.fromEntries(['out','connection','search','mode','country','syntheticId','syntheticLabel','entity','entityLabel','domain','domainLabel','procurementYear','procurementYearLabel','news','newsLabel','consent','consentLabel','token','submit','stop','reportFile','reportLookup','reportId','lookupSubmit','gleifSearch','gleifCountry','gleifEntity','gleifSubmit','gleifOut','appStyle','reportStyle'].map(k=>[k,new Element()])); ids.country.value='CL';ids.mode.value='synthetic';ids.news.checked=true;ids.gleifCountry.value='CL';
  const downloads=[],printed=[],body=new Element('body'),objects=new Map();let seq=0;
  ids.appStyle.textContent='body{font-family:sans-serif}';ids.reportStyle.textContent='.report-paper{color:#333}';
  class LocalURL extends URL {}
@@ -66,11 +66,11 @@ const preventDefault=()=>{};
 {
  const {ids,calls}=session({readyFirst:true,reportMode:'public_company'});
  ids.mode.value='public_company';ids.mode.onchange();ids.entity.value='Empresa real pública';ids.token.value=TOKEN;ids.news.checked=true;
- assert.equal(ids.entityLabel.hidden,false);assert.equal(ids.consent.checked,false);
+ assert.equal(ids.entityLabel.hidden,false);assert.equal(ids.consent.checked,false);assert.equal(ids.procurementYearLabel.hidden,true);ids.country.value='PE';ids.country.onchange();assert.equal(ids.procurementYearLabel.hidden,false);ids.procurementYear.value='2003';
  await ids.search.onsubmit({preventDefault});assert.match(ids.out.text,/Confirmación necesaria/);assert.equal(calls.length,0);
  ids.consent.checked=true;ids.domain.value='example.org';ids.token.value=TOKEN;await ids.search.onsubmit({preventDefault});
  const inputs=JSON.parse(calls[0].opts.body).inputs;
- assert.equal(inputs.confirm_public,'true');assert.equal(inputs.publish_report,'true');assert.equal(inputs.include_news,'true');assert.equal(inputs.entity,'Empresa real pública');assert.equal(inputs.corporate_domain,'example.org');assert.match(ids.out.text,/INFORME DE EMPRESA/);
+ assert.equal(inputs.confirm_public,'true');assert.equal(inputs.publish_report,'true');assert.equal(inputs.include_news,'true');assert.equal(inputs.entity,'Empresa real pública');assert.equal(inputs.corporate_domain,'example.org');assert.equal(inputs.procurement_year,'2003');assert.match(ids.out.text,/INFORME DE EMPRESA/);
 }
 {
  const {ids,calls}=session({dispatchStatus:403});
@@ -134,4 +134,9 @@ console.log('UI: 12 escenarios aprobados (dispatch y polling, empresa con consen
  const {ids,calls}=session();ids.reportFile.files=[{size:1000,text:async()=>JSON.stringify(syntheticReport)}];await ids.reportFile.onchange();
  assert.match(ids.out.text,/Grafo de evidencias/);assert.match(ids.out.text,/Cronología de evidencias/);assert.match(ids.out.text,/Recuperación de evidencia/);assert.match(ids.out.text,/SIM-1/);assert.equal(calls.length,0);
 }
-console.log("Grafo y cronología: 5 verificaciones correctas.");
+{
+ const {ids,calls}=session();const review={...syntheticReport,result:{...result,review_checklist:{items:[{review:'Sanciones internacionales',coverage:'incomplete',sources:2,evidence_references:['abc'],errors:1}]}}};
+ ids.reportFile.files=[{size:1000,text:async()=>JSON.stringify(review)}];await ids.reportFile.onchange();
+ assert.match(ids.out.text,/Revisión de cumplimiento por categoría/);assert.match(ids.out.text,/Incompleta/);assert.match(ids.out.text,/Verificar candidatos/);assert.equal(calls.length,0);
+}
+console.log("Grafo, cronología y revisión: 9 verificaciones correctas.");

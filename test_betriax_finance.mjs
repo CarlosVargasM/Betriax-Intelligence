@@ -22,3 +22,12 @@ await assert.rejects(()=>api.inspectPng(png.slice(0,30)));
 const ach=api.contrastHypotheses(['A','B'],[{ref:'EV-1',assessments:['supports','contradicts']},{ref:'EV-2',assessments:['unknown','neutral']}]);assert.equal(ach.hypotheses[0].supports,1);assert.equal(ach.hypotheses[1].contradicts,1);assert.equal(ach.hypotheses[0].unknown,1);
 assert.throws(()=>api.contrastHypotheses(['A','B'],[{ref:'EV-1',assessments:['supports','contradicts']},{ref:'EV-1',assessments:['unknown','neutral']}]));
 console.log('Imagen PNG y contraste de hipótesis: 9 verificaciones correctas.');
+
+const embedded=html.match(/\/\* BEGIN GENERATED INTEGRITY MODULE \*\/\n([\s\S]*?)\n\/\* END GENERATED INTEGRITY MODULE \*\//)[1];
+assert.equal(embedded,fs.readFileSync('betriax_file_integrity.js','utf8').trimEnd());
+const jpeg=Uint8Array.from([0xff,0xd8,0xff,0xc0,0,11,8,0,2,0,3,1,1,0x11,0,0xff,0xda,0,8,1,1,0,0,63,0,1,0xff,0xd9]);
+const jpegResult=await api.inspectImage(jpeg);assert.equal(jpegResult.format,'JPEG');assert.equal(jpegResult.width,3);assert.equal(jpegResult.height,2);assert.equal(jpegResult.sha256.length,64);
+assert.equal((await api.inspectImage(png)).format,'PNG');
+const realPdf=enc.encode('%PDF-1.4\nxref\n0 1\n0000000000 65535 f \ntrailer\n<< /Size 1 >>\nstartxref\n9\n%%EOF\n');
+const pdfResult=await api.compareDocuments(realPdf,realPdf);assert.equal(pdfResult.a.pdf_structure.eof_found,true);
+console.log('Integración PDF/JPEG y consistencia del módulo: 7 verificaciones correctas.');

@@ -4,6 +4,7 @@ import json
 import os
 from betriax_core import Engine, COUNTRIES
 from betriax_geography import enrich_geography
+from betriax_review import build_review
 from betriax_pep import PublicOfficeReviewConnector,pep_source_plan
 from betriax_insolvency import InsolvencyExportConnector,insolvency_route
 from betriax_org_presence import organization_connectors
@@ -21,15 +22,18 @@ from betriax_national_public import ChileCMFBanksConnector, PeruSUNATConnector
 from betriax_people import person_connectors
 from betriax_official_roles import OfficialRoleConnector, role_source_plan
 from betriax_procurement_international import PeruOCDSConnector, ChinaCCGPConnector
+from betriax_procurement_search import PeruOCDSAnnualConnector
 
 def investigate(entity, country, supplier_rut=None, *, subject_type="company",
                 subject_id=None, registry_export=None, judicial_export=None,
                 person_export=None, official_role_export=None, procurement_export=None,
                 procurement_ocids=(), procurement_notices=(), procurement_supplier_id=None, include_news=None,
-                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None, public_office_export=None, insolvency_export=None):
+                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None, public_office_export=None, insolvency_export=None, procurement_year=None):
     if country not in COUNTRIES or subject_type not in {"company", "person"}:
         raise ValueError("Unsupported country or subject type")
     if corporate_domain and subject_type != "company":raise ValueError("Corporate domain requires company mode")
+    if procurement_year is not None and (country!="PE" or subject_type!="company"):raise ValueError("Annual procurement search requires Peru company mode")
+    if procurement_year is not None and (procurement_export or procurement_ocids or procurement_notices):raise ValueError("Choose annual procurement or a supplied package, not both")
     connectors = []
     if subject_type == "company":
         if person_export is not None or official_role_export is not None or subject_id is not None or public_office_export is not None:
@@ -49,6 +53,8 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
             connectors.append(InsolvencyExportConnector(country,insolvency_export))
         if country == "CL" and supplier_rut and os.environ.get("CHILECOMPRA_TICKET"):
             connectors.append(ChileCompraConnector({entity: supplier_rut}))
+        if procurement_year is not None:
+            connectors.append(PeruOCDSAnnualConnector(procurement_year,procurement_supplier_id))
         if procurement_export is not None or procurement_ocids or procurement_notices:
             if country == "PE" and not procurement_notices:
                 connectors.append(PeruOCDSConnector(procurement_export,procurement_ocids,procurement_supplier_id))
@@ -93,14 +99,15 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
         result["insolvency_source"]=insolvency_route(country)
     if subject_type=="company" and country in {"PE","CN"}:
         result["procurement_scope"]={
-            "status":"bounded_source" if procurement_export is not None or procurement_ocids or procurement_notices else "source_required",
-            "coverage":"only supplied processes/notices; not exhaustive",
-            "automatic_supplier_search":False,
+            "status":"bounded_annual_source" if procurement_year is not None else ("bounded_source" if procurement_export is not None or procurement_ocids or procurement_notices else "source_required"),
+            "coverage":"selected annual snapshot; not exhaustive" if procurement_year is not None else "only supplied processes/notices; not exhaustive",
+            "selected_year":procurement_year,
+            "automatic_supplier_search":procurement_year is not None,
         }
     if subject_type=="person":
         result["official_role_sources"]=role_source_plan(country)
         result["pep_source_routes"]=pep_source_plan(country)
-    return result
+    return build_review(result)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -115,6 +122,7 @@ if __name__ == "__main__":
     parser.add_argument("--corporate-domain",help="Dominio empresarial público declarado; no demuestra titularidad")
     parser.add_argument("--person-export")
     parser.add_argument("--official-role-export", help="CSV extract of authorized official professional-role documents")
+    parser.add_argument("--procurement-year",type=int,help="Peru: año de archivo anual OCDS; búsqueda acotada")
     parser.add_argument("--procurement-export", help="PE: OCDS JSON; CN: JSON mapping official notice URLs to HTML files")
     parser.add_argument("--procurement-ocid", action="append", default=[])
     parser.add_argument("--procurement-notice", action="append", default=[])
@@ -143,4 +151,4 @@ if __name__ == "__main__":
           official_role_export=args.official_role_export,procurement_export=args.procurement_export,
           procurement_ocids=args.procurement_ocid,procurement_notices=args.procurement_notice,
           procurement_supplier_id=args.procurement_supplier_id,include_news=args.include_news,
-          include_regulator=args.include_regulator, include_sanctions=args.include_sanctions, include_registry=args.include_registry,corporate_domain=args.corporate_domain,public_office_export=args.public_office_export,insolvency_export=args.insolvency_export), ensure_ascii=False, indent=2))
+          include_regulator=args.include_regulator, include_sanctions=args.include_sanctions, include_registry=args.include_registry,corporate_domain=args.corporate_domain,public_office_export=args.public_office_export,insolvency_export=args.insolvency_export,procurement_year=args.procurement_year), ensure_ascii=False, indent=2))

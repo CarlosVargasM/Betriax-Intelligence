@@ -8,10 +8,14 @@ from betriax_corporate import GleifConnector
 from betriax_peru_sbs import PeruSBSConnector
 from betriax_national_public import ChileCMFBanksConnector, PeruSUNATConnector
 from betriax_sanctions import sanctions_connectors
+from betriax_sanctions_extra import CanadaSanctionsConnector
+from betriax_procurement_search import PeruOCDSAnnualConnector
 from betriax_public_web import CorporateAdverseMedia
 
 def run(source):
     cases = {
+        "canada": ("CL","BETRIAX-SYNTHETIC-NONEXISTENT-8315",[CanadaSanctionsConnector("CL")]),
+        "procurement_pe": ("PE","EMPRESA FICTICIA S.A.",[PeruOCDSAnnualConnector(2003)]),
         "dns": ("CL","IANA documentation example",[CorporateDNSConnector("CL","example.org")]),
         "cl": ("CL", "Banco de Chile", [GleifConnector("CL"), ChileCMFBanksConnector()]),
         "pe": ("PE", "Scotiabank Peru", [GleifConnector("PE"), PeruSBSConnector()]),
@@ -27,5 +31,5 @@ def run(source):
     # Do not publish raw corporate evidence or news from smoke probes.
     return {"probe":source,"country":country,"sources":[c for c in res["coverage"] if c.get("source")]}
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("source",choices=["cl","pe","cn","sanctions","sunat","news","presence","dns"])
+    p=argparse.ArgumentParser();p.add_argument("source",choices=["cl","pe","cn","sanctions","sunat","news","presence","dns","canada","procurement_pe"])
     print(json.dumps(run(p.parse_args().source),ensure_ascii=False,indent=2))

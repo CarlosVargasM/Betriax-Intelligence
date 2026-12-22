@@ -21,7 +21,7 @@ class IntegratedTests(unittest.TestCase):
             result=investigate("Test Company",country,include_news=False)
             self.assertEqual(len(result["evidence"]),2)
             self.assertEqual({r["country"] for r in result["evidence"]},{country})
-            self.assertEqual({r["category"] for r in result["coverage"] if r["status"]=="not_connected"},(CATEGORIES - {"corporate","beneficial_ownership"}))
+            self.assertEqual({r["category"] for r in result["coverage"] if r["status"]=="not_connected"},(CATEGORIES - {"corporate","beneficial_ownership","evidence_graph"}))
             self.assertTrue(all(r["source_url"].startswith("https://") for r in result["evidence"]))
     def test_invalid_country(self):
         with self.assertRaises(ValueError):
