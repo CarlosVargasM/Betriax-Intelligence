@@ -28,13 +28,17 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
                 subject_id=None, registry_export=None, judicial_export=None,
                 person_export=None, official_role_export=None, procurement_export=None,
                 procurement_ocids=(), procurement_notices=(), procurement_supplier_id=None, include_news=None,
-                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None, public_office_export=None, insolvency_export=None, procurement_year=None):
+                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None, public_office_export=None, insolvency_export=None, procurement_year=None, sherlock_export=None, institutional_urls=()):
     if country not in COUNTRIES or subject_type not in {"company", "person"}:
         raise ValueError("Unsupported country or subject type")
     if corporate_domain and subject_type != "company":raise ValueError("Corporate domain requires company mode")
     if procurement_year is not None and (country!="PE" or subject_type!="company"):raise ValueError("Annual procurement search requires Peru company mode")
     if procurement_year is not None and (procurement_export or procurement_ocids or procurement_notices):raise ValueError("Choose annual procurement or a supplied package, not both")
     connectors = []
+    if sherlock_export is not None:
+        if subject_type != 'company':raise ValueError('Institutional accounts require company mode')
+        from betriax_sherlock import SherlockInstitutionalConnector
+        connectors.append(SherlockInstitutionalConnector(country,sherlock_export,institutional_urls))
     if subject_type == "company":
         if person_export is not None or official_role_export is not None or subject_id is not None or public_office_export is not None:
             raise ValueError("Person inputs require subject_type=person")
