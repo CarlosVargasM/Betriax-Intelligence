@@ -8,7 +8,7 @@
 |---:|---|---|
 | 1 | Motor propio de consultas | Completado |
 | 2 | Infraestructura GitHub y publicación web | Completado |
-| 3 | Inventario completo de módulos y fuentes originales | Parcial: 61 nombres estáticos OsintHunter; 572 plataformas Sherlock inventariadas |
+| 3 | Inventario completo de módulos y fuentes originales | Parcial: 62 módulos documentados OsintHunter (61 estáticos + 1 YAML); 572 plataformas Sherlock inventariadas |
 | 4 | Registros societarios y tributarios | Parcial |
 | 5 | Listas internacionales de sanciones | Parcial |
 | 6 | Personas políticamente expuestas (PEP) | Pendiente |
@@ -21,7 +21,7 @@
 | 13 | Análisis financiero | Parcial |
 | 14 | Análisis forense documental | Parcial |
 | 15 | Análisis forense de imágenes | Parcial: integridad PNG local, pruebas aprobadas |
-| 16 | Inteligencia geográfica empresarial | Pendiente |
+| 16 | Inteligencia geográfica empresarial | Parcial: ciudad/región declarada de GLEIF, pruebas locales aprobadas |
 | 17 | Grafo de relaciones y evidencias | Versión inicial operativa |
 | 18 | Cronología de evidencias | Versión inicial operativa |
 | 19 | Evaluación de riesgos y contraste de hipótesis | Parcial: matriz manual local y exportación; riesgo integral pendiente |
@@ -63,6 +63,10 @@ Validar además cada fuente real por separado mediante consultas autorizadas. La
 11. Priorizar finalización efectiva por sobre informes de avance; no solicitar confirmaciones ni emitir feedback innecesario. Informar únicamente entregables verificables y bloqueos que requieran intervención.
 12. No falsear cobertura ni declarar avances sin pruebas; registrar cambios y resultados en GitHub.
 
+13. Configurar continuidad automatizada en GitHub Actions para fuentes pendientes y guardar los resultados, sin intervención manual.
+14. Guardar el punto exacto de continuación al alcanzar un límite de ejecución; no declarar completa una etapa hasta probarla con fuentes reales cuando corresponda.
+15. Ejecutar no solo diagnósticos, sino soluciones verificables, y mantener las tareas de desarrollo no automatizables identificadas en el plan.
+
 ## 5. Criterio de término
 
 Una consulta única que ejecute automáticamente todas las revisiones disponibles y entregue un informe consolidado con evidencias, fuentes, fechas y limitaciones de cobertura. Las coincidencias nominales no acreditan identidad, culpabilidad ni ausencia de riesgo. No publicar información privada ni datos de personas reales en ramas públicas de GitHub.
@@ -80,3 +84,9 @@ Matriz operativa: [cobertura.html](cobertura.html).
 - Laboratorio local: se implementó revisión PNG (firma, dimensiones, CRC, IEND, SHA-256) y contraste manual de dos hipótesis con referencias de evidencia y exportación JSON. Nueve verificaciones nuevas más regresión de interfaz y financiera aprobadas. No se afirma autenticidad, manipulación, clasificación de riesgo ni cobertura de otros formatos.
 
 - Validación real [50947017492](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50947017492): SUNAT descarga y abre el ZIP, falla al verificar el esquema de filas (nuevo diagnóstico estructural sin identificadores); GDELT HTTP 429; GitHub organizaciones devuelve dos candidatos parciales y luego HTTP 403; GitLab HTTP 500. Se conservan como pendientes, no como resultados negativos. Publicación web de laboratorio [50947284862](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50947284862) completada.
+
+- 21-12-2026: SUNAT: diagnóstico anterior encontró 15.141.403 filas válidas previo a una fila con RUC no numérico. Nuevo procesamiento conserva coincidencias válidas y descarta anomalías sin adivinar identificadores, con límite de 1.000 filas anómalas y proporción máxima en archivos grandes; marca respuesta parcial ante cualquier exclusión. Prueba real pendiente.
+- Inventario complementario: [INVENTARIO_COMPLEMENTARIO.md](INVENTARIO_COMPLEMENTARIO.md) documenta 62 módulos, 2 nombres adicionales de metadatos, 81 rutas API y 14 familias complementarias. Paso 3 aún parcial por manifiesto exhaustivo de plugins/catálogos combinados.
+- Etapa 16: geografía empresarial por ciudad, región y país de GLEIF derivada de evidencia existente, sin nuevos accesos ni geolocalización personal. 6 pruebas nuevas aprobadas; validación real pendiente.
+- Continuidad: workflow [betriax-continuidad.yml](.github/workflows/betriax-continuidad.yml) ejecuta diariamente a las 08:17 UTC los cuatro conectores pendientes seleccionados (SUNAT, SBS, GitLab y GDELT) en paralelo, conserva aprobación acotada y reintenta errores/estados parciales. El punto de continuación se escribe en `ESTADO_FUENTES.json` en main; también hay ejecución manual y por cambios. No realiza programación de nuevas funciones ni sustituye intervención de desarrollo. Se respeta el límite de GitHub Actions y la programación puede desactivarse tras 60 días sin actividad del repositorio.
+- Regresión: 75 pruebas Python, 300/300 casos ficticios y pruebas de interfaz y laboratorio aprobadas localmente.

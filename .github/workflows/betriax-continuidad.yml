@@ -1,0 +1,59 @@
+name: Betriax | Continuidad automática
+on:
+  schedule:
+    - cron: '17 8 * * *'
+  workflow_dispatch:
+    inputs:
+      recheck:
+        description: 'Revalidar también fuentes ya aprobadas en este monitor'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - 'betriax_monitor.py'
+      - 'betriax_national_public.py'
+      - 'betriax_peru_sbs.py'
+      - 'betriax_org_presence.py'
+      - 'betriax_public_web.py'
+      - 'test_betriax_monitor.py'
+      - '.github/workflows/betriax-continuidad.yml'
+concurrency:
+  group: betriax-continuidad
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  retry-pending:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate monitor
+        run: python -m unittest test_betriax_monitor -v
+      - name: Resume unresolved sources
+        env:
+          RECHECK: ${{ inputs.recheck || false }}
+        run: |
+          if [ "$RECHECK" = true ]; then
+            python betriax_monitor.py --force
+          else
+            python betriax_monitor.py
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: betriax-monitor-checkpoint
+          path: monitor-result.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Persist checkpoint
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python betriax_monitor.py --publish

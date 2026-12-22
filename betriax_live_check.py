@@ -1,6 +1,7 @@
 """Live public sources smoke test: report actual access, never equate errors with no records."""
 import argparse, json
 from betriax_core import Engine
+from betriax_geography import enrich_geography
 from betriax_org_presence import organization_connectors
 from betriax_corporate import GleifConnector
 from betriax_peru_sbs import PeruSBSConnector
@@ -20,6 +21,7 @@ def run(source):
     }
     country, name, connectors=cases[source]
     res=Engine(connectors).investigate(name,country)
+    if source in {"cl","pe","cn"}:enrich_geography(res)
     # Do not publish raw corporate evidence or news from smoke probes.
     return {"probe":source,"country":country,"sources":[c for c in res["coverage"] if c.get("source")]}
 if __name__=="__main__":

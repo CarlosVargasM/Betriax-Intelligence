@@ -42,6 +42,21 @@ class NationalSources(unittest.TestCase):
         self.assertEqual(detail["schema_diagnostic"],{"rows_valid_before_error":0,"field_count":5,"identifier_length":9,"identifier_ascii_digits":True})
         self.assertNotIn("123456789",str(detail))
         self.assertEqual(result["coverage"][0]["status"],"error")
+    def test_sunat_isolated_anomaly_preserves_valid_evidence(self):
+        p=self.arch("padron_reducido_ruc.txt","RUC|NOMBRE|ESTADO|DOMICILIO|\n20123456789|Compañía Ficticia|ACTIVO|HABIDO|\n20X23456789|Malformed|ACTIVO|HABIDO|\n20987654321|Compañía Ficticia|ACTIVO|HABIDO|\n")
+        result=Engine([PeruSUNATConnector(p)]).investigate("Compañía Ficticia","PE")
+        self.assertEqual(len(result["evidence"]),2)
+        detail=result["coverage"][0]["detail"]
+        self.assertEqual(detail["rows_scanned"],2)
+        self.assertEqual(detail["rows_rejected"],1)
+        self.assertTrue(detail["archive_traversed"])
+        self.assertEqual(detail["status"],"partial_malformed_rows")
+        self.assertEqual(result["coverage"][0]["status"],"error")
+        self.assertTrue(result["coverage"][0]["partial_evidence_retained"])
+        self.assertNotIn("20X23456789",str(result))
+        absent=Engine([PeruSUNATConnector(p)]).investigate("Nonexistent","PE")
+        self.assertEqual(absent["coverage"][0]["status"],"error")
+        self.assertEqual(absent["evidence"],[])
     def test_403(self):
         with patch("betriax_national_public.download_zip",side_effect=HTTPError(SUNAT_URL,403,"Forbidden",{},None)):
             result=Engine([PeruSUNATConnector()]).investigate("Compañía Ficticia","PE")

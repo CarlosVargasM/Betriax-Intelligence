@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from betriax_core import Engine, COUNTRIES
+from betriax_geography import enrich_geography
 from betriax_org_presence import organization_connectors
 from betriax_national_sources import registry_lookup_plan
 from betriax_judicial import judicial_search_route
@@ -74,6 +75,7 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
         connectors.append(CorporateAdverseMedia(country) if subject_type == "company" else PublicNews(country))
     result=Engine(connectors).investigate(entity, country, subject_type=subject_type, subject_id=subject_id)
     if subject_type == "company":
+        enrich_geography(result)
         for item in result["coverage"]:
             if item["status"] == "not_connected" and item["category"] == "judicial":
                 item["detail"] = judicial_search_route(country, entity)

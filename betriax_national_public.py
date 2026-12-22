@@ -117,19 +117,25 @@ class TaxArchiveConnector(CompanySource):
     def read_rows(self,archive,query):
         members=[x for x in archive.infolist() if not x.is_dir() and Path(x.filename).name.casefold()==self.member]
         if len(members)!=1 or members[0].file_size>self.expanded_limit:raise ValueError("Expected bounded official text member")
-        count=0;matches={};deadline=time.monotonic()+120
+        count=0;rejected=0;total=0;matches={};deadline=time.monotonic()+180
         with archive.open(members[0]) as data:
             for raw in data:
-                if count%10000==0 and time.monotonic()>deadline:raise TimeoutError("Registry scan time budget exceeded")
+                total+=1
+                if total%10000==0 and time.monotonic()>deadline:raise TimeoutError("Registry scan time budget exceeded")
                 if len(raw)>20000:raise ValueError("Invalid archive record length")
                 if not raw.strip():continue
                 if count==0:raw=raw.removeprefix(b"\xef\xbb\xbf")
                 row=raw.decode(self.encoding).rstrip("\r\n").split("|")
                 if row[0].strip().casefold() in {"ruc","rnc","rnc/cedula","rnc/cédula"}:continue
-                if len(row)<self.min_fields or not re.fullmatch(self.identifier_pattern,row[0].strip()):
+                if len(row)<self.min_fields or not re.fullmatch(self.identifier_pattern,row[0].strip(),re.ASCII):
                     # Log structure only, never taxpayer names or identifiers.
-                    self.schema_diagnostic={"rows_valid_before_error":count,"field_count":len(row),"identifier_length":len(row[0].strip()),"identifier_ascii_digits":bool(re.fullmatch(r"[0-9]+",row[0].strip()))}
-                    raise ValueError("Unexpected tax directory schema")
+                    if self.schema_diagnostic is None:
+                        self.schema_diagnostic={"rows_valid_before_error":count,"field_count":len(row),"identifier_length":len(row[0].strip()),"identifier_ascii_digits":bool(re.fullmatch(r"[0-9]+",row[0].strip()))}
+                    rejected+=1
+                    # Never repair/guess identifiers. Isolated anomalous rows are
+                    # excluded; reject a broadly incompatible archive.
+                    if rejected>1000:raise ValueError("Unexpected tax directory schema")
+                    continue
                 count+=1
                 ident,name=row[0].strip(),row[1].strip()
                 if not self.is_company(ident) or not name:continue
@@ -142,21 +148,24 @@ class TaxArchiveConnector(CompanySource):
                     if self.country=="PE":payload.update({"taxpayer_status":row[2].strip(),"domicile_condition":row[3].strip()})
                     if ident in matches and matches[ident]!=(name,payload):raise ValueError("Conflicting matching tax records")
                     matches[ident]=(name,payload)
-        if not count:raise ValueError("Empty tax registry")
-        return matches,count
+        if not count:
+            raise ValueError("Unexpected tax directory schema" if rejected else "Empty tax registry")
+        if rejected and rejected/(count+rejected)>0.0001 and count+rejected>=10000:
+            raise ValueError("Unexpected tax directory schema")
+        return matches,count,rejected
     def search(self,entity):
         self.schema_diagnostic=None
         stage="open_archive" if self.path else "download"
         try:
             if self.path:
                 with zipfile.ZipFile(self.path) as archive:
-                    stage="scan_archive";matches,count=self.read_rows(archive,entity)
+                    stage="scan_archive";matches,count,rejected=self.read_rows(archive,entity)
             else:
                 with tempfile.TemporaryFile() as out:
                     download_zip(self.url,self.hosts,self.archive_limit,out)
                     stage="open_archive"
                     with zipfile.ZipFile(out) as archive:
-                        stage="scan_archive";matches,count=self.read_rows(archive,entity)
+                        stage="scan_archive";matches,count,rejected=self.read_rows(archive,entity)
         except Exception as exc:
             self.error(exc)
             self.coverage_detail["failure_stage"]=stage
@@ -164,9 +173,16 @@ class TaxArchiveConnector(CompanySource):
             safe_reasons={"Unexpected official publisher URL","ZIP exceeds download limit","Expected bounded official text member","Unexpected tax directory schema","Invalid archive record length","Empty tax registry","Too many matching entities; refine query","Conflicting matching tax records","Registry scan time budget exceeded","Time budget for registry download exceeded"}
             if str(exc) in safe_reasons:self.coverage_detail["reason"]=str(exc)
             raise
-        self.coverage_detail={"source_url":self.url,"status":"matches" if matches else "no_match_in_registry_archive","scope":"legal entity tax identifiers only","rows_scanned":count,"mode":"supplied_snapshot" if self.path else "public_download"}
+        self.coverage_detail={"source_url":self.url,"status":"partial_malformed_rows" if rejected else ("matches" if matches else "no_match_in_registry_archive"),"scope":"legal entity tax identifiers only","rows_scanned":count,"rows_rejected":rejected,"archive_traversed":True,"mode":"supplied_snapshot" if self.path else "public_download"}
+        if rejected:
+            self.coverage_detail["schema_diagnostic"]=self.schema_diagnostic
+            self.coverage_detail["interpretation"]="Valid corporate matches retained; malformed rows excluded; search is incomplete."
         for ident,(name,payload) in matches.items():
             yield Evidence(self.country,self.category,name,self.url,self.prefix+ident,payload,now())
+        if rejected:
+            # Engine preserves emitted records and marks the source partial/error,
+            # even if the requested entity did not appear among valid rows.
+            raise ValueError("Registry contains excluded malformed rows")
 
 class PeruSUNATConnector(TaxArchiveConnector):
     country="PE";name="SUNAT Perú – padrón reducido del RUC";url=SUNAT_URL
