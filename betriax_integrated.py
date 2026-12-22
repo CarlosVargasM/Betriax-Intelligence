@@ -28,7 +28,7 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
                 subject_id=None, registry_export=None, judicial_export=None,
                 person_export=None, official_role_export=None, procurement_export=None,
                 procurement_ocids=(), procurement_notices=(), procurement_supplier_id=None, include_news=None,
-                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None, public_office_export=None, insolvency_export=None, procurement_year=None, sherlock_export=None, institutional_urls=(), financial_scenario=None):
+                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None, public_office_export=None, insolvency_export=None, procurement_year=None, sherlock_export=None, institutional_urls=(), financial_scenario=None, financial_records=(), financial_private_output=None):
     if country not in COUNTRIES or subject_type not in {"company", "person"}:
         raise ValueError("Unsupported country or subject type")
     if corporate_domain and subject_type != "company":raise ValueError("Corporate domain requires company mode")
@@ -123,10 +123,17 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
     if subject_type=="person":
         result["official_role_sources"]=role_source_plan(country)
         result["pep_source_routes"]=pep_source_plan(country)
+    if financial_records and (financial_scenario is None or financial_private_output is None):raise ValueError('Financial records require scenario and restricted output')
     if financial_scenario is not None:
         if subject_type != 'company':raise ValueError('Financial scenario requires company mode')
-        from betriax_financial_intelligence import estimate
-        result['financial_intelligence']=estimate(country,**financial_scenario)
+        from betriax_financial_intelligence import financial_review
+        from betriax_financial_import import public_summary,save_private_report
+        review=financial_review(country,records=financial_records,**financial_scenario)
+        if financial_private_output is not None:
+            save_private_report(*financial_private_output,review)
+            result['financial_intelligence']=public_summary(review)
+        else:
+            result['financial_intelligence']=review
     return build_review(result)
 
 if __name__ == "__main__":
