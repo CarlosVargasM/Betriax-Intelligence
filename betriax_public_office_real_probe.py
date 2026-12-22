@@ -11,6 +11,8 @@ def main():
             found=0
             for name in names:
                 connector=OpenSanctionsPublicOfficeConnector(country,p)
-                found+=bool(list(connector.search(name)))
+                matched=bool(list(connector.search(name)))
+                found+=matched
+                print(json.dumps({"country":country,"name":name,"office_evidence_found":matched},ensure_ascii=False),flush=True)
             print(json.dumps({"country":country,"tested":len(names),"office_evidence_found":found}),flush=True)
 if __name__=="__main__":main()
