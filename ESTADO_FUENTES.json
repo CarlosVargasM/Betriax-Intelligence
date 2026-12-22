@@ -1,8 +1,8 @@
 {
   "format": "betriax-monitor-v1",
-  "updated_at": "2026-12-22T01:55:47.504918+00:00",
-  "commit": "c7ee53e9abb0b1c646bb90f81108eabdba25e72e",
-  "run_id": "50948910356",
+  "updated_at": "2026-12-22T01:58:12.518169+00:00",
+  "commit": "d59ee712d5842c03e57496403129acb2bbbc2e2b",
+  "run_id": "50949423041",
   "sources": {
     "sunat": {
       "stage": 4,
@@ -18,7 +18,7 @@
     "sbs": {
       "stage": 4,
       "country": "PE",
-      "checked_at": "2026-12-22T01:54:34.792803+00:00",
+      "checked_at": "2026-12-22T01:58:00.111206+00:00",
       "status": "pending",
       "records": 0,
       "source_status": "error"
@@ -26,20 +26,18 @@
     "gitlab": {
       "stage": 10,
       "country": "CL",
-      "checked_at": "2026-12-22T01:54:49.420078+00:00",
-      "status": "pending",
+      "checked_at": "2026-12-22T01:58:12.236715+00:00",
+      "status": "partial",
       "records": 0,
-      "source_status": "error",
-      "http_status": 500
+      "source_status": "queried"
     },
     "gdelt": {
       "stage": 12,
       "country": "PE",
-      "checked_at": "2026-12-22T01:54:46.026684+00:00",
+      "checked_at": "2026-12-22T01:58:12.517844+00:00",
       "status": "pending",
       "records": 0,
-      "source_status": "error",
-      "http_status": 429
+      "source_status": "error"
     }
   },
   "next_automatic": [
@@ -48,6 +46,7 @@
     "gitlab",
     "gdelt"
   ],
+  "retry_policy": "Pending sources daily; traversed SUNAT archive with publisher anomalies weekly; manually force to recheck.",
   "next_development": "PLAN_INTEGRACION.md",
   "scope": "Retries only the four selected unresolved connectors; not full 21-stage validation."
 }
