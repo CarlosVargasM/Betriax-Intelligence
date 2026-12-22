@@ -6,6 +6,8 @@ on:
       - 'betriax_opensanctions.py'
       - 'test_betriax_opensanctions.py'
       - 'betriax_core.py'
+      - 'betriax_opensanctions_pep.py'
+      - 'test_betriax_opensanctions_pep.py'
       - 'betriax_opensanctions_probe.py'
       - '.github/workflows/betriax-opensanctions.yml'
   workflow_dispatch:
@@ -23,3 +25,5 @@ jobs:
       - run: python -m unittest test_betriax_opensanctions -v
 
       - run: python betriax_opensanctions_probe.py
+
+      - run: python -m unittest test_betriax_opensanctions_pep -v
