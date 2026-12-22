@@ -52,6 +52,15 @@ def build_review(report):
         else:
             action="No candidate in these bounded checks; not proof of absence."
         checklist.append({"review":label,"categories":list(categories),"coverage":state,"sources":len(rows),"bounded_sources_checked":available,"partial_sources":partial,"errors":errors,"evidence_references":refs,"action":action})
+    financial=report.get("financial_intelligence")
+    if financial is not None:
+        scenario=financial.get("scenario",{})
+        restricted=financial.get("status")=="financial_review_available"
+        estimated=scenario.get("status")=="scenario_estimated"
+        checklist.append({"review":"Coherencia económica y financiera","categories":["financial_intelligence"],
+            "coverage":"restricted_review_required" if restricted else ("bounded_scenario" if estimated else "incomplete"),
+            "sources":0,"bounded_sources_checked":0,"partial_sources":0,"errors":0,"evidence_references":[],
+            "action":"Review authorized financial documents separately; no confidential values in public checklist." if restricted else ("Compare equivalent periods and measures; scenario is not verified revenue or evidence of misconduct." if estimated else "Obtain missing sector parameters; no negative conclusion.")})
     report["review_checklist"]={"items":checklist,"scope":"Prioritized documentary review; no scores, conclusions of guilt, identity or risk clearance. Coverage describes enabled sources only."}
     # The graph is derived in browser; do not count it as another external source.
     old=next((c for c in report["coverage"] if c["category"]=="evidence_graph" and c["status"]=="not_connected"),None)
