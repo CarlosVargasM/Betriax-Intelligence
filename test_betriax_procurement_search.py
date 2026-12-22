@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from betriax_core import Engine
-from betriax_procurement_search import PeruOCDSAnnualConnector, corporate_ruc, download_url, LICENSE
+from betriax_procurement_search import PeruOCDSAnnualConnector, corporate_ruc, download_url, LICENSE, permitted_archive_url
 
 
 def legal(prefix):
@@ -106,6 +106,13 @@ class ProcurementSearchTests(unittest.TestCase):
         self.assertEqual("https://data.open-contracting.org/en/publication/135/download?name=2026.jsonl.gz",
                          download_url(2026))
 
+    def test_only_observed_publisher_cdn_exact_year(self):
+        url="https://fastly.data.open-contracting.org/downloads/peru_oece_bulk/4263/2003.jsonl.gz"
+        self.assertTrue(permitted_archive_url(url,2003))
+        self.assertFalse(permitted_archive_url(url,2004))
+        self.assertFalse(permitted_archive_url(url+"?redirect=https://example.org",2003))
+        self.assertFalse(permitted_archive_url(url.replace("fastly.data.open-contracting.org","fastly.data.open-contracting.org.invalid"),2003))
+        self.assertFalse(permitted_archive_url(url.replace("peru_oece_bulk","other_dataset"),2003))
     def test_remote_one_fixed_archive_and_no_person_query(self):
         def fake(year, target, deadline):
             self.assertEqual(2026, year)

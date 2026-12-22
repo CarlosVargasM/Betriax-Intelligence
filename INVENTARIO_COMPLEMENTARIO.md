@@ -55,3 +55,9 @@ Lectura del [README de referencia](https://github.com/letox4/OsintHunter/blob/9b
 - Las fuentes pertinentes se desarrollan después por etapa y se validan con casos corporativos autorizados. Las funciones excluidas por alcance no se convierten en tareas pendientes de seguimiento personal.
 - **Etapa 3:** inventario ampliado y conciliado; no declarar cierre exhaustivo mientras no se obtenga el manifiesto completo de extensiones y catálogos de plataformas. El registro de incertidumbre permite continuar etapas independientes sin esperar el inventario absoluto.
 
+
+## 4. Verificación posterior del árbol y catálogo local
+
+- [Inventario automático](https://github.com/CarlosVargasM/Betriax-Intelligence/blob/main/INVENTARIO_ARBOL_OSINTHUNTER.json), revisión upstream fijada: 107 archivos, un único YAML de ejemplo en plugins y catálogo local presente. [Ejecución GitHub Actions](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50951573345).
+- El archivo `app/resources/sites.json` en esa revisión contiene 30 claves de primer nivel (blob `0e750a25c094deacc797fb53d22dcec050743ca0`), no 3.000 integraciones verificadas. No se han ejecutado búsquedas personales.
+- Queda por verificar el catálogo combinado dinámico que anuncia el proyecto upstream; no se presume disponibilidad ni equivalencia.

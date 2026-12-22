@@ -81,6 +81,8 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
     if subject_type == "company" and corporate_domain:
         from betriax_domain import CorporateDNSConnector
         connectors.append(CorporateDNSConnector(country,corporate_domain))
+        from betriax_rdap import CorporateRDAPConnector
+        connectors.append(CorporateRDAPConnector(country,corporate_domain))
     if subject_type == "company" and include_presence:
         connectors.extend(organization_connectors(country))
     if include_sanctions:

@@ -6,6 +6,7 @@ on:
       - 'betriax_live_check.py'
       - 'betriax_geography.py'
       - 'betriax_domain.py'
+      - 'betriax_rdap.py'
       - 'betriax_corporate.py'
       - 'betriax_sanctions.py'
       - 'betriax_sanctions_extra.py'

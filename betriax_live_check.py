@@ -3,6 +3,7 @@ import argparse, json
 from betriax_core import Engine
 from betriax_geography import enrich_geography
 from betriax_domain import CorporateDNSConnector
+from betriax_rdap import CorporateRDAPConnector
 from betriax_org_presence import organization_connectors
 from betriax_corporate import GleifConnector
 from betriax_peru_sbs import PeruSBSConnector
@@ -16,7 +17,7 @@ def run(source):
     cases = {
         "canada": ("CL","BETRIAX-SYNTHETIC-NONEXISTENT-8315",[CanadaSanctionsConnector("CL")]),
         "procurement_pe": ("PE","EMPRESA FICTICIA S.A.",[PeruOCDSAnnualConnector(2003)]),
-        "dns": ("CL","IANA documentation example",[CorporateDNSConnector("CL","example.org")]),
+        "dns": ("CL","IANA documentation example",[CorporateDNSConnector("CL","example.org"),CorporateRDAPConnector("CL","example.org")]),
         "cl": ("CL", "Banco de Chile", [GleifConnector("CL"), ChileCMFBanksConnector()]),
         "pe": ("PE", "Scotiabank Peru", [GleifConnector("PE"), PeruSBSConnector()]),
         "cn": ("CN", "Bank of China Limited", [GleifConnector("CN")]),

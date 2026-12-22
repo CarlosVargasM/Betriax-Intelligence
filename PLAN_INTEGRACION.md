@@ -8,15 +8,15 @@
 |---:|---|---|
 | 1 | Motor propio de consultas | Completado |
 | 2 | Infraestructura GitHub y publicación web | Completado |
-| 3 | Inventario completo de módulos y fuentes originales | Parcial: 62 módulos documentados OsintHunter (61 estáticos + 1 YAML); 572 plataformas Sherlock inventariadas |
+| 3 | Inventario completo de módulos y fuentes originales | Parcial: 62 módulos documentados OsintHunter, 107 archivos del árbol, 30 entradas de catálogo local; 572 plataformas Sherlock inventariadas; catálogo dinámico pendiente |
 | 4 | Registros societarios y tributarios | Parcial: SUNAT recupera 2 candidatos tras recorrer archivo; 1 fila excluida |
-| 5 | Listas internacionales de sanciones | Parcial: cinco fuentes oficiales; Canadá validada, integración en curso |
+| 5 | Listas internacionales de sanciones | Parcial: cinco fuentes oficiales integradas y verificadas en modo empresa; cobertura de personas parcial |
 | 6 | Personas políticamente expuestas (PEP) | Parcial: fuentes oficiales de cargos públicos y revisión local de extractos; no clasificación automática |
 | 7 | Antecedentes judiciales y concursales | Parcial: extractos judiciales y concursales con fuentes CL/PE/CN; búsqueda real automatizada pendiente |
-| 8 | Contrataciones públicas | Parcial: búsqueda anual OCDS Perú, Chile/China por acceso o extracto |
+| 8 | Contrataciones públicas | Parcial: búsqueda anual OCDS Perú validada con archivo real 2003; Chile/China por acceso o extracto |
 | 9 | Beneficiarios finales y relaciones societarias | Parcial |
 | 10 | Integración de Sherlock | Parcial |
-| 11 | Infraestructura digital y dominios | Parcial: DNS NS/MX de dominio empresarial declarado; prueba real aprobada en dominio de documentación |
+| 11 | Infraestructura digital y dominios | Parcial: DNS NS/MX y RDAP de dominio empresarial declarado; pruebas reales aprobadas en dominio de documentación |
 | 12 | Noticias adversas | En corrección |
 | 13 | Análisis financiero | Parcial |
 | 14 | Análisis forense documental | Parcial: SHA-256, diferencias de texto y estructura PDF local |
@@ -110,3 +110,8 @@ Matriz operativa: [cobertura.html](cobertura.html).
 - Etapas 17–19: índice de procedencia con huella SHA-256 de evidencias, cronología por recuperación y revisión documental por categoría, separando fuentes incompletas de candidatos. No genera clasificación automática de riesgo ni certifica ausencia.
 - Etapa 3: workflow [inventario estático](.github/workflows/betriax-inventario.yml) recupera árbol completo del commit fijado de OsintHunter y persiste metadatos, sin ejecutar código upstream. Primera ejecución pendiente.
 - Regresión local: 112 pruebas Python aprobadas y 13 pruebas Node (incluye 11 estructurales, suites de interfaz y laboratorio). Casos ficticios 300/300.
+
+- Validación GitHub del commit [fbafabf](https://github.com/CarlosVargasM/Betriax-Intelligence/commit/fbafabf568184486e536d57b40c7e7dd9a5d68e0): siete workflows finalizados con éxito, incluida [publicación](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50951573369) e [inventario](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50951573345). Canadá integrado y validado. Árbol fijado: 107 archivos, un YAML de ejemplo y catálogo local de 30 claves (blob 0e750a25c094deacc797fb53d22dcec050743ca0). Catálogo combinado dinámico pendiente.
+- Etapa 8: corregida redirección HTTP 302 del archivo OECE/OCP mediante lista estricta de URL del CDN observado, año y ruta. Consulta local real 2003: 8 registros, 20.789 bytes descomprimidos, archivo recorrido, sin coincidencias de entidad ficticia. No implica cobertura de otros años ni contrataciones excluidas.
+- Etapa 11: metadatos RDAP mediante bootstrap oficial IANA con dominio declarado, sin datos de registrante/contacto ni prueba de titularidad. Prueba real example.org: un registro. Integrado en el motor y prueba de GitHub.
+- Pruebas de regresión locales tras las correcciones: 116 Python y 13 Node aprobadas (300 casos sintéticos coincidentes); segunda validación GitHub pendiente al registrar este punto. Siguiente punto: verificar ejecución nueva y mantener reintentos programados de fuentes pendientes; continuar cobertura de registros nacionales, contratación, judicial y documentos.

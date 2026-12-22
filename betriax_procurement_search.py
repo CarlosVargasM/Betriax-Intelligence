@@ -28,6 +28,7 @@ CATALOG = "https://data.open-contracting.org/en/publication/135"
 DOWNLOAD = CATALOG + "/download"
 LICENSE = "https://creativecommons.org/licenses/by/4.0/"
 HOST = "data.open-contracting.org"
+CDN = "fastly.data.open-contracting.org"
 MAX_COMPRESSED = 192 * 1024 * 1024
 MAX_EXPANDED = 2 * 1024 * 1024 * 1024
 MAX_LINE = 12 * 1024 * 1024
@@ -44,22 +45,29 @@ def download_url(year):
     return DOWNLOAD + "?" + urlencode({"name": f"{year}.jsonl.gz"})
 
 
-class RegistryRedirect(HTTPRedirectHandler):
-    """Only accept same-origin HTTPS redirects; never follow arbitrary URLs."""
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        target = urlsplit(newurl)
-        if (target.scheme != "https" or target.hostname != HOST or target.username
-                or target.password or target.port not in (None, 443)):
-            return None
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+def permitted_archive_url(url,year):
+    """Only the canonical catalog URL or its observed publisher CDN artifact."""
+    try:
+        p=urlsplit(url)
+        if p.scheme!="https" or p.username or p.password or p.port not in (None,443) or p.fragment:return False
+        if url==download_url(year):return True
+        return p.hostname==CDN and not p.query and bool(re.fullmatch(r"/downloads/peru_oece_bulk/[0-9]+/"+str(year)+r"\.jsonl\.gz",p.path))
+    except ValueError:return False
 
+class RegistryRedirect(HTTPRedirectHandler):
+    """Allow only the verified Open Contracting Partnership CDN and exact year."""
+    def __init__(self,year):super().__init__();self.year=year
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not permitted_archive_url(newurl,self.year):return None
+        return super().redirect_request(req,fp,code,msg,headers,newurl)
 
 def fetch_archive(year, target, deadline):
     url = download_url(year)
-    with build_opener(RegistryRedirect()).open(
+    with build_opener(RegistryRedirect(year)).open(
         Request(url, headers={"User-Agent": "Betriax/1.0 public procurement archive reviewer"}),
         timeout=30,
     ) as response:
+        if not permitted_archive_url(response.geturl(),year):raise ValueError("Unexpected final archive URL")
         length = response.headers.get("Content-Length")
         if length and int(length) > MAX_COMPRESSED:
             raise ValueError("Registry archive exceeds compressed byte limit")
