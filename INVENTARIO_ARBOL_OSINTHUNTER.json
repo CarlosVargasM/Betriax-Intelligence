@@ -1,0 +1,118 @@
+{
+  "format": "betriax-upstream-tree-v1",
+  "repo": "letox4/OsintHunter",
+  "revision": "9b66033d14da803be0d3260ad1b60e9e22b73679",
+  "tree_sha": "ece9b9e79ee9c5631611f97ddc25577c76f0cdcd",
+  "tree_complete": true,
+  "blob_count": 107,
+  "plugin_spec_files": [
+    {
+      "path": "plugins/example_plugin.yaml",
+      "sha": "337034f7438e14252b8a9c2181780ae97cd0bcdf",
+      "bytes": 335
+    }
+  ],
+  "relevant_files": [
+    {
+      "path": "app/modules/__init__.py",
+      "sha": "61402b5e90c5df35add5ad6b96773b68aab1ff69",
+      "bytes": 295
+    },
+    {
+      "path": "app/modules/base.py",
+      "sha": "168bc7cc7538b83a64cbf7150b5c2b12d4cbee4c",
+      "bytes": 1544
+    },
+    {
+      "path": "app/modules/chile.py",
+      "sha": "ad08b1124471d37d096c1f9f381a245949d3a676",
+      "bytes": 9063
+    },
+    {
+      "path": "app/modules/chile_data.py",
+      "sha": "5c3456253475a999bf5a2026ea640424af9223f0",
+      "bytes": 24991
+    },
+    {
+      "path": "app/modules/deep.py",
+      "sha": "0f83d5d1bf96a2c4a7fd2cc3e7a1c99c86b8d3a8",
+      "bytes": 13644
+    },
+    {
+      "path": "app/modules/documents.py",
+      "sha": "667a10f0f5645b62e0f87f460a6146a5d44ac42c",
+      "bytes": 16080
+    },
+    {
+      "path": "app/modules/domain.py",
+      "sha": "c6af7de1d7ea0fd00bc512f0aba303b288537501",
+      "bytes": 9829
+    },
+    {
+      "path": "app/modules/email.py",
+      "sha": "300cf3d87f644eac915ff9836c1e1cee58ddde32",
+      "bytes": 33025
+    },
+    {
+      "path": "app/modules/enrich.py",
+      "sha": "48cfaafc8b2608cc082c052eaf4e453894b4efbd",
+      "bytes": 14679
+    },
+    {
+      "path": "app/modules/extra_free.py",
+      "sha": "d365d0c80a364cdfdd97dae4fbe29d505754f56c",
+      "bytes": 19693
+    },
+    {
+      "path": "app/modules/ip.py",
+      "sha": "8359054e7c6f261a56e2e620d57ff8b3d8fa03cf",
+      "bytes": 7423
+    },
+    {
+      "path": "app/modules/misc.py",
+      "sha": "b60c9721be69615cbf9f666457a89afb7ed42590",
+      "bytes": 24016
+    },
+    {
+      "path": "app/modules/people.py",
+      "sha": "7722e3d54af1982c3af06173f614d747299e42e3",
+      "bytes": 15586
+    },
+    {
+      "path": "app/modules/phone.py",
+      "sha": "9508be265222f71108280f8c19c5cd95232611b9",
+      "bytes": 4013
+    },
+    {
+      "path": "app/modules/username.py",
+      "sha": "e5d1ff7c6d31da8098910c594812490a443020a3",
+      "bytes": 63353
+    },
+    {
+      "path": "app/modules/web.py",
+      "sha": "62c294c9d618d6e1e9f46bc93c3eac0788fdf7ce",
+      "bytes": 7225
+    },
+    {
+      "path": "app/modules/websearch.py",
+      "sha": "a4bc088d209aff0bdedad066bbd96cd85a222cc5",
+      "bytes": 12218
+    },
+    {
+      "path": "app/modules/yaml_plugins.py",
+      "sha": "a5e77958693cb16a3ddd6a523a833ec6510c03fe",
+      "bytes": 3741
+    },
+    {
+      "path": "app/resources/sites.json",
+      "sha": "0e750a25c094deacc797fb53d22dcec050743ca0",
+      "bytes": 3312
+    },
+    {
+      "path": "plugins/example_plugin.yaml",
+      "sha": "337034f7438e14252b8a9c2181780ae97cd0bcdf",
+      "bytes": 335
+    }
+  ],
+  "scope": "Metadata inventory only; does not execute plugins, inspect personal accounts or validate platform connectivity."
+}
