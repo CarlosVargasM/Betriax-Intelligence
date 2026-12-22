@@ -1,0 +1,53 @@
+name: Betriax stage 8 Chile China procurement
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-procurement-cl-cn.yml'
+permissions:
+  contents: read
+jobs:
+  procurement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Official procurement checks
+        env:
+          CHILECOMPRA_TICKET: ${{ secrets.CHILECOMPRA_TICKET }}
+        run: |
+          python - <<'PY'
+          import os,json
+          from betriax_procurement import ChileCompraConnector
+          from betriax_procurement_international import download,CN_HOSTS,parse_ccgp
+          from urllib.error import HTTPError
+          from urllib.parse import urljoin,urlsplit
+          from html.parser import HTMLParser
+          class Links(HTMLParser):
+              def __init__(self):super().__init__();self.urls=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=="a":
+                      url=urljoin("https://www.ccgp.gov.cn/",dict(attrs).get("href",""))
+                      p=urlsplit(url)
+                      if p.scheme=="https" and p.hostname in CN_HOSTS and "/cggg/" in p.path and "/zbgg/" in p.path and p.path.endswith(".htm"):self.urls.append(url)
+          try:
+              if not os.environ.get("CHILECOMPRA_TICKET"):
+                  print(json.dumps({"country":"CL","status":"ticket_required"}))
+              else:
+                  c=ChileCompraConnector({})
+                  result=c.query("Empresas/BuscarProveedor",rutempresaproveedor="97004000-5")
+                  print(json.dumps({"country":"CL","status":"response_validated" if isinstance(result.get("ListaEmpresas"),list) else "unexpected_schema","supplier_rows":len(result.get("ListaEmpresas") or [])}))
+          except Exception as e:print(json.dumps({"country":"CL","status":"error","type":type(e).__name__,"http":getattr(e,"code",None)}))
+          try:
+              raw,enc=download("https://www.ccgp.gov.cn/",CN_HOSTS)
+              p=Links();p.feed(raw.decode(enc,errors="replace"))
+              found=False
+              for url in list(dict.fromkeys(p.urls))[:3]:
+                  try:
+                      data,encoding=download(url,CN_HOSTS,"/cggg/")
+                      project,title,rows=parse_ccgp(data.decode(encoding))
+                      print(json.dumps({"country":"CN","status":"award_parsed","url":url,"award_rows":len(rows)}));found=True;break
+                  except Exception:continue
+              if not found:print(json.dumps({"country":"CN","status":"no_supported_notice_parsed","links_found":len(p.urls)}))
+          except Exception as e:print(json.dumps({"country":"CN","status":"error","type":type(e).__name__,"http":getattr(e,"code",None)}))
+          PY
