@@ -87,6 +87,9 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
         connectors.extend(organization_connectors(country))
     if include_sanctions:
         connectors.extend(sanctions_connectors(country, subject_type))
+        if subject_type == "company" and os.environ.get("BETRIAX_OPENSANCTIONS_EXPORT"):
+            from betriax_opensanctions import OpenSanctionsConnector
+            connectors.append(OpenSanctionsConnector(country, os.environ["BETRIAX_OPENSANCTIONS_EXPORT"]))
     # Company news is part of the integrated flow; person name-only news requires opt-in.
     news_enabled = include_news if include_news is not None else subject_type == "company"
     if news_enabled:
