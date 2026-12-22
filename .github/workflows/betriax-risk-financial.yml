@@ -1,0 +1,36 @@
+name: Betriax stage 19 financial coherence
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-risk-financial.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          from betriax_review import build_review
+          from betriax_financial_intelligence import financial_review
+          from betriax_financial_import import public_summary
+          import json
+          for country in ("CL","PE","CN"):
+              params={k:dict(low=lo,high=hi,source="synthetic",period="2025",basis="test") for k,lo,hi in [("workers",10,20),("annual_usd_per_worker",1000,2000)]}
+              for value,position in [(5000,"below"),(20000,"within"),(50000,"above")]:
+                  review=financial_review(country,"services",params,reported_usd=value)
+                  assert review["scenario"]["coherence"]["position"]==position
+                  assert review["scenario"]["risk_classification"] is None
+                  report=build_review(dict(country=country,subject_type="company",evidence=[],coverage=[],financial_intelligence=review))
+                  assert report["review_checklist"]["items"][-1]["coverage"]=="bounded_scenario"
+              missing=financial_review(country,"services",{})
+              report=build_review(dict(country=country,subject_type="company",evidence=[],coverage=[],financial_intelligence=missing))
+              assert report["review_checklist"]["items"][-1]["coverage"]=="incomplete"
+              restricted=public_summary(review)
+              report=build_review(dict(country=country,subject_type="company",evidence=[],coverage=[],financial_intelligence=restricted))
+              assert report["review_checklist"]["items"][-1]["coverage"]=="restricted_review_required"
+              assert "50000" not in json.dumps(report)
+              print(country,"5 new financial review scenarios passed")
+          PY
