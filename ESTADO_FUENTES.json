@@ -1,0 +1,53 @@
+{
+  "format": "betriax-monitor-v1",
+  "updated_at": "2026-12-22T01:55:47.504918+00:00",
+  "commit": "c7ee53e9abb0b1c646bb90f81108eabdba25e72e",
+  "run_id": "50948910356",
+  "sources": {
+    "sunat": {
+      "stage": 4,
+      "country": "PE",
+      "checked_at": "2026-12-22T01:55:47.504628+00:00",
+      "status": "partial",
+      "records": 2,
+      "source_status": "error",
+      "rows_scanned": 18598490,
+      "rows_rejected": 1,
+      "archive_traversed": true
+    },
+    "sbs": {
+      "stage": 4,
+      "country": "PE",
+      "checked_at": "2026-12-22T01:54:34.792803+00:00",
+      "status": "pending",
+      "records": 0,
+      "source_status": "error"
+    },
+    "gitlab": {
+      "stage": 10,
+      "country": "CL",
+      "checked_at": "2026-12-22T01:54:49.420078+00:00",
+      "status": "pending",
+      "records": 0,
+      "source_status": "error",
+      "http_status": 500
+    },
+    "gdelt": {
+      "stage": 12,
+      "country": "PE",
+      "checked_at": "2026-12-22T01:54:46.026684+00:00",
+      "status": "pending",
+      "records": 0,
+      "source_status": "error",
+      "http_status": 429
+    }
+  },
+  "next_automatic": [
+    "sunat",
+    "sbs",
+    "gitlab",
+    "gdelt"
+  ],
+  "next_development": "PLAN_INTEGRACION.md",
+  "scope": "Retries only the four selected unresolved connectors; not full 21-stage validation."
+}
