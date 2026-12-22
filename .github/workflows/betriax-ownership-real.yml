@@ -1,0 +1,41 @@
+name: Betriax stage 9 ownership validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-ownership-real.yml'
+permissions:
+  contents: read
+jobs:
+  ownership:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - country: CL
+            company: Banco de Chile
+          - country: PE
+            company: Scotiabank Peru
+          - country: CN
+            company: Bank of China Limited
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          COUNTRY: ${{ matrix.country }}
+          COMPANY: ${{ matrix.company }}
+        run: |
+          python - <<'PY'
+          import os,json
+          from betriax_ownership import OwnershipConnector
+          c=OwnershipConnector(os.environ["COUNTRY"])
+          try:
+              records=list(c.search(os.environ["COMPANY"]))
+              print(json.dumps({"country":c.country,"parent_records":len(records),"coverage":c.coverage_detail}))
+              assert c.coverage_detail["resolution"] in ("exact_legal_name_candidate","unique_registry_candidate_unverified")
+              assert len(c.coverage_detail["parent_checks"])==2
+          except Exception:
+              print(json.dumps(c.coverage_detail))
+              raise
+          PY
