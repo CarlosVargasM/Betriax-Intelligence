@@ -11,6 +11,9 @@
 </style>
 
 <style id="reportStyle">
+
+.evidence-tree{display:grid;gap:0;max-width:100%;min-width:0}.graph-root{border:1px solid var(--gold);border-radius:7px;padding:12px;background:var(--surface);justify-self:start;min-width:190px;max-width:100%;overflow-wrap:anywhere}.graph-root small{display:block;color:var(--gold);font-weight:600;margin-bottom:4px}.graph-branches{margin-left:20px;border-left:2px solid var(--edge);padding:12px 0 0 17px;display:grid;gap:10px}.graph-branch{margin:0;position:relative;padding:11px 13px;min-width:0}.graph-branch::before{content:"";position:absolute;width:19px;height:2px;top:21px;left:-20px;background:var(--edge)}.graph-records{display:grid;gap:9px;margin:8px 0 0}.graph-record{border-left:2px solid var(--edge);padding:9px 12px;background:var(--bg);border-radius:4px;overflow-wrap:anywhere}.graph-record small,.graph-timeline small{display:block}.graph-record .source-reference{margin-top:4px}.graph-relation{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px}.relation-node{border:1px solid var(--edge);border-radius:5px;padding:5px 7px;overflow-wrap:anywhere;max-width:100%}.relation-edge{color:var(--muted);font-size:12px}.timeline-ref a{display:block}.graph-timeline td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}.graph-timeline td{font-size:12px}.exported-report .graph-record{background:#f4f7fa}.exported-report .graph-root{background:#f4f7fa}@media print{.graph-root,.graph-record{background:#fff!important;border-color:#ced4dd}.graph-branch::before{background:#ced4dd}.graph-timeline td{font-size:9pt}.graph-timeline td:first-child{white-space:normal}.graph-record{break-inside:avoid}}
+
 .report-paper{min-width:0}.report-paper .report-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0 0}.report-meta div{min-width:0}.report-meta dt{color:var(--muted);font-size:12px}.report-meta dd{margin:3px 0 0;font-weight:600;overflow-wrap:anywhere}.report-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.report-tools h2{margin:0 10px 0 0}.report-tools small{flex-basis:100%}.report-paper .record a{overflow-wrap:anywhere}.report-paper .source-reference{display:block;font-size:12px;margin-top:8px}
 .exported-report,.exported-report .report-paper{color-scheme:light;--bg:#fff;--surface:#fff;--edge:#ced4dd;--muted:#465465;--gold:#21435d;--ink:#17283a;--ok:#1c6942;--bad:#a62626;background:#fff;color:var(--ink)}.exported-report main{max-width:1020px}.exported-report .report-paper section,.exported-report .report-paper details{background:#fff}.exported-report .report-paper .metric,.exported-report .report-paper .record{background:#f4f7fa}.exported-report .report-paper .pill{background:#e8edf2}.exported-report .report-paper .pending,.exported-report .report-paper .warning{color:#855311}.exported-report .report-paper a{color:#205687}.exported-report .report-paper h2{color:#21435d}
 @page{size:auto;margin:15mm}
@@ -21,6 +24,7 @@
 <header><div>BETRIAX / COMPLIANCE INTELLIGENCE</div></header>
 <main>
 <h1>Investigación de cumplimiento</h1>
+<nav aria-label="Herramientas adicionales"><a href="./finance.html">Análisis financiero y documental local</a> · <a href="./cobertura.html">Cobertura de módulos y fuentes</a></nav>
 <p class="muted">Seleccione una empresa pública o un caso de prueba. El motor se ejecuta en GitHub Actions; esta página recibe y presenta el informe de forma automática.</p>
 <p id="connection" class="status" role="status">Motor integrado disponible en GitHub Actions. La ejecución requiere autorización de GitHub.</p>
 <section>
@@ -74,8 +78,107 @@ function label(key){return labelNames[key]||String(key).replace(/_/g,' ').replac
 const detailValues={no_registry_candidate:'No se encontró candidato registral',ambiguous_registry_candidates:'Candidatos registrales ambiguos',exact_legal_name_candidate:'Coincide el nombre legal',unique_registry_candidate_unverified:'Candidato único sin identidad verificada',parent_record_returned:'Registro de matriz recuperado',no_parent_record_returned:'Sin registro de matriz recuperado',no_parent_resource_returned:'Recurso de matriz sin datos',source_unavailable:'Fuente no disponible'};
 function valueNode(value,depth=0){if(value===null||value===undefined||value==='')return el('span','No informado','muted');if(depth>4)return el('span','Detalle anidado omitido en la vista; disponible en el JSON original','muted');if(Array.isArray(value)){if(!value.length)return el('span','Sin registros','muted');const list=el('ul');for(const item of value.slice(0,100)){const li=el('li');li.append(valueNode(item,depth+1));list.append(li)}if(value.length>100)list.append(el('li','… '+(value.length-100)+' elementos adicionales'));return list}if(typeof value==='object'){const t=el('table',undefined,'data-table');for(const [key,val] of Object.entries(value).slice(0,150)){const tr=el('tr'),td=el('td');tr.append(el('th',label(key)));td.append(valueNode(val,depth+1));tr.append(td);t.append(tr)}if(Object.keys(value).length>150)tableRow(t,['…',String(Object.keys(value).length-150)+' campos adicionales disponibles en JSON']);return t}if(typeof value==='boolean')return el('span',value?'Sí':'No');if(typeof value==='string'&&/^https:\/\//i.test(value)){const n=el('span');link(n,value,value);if(n.children.length)return n}return el('span',detailValues[value]||String(value))}
 function evidence(item,target){const s=el('article',undefined,'record');s.append(el('h3',item.entity||'Evidencia'),el('small','Referencia: '+item.record_id+' · Recuperado: '+(item.retrieved_at||'No informado')));if(item.payload&&typeof item.payload==='object')s.append(valueNode(item.payload));const ref=el('p',undefined,'source-reference');link(ref,item.source_url,item.source_url);if(ref.children.length)s.append(ref);target.append(s)}
+// Derived from already-retrieved public corporate evidence, never from additional lookups.
+const GRAPH_LIMIT=150, TIMELINE_LIMIT=250;
+function corporateEvidenceRows(r){
+ const unique=new Map();
+ for(const item of r.evidence){
+  // A source-scoped ID is not an entity identity. Distinct records and conflicting
+  // versions stay separate, and unassigned evidence is never linked to the query.
+  const unassigned=(r.unassigned_evidence||[]).some(u=>u.source_url===item.source_url&&u.record_id===item.record_id);
+  if(unassigned)continue;
+  const key=JSON.stringify([item.category,item.source_url,item.record_id,item.entity,item.payload,item.retrieved_at]);
+  if(!unique.has(key))unique.set(key,item);
+ }
+ return [...unique.values()];
+}
+function shortGraphText(value,max=180){return typeof value==='string'&&value.trim()?value.trim().slice(0,max):'No informado'}
+function graphRecordRelation(item){
+ const p=item.payload||{};
+ if(item.category==='beneficial_ownership'&&['direct_accounting_parent','ultimate_accounting_parent'].includes(p.relationship)&&typeof p.child_lei==='string'&&p.child_lei&&typeof p.parent_lei==='string'&&p.parent_lei){
+  const child=shortGraphText(p.child_legal_name||item.entity),parent=shortGraphText(p.parent?.entity?.legalName?.name||p.parent_lei);
+  return [child+' · LEI '+shortGraphText(p.child_lei,100),p.relationship==='direct_accounting_parent'?'Matriz contable directa informada':'Matriz contable última informada',parent+' · LEI '+shortGraphText(p.parent_lei,100)];
+ }
+ if(item.category==='procurement'&&['award','contract'].includes(p.record_type)&&typeof p.supplier_name==='string'&&p.supplier_name&&typeof p.buyer==='string'&&p.buyer){
+  return [shortGraphText(p.supplier_name),p.record_type==='award'?'Adjudicación informada · comprador':'Contrato informado · comprador',shortGraphText(p.buyer)];
+ }
+ return null;
+}
+function sourceReference(item){const ref=el('span',undefined,'source-reference');link(ref,item.source_url,'Abrir fuente del registro');if(!ref.children.length)ref.append(el('span','Fuente no enlazable','muted'));return ref}
+function renderEvidenceGraph(r,rows,target){
+ const section=panel('Grafo de evidencias','Consulta → categoría → registro de fuente. Una conexión indica que el registro se recuperó durante la consulta, no que corresponda a la misma entidad.',target);
+ const tree=el('div',undefined,'evidence-tree'),root=el('div',undefined,'graph-root');root.append(el('small','Consulta empresarial'),el('h3',r.entity));tree.append(root);
+ const byCategory=new Map();
+ for(const item of rows){if(!byCategory.has(item.category))byCategory.set(item.category,[]);byCategory.get(item.category).push(item)}
+ if(!rows.length){section.append(el('p','No hay registros atribuidos para construir el grafo. Revise el detalle de cobertura.','muted'));return}
+ const branches=el('div',undefined,'graph-branches');let remaining=GRAPH_LIMIT;
+ for(const [category,items] of byCategory){
+  const branch=el('details',undefined,'graph-branch');
+  branch.append(el('summary',(categoryNames[category]||category)+' · '+items.length+' registros'));
+  const list=el('div',undefined,'graph-records');
+  for(const item of items.slice(0,remaining)){
+   const card=el('article',undefined,'graph-record');
+   card.append(el('h3',shortGraphText(item.entity)),el('small','Registro: '+item.record_id),sourceReference(item));
+   const relation=graphRecordRelation(item);
+   if(relation){const row=el('div',undefined,'graph-relation');row.append(el('span',relation[0],'relation-node'),el('span',relation[1]+' →','relation-edge'),el('span',relation[2],'relation-node'));card.append(row,el('small','Relación informada por el registro; identificación del titular consultado sin verificar.'))}
+   list.append(card);remaining--;
+  }
+  if(items.length>list.children.length)list.append(el('small',(items.length-list.children.length)+' registros adicionales en el JSON original.','muted'));
+  branch.append(list);branches.append(branch);
+ }
+ tree.append(branches);section.append(tree);
+ if(rows.length>GRAPH_LIMIT)section.append(el('p','Vista limitada a '+GRAPH_LIMIT+' registros; el JSON original conserva los restantes.','muted'));
+}
+function isoTimelineDate(value){
+ if(typeof value!=='string')return null;
+ let v=value.trim();
+ if(/^\d{8}T\d{6}Z$/.test(v))v=v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8)+'T'+v.slice(9,11)+':'+v.slice(11,13)+':'+v.slice(13);
+ const m=v.match(/^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2}))?$/);
+ if(!m)return null;
+ const calendar=Date.parse(m[1]+'T00:00:00Z'),time=Date.parse(v);
+ if(!Number.isFinite(calendar)||!Number.isFinite(time)||new Date(calendar).toISOString().slice(0,10)!==m[1])return null;
+ return {time,display:v.length===10?v:new Date(time).toISOString()};
+}
+function corporateTimelineEvents(rows){
+ const events=[];
+ for(const item of rows){
+  const p=item.payload||{},dates=new Map();
+  function add(value,kind){
+   const date=isoTimelineDate(value);if(!date)return;
+   const key=JSON.stringify([kind,date.display]);if(!dates.has(key))dates.set(key,{...date,kind,item});
+  }
+  if(item.category==='news'){
+   add(p.indexed_at,'Indexación de noticia');
+   // El conector antiguo almacenaba GDELT seendate en «published»; no es necesariamente fecha de publicación.
+   if(!p.indexed_at)add(p.published,'Fecha de indexación informada (GDELT)');
+   add(p.published_at,'Fecha de publicación informada');
+  }
+  if(item.category==='procurement')add(p.date,p.record_type==='contract'?'Fecha de contrato informada':p.record_type==='award'?'Fecha de adjudicación informada':'Fecha del registro informada');
+  if(item.category==='corporate')add(p.registration?.initialRegistrationDate,'Registro inicial LEI');
+  if(item.category==='sanctions'&&Array.isArray(p.listed_dates))for(const d of p.listed_dates.slice(0,50))add(d,'Fecha de listado en registro coincidente');
+  if(item.category==='public_documents')add(p.document_date,'Fecha del documento');
+  add(item.retrieved_at,'Recuperación de evidencia');
+  events.push(...dates.values());
+ }
+ return events.sort((a,b)=>b.time-a.time||a.kind.localeCompare(b.kind)||a.item.record_id.localeCompare(b.item.record_id));
+}
+function renderEvidenceTimeline(rows,target){
+ const section=panel('Cronología de evidencias','Fechas documentadas y fechas de recuperación se muestran por separado, ordenadas de las más recientes a las más antiguas. Una fecha de recuperación no acredita cuándo ocurrió un hecho.',target);
+ const events=corporateTimelineEvents(rows);
+ if(!events.length){section.append(el('p','No se dispone de fechas ISO verificables en los registros recuperados.','muted'));return}
+ const sc=el('div',undefined,'scroll'),t=el('table',undefined,'graph-timeline');
+ tableRow(t,['Fecha (UTC o fecha de origen)','Tipo de evento','Categoría / entidad','Registro de fuente'],true);
+ for(const event of events.slice(0,TIMELINE_LIMIT)){
+  const ref=el('div',undefined,'timeline-ref');ref.append(el('small',event.item.record_id),sourceReference(event.item));
+  tableRow(t,[event.display,event.kind,(categoryNames[event.item.category]||event.item.category)+' · '+shortGraphText(event.item.entity),ref]);
+ }
+ sc.append(t);section.append(sc);
+ if(events.length>TIMELINE_LIMIT)section.append(el('p','Vista de '+TIMELINE_LIMIT+' de '+events.length+' eventos. Los datos originales están en el JSON.','muted'));
+}
+
 function render(r,target=out){const s=panel('Resultado de la investigación',r.entity+' · '+(countryNames[r.country]||r.country),target);if(r.generated_at)s.append(el('small','Consulta: '+r.generated_at));if(r.interpretation)s.append(el('p','Interpretación del motor: '+r.interpretation));const cover=r.coverage,ok=cover.filter(x=>x.status==='queried').length,err=cover.filter(x=>x.status==='error').length,unavailable=cover.length-ok-err;const metrics=el('div',undefined,'cards');for(const [name,val] of [['Evidencias',r.evidence.length],['Fuentes consultadas',ok],['Errores de fuente',err],['Otras / no conectadas',unavailable]]){const c=el('div',undefined,'metric');c.append(el('strong',val),el('span',name));metrics.append(c)}s.append(metrics,el('p','Las coincidencias requieren verificación; la ausencia de registros no acredita ausencia de riesgo.','warning'));if(Array.isArray(r.coverage_notes)&&r.coverage_notes.length){const notes=el('ul');for(const note of r.coverage_notes.slice(0,30))notes.append(el('li',String(note)));s.append(notes)}if(r.identity){const states={ambiguous:'Homónimos: identificación ambigua',candidate_unverified:'Candidato no verificado',identifier_matched:'Identificador coincidente; identidad no verificada',identifier_not_found:'Identificador no encontrado',unresolved:'Referencias sin atribución',no_evidence:'Sin evidencia recuperada'};panel('Identidad', (states[r.identity.status]||r.identity.status)+' · Candidatos: '+r.identity.candidate_count+' · Referencias sin atribución: '+r.identity.unassigned_count,target)}
 const sources=panel('Cobertura por fuente','La cobertura efectiva depende de la disponibilidad y del alcance de las fuentes habilitadas.',target),scroll=el('div',undefined,'scroll'),t=el('table');tableRow(t,['Categoría','Fuente','Estado','Registros únicos'],true);for(const c of cover){const status=c.status==='queried'&&c.unique_records===0?'Consultada · sin registros':statusNames[c.status]||c.status;const b=el('span',status+' '+(c.error_type?'('+c.error_type+')':''),'pill '+(c.status==='queried'?'success':c.status==='error'?'error':'pending'));tableRow(t,[categoryNames[c.category]||c.category,c.source||'—',b,c.unique_records]);if(c.detail){const tr=el('tr'),detail=el('td');detail.colSpan=4;const block=el('details');block.append(el('summary','Detalle de cobertura · '+(c.source||categoryNames[c.category]||c.category)),valueNode(c.detail));detail.append(block);tr.append(detail);t.append(tr)}}scroll.append(t);sources.append(scroll);
+if(r.subject_type==='company'){const rows=corporateEvidenceRows(r);renderEvidenceGraph(r,rows,target);renderEvidenceTimeline(rows,target)}
 const unassigned=new Set((r.unassigned_evidence||[]).map(e=>e.source_url+'|'+e.record_id));const grouped=new Map();for(const item of r.evidence){if(unassigned.has(item.source_url+'|'+item.record_id))continue;if(!grouped.has(item.category))grouped.set(item.category,[]);grouped.get(item.category).push(item)}if(!grouped.size)panel('Evidencias','No hay evidencias atribuidas para mostrar. Revise la cobertura de fuentes.',target);for(const [category,items] of grouped){const s=panel(categoryNames[category]||category,items.length+' evidencias recuperadas.',target);for(const item of items)evidence(item,s)}if(r.unassigned_evidence?.length){const s=panel('Referencias no atribuidas','No se asignan a una persona por coincidencia de nombre.',target);for(const item of r.unassigned_evidence)evidence(item,s)}
 if(r.procurement_scope){const s=panel('Alcance de compras públicas','Los procesos consultados no representan una búsqueda exhaustiva de proveedores.',target);s.append(valueNode(r.procurement_scope))}
 }

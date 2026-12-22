@@ -134,3 +134,7 @@ y `node test_betriax_ui.mjs`.
 Las consultas reales de empresas activan las listas OFAC SDN, OFAC Non-SDN, ONU y Reino Unido; los nombres se comparan localmente contra la lista oficial y no acreditan identidad. El directorio CMF de bancos chilenos, SBS peruana y el padrón de personas jurídicas SUNAT se consultan cuando corresponde. SUNAT tiene límites de tiempo y tamaño: un fallo no es ausencia de registros. Las noticias potencialmente adversas se buscan en GDELT, con alcance temporal limitado y sin inferencia de culpabilidad. Se mantiene Chile, Perú y China como alcance territorial. PEP, beneficiarios finales naturales y búsquedas judiciales exhaustivas no se consideran conectados por las fuentes anteriores.
 
 El informe consolidado permite descargar HTML y JSON y exportar PDF mediante impresión del navegador. La exportación no envía credenciales. El workflow `betriax-live-check.yml` mide el acceso efectivo por fuente; los resultados de simulaciones no validan conectividad externa.
+
+### Módulos visuales y análisis local
+
+El informe incorpora grafo de referencias y cronología. Los módulos locales de finanzas y comparación de documentos están en finance.html; requieren archivos autorizados, no los envían al servidor ni al repositorio. El motor consulta organizaciones públicas de GitHub y grupos de GitLab sin concluir identidad corporativa; no equivale a ejecutar el catálogo integral Sherlock. cobertura.html documenta los límites por fuente y familia funcional.

@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from betriax_core import Engine, COUNTRIES
+from betriax_org_presence import organization_connectors
 from betriax_national_sources import registry_lookup_plan
 from betriax_judicial import judicial_search_route
 from betriax_sanctions import sanctions_connectors
@@ -22,7 +23,7 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
                 subject_id=None, registry_export=None, judicial_export=None,
                 person_export=None, official_role_export=None, procurement_export=None,
                 procurement_ocids=(), procurement_notices=(), procurement_supplier_id=None, include_news=None,
-                include_regulator=False, include_sanctions=False, include_registry=False):
+                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False):
     if country not in COUNTRIES or subject_type not in {"company", "person"}:
         raise ValueError("Unsupported country or subject type")
     connectors = []
@@ -63,6 +64,8 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
             connectors.extend(person_connectors(country, person_export))
         if official_role_export is not None:
             connectors.append(OfficialRoleConnector(country,official_role_export))
+    if subject_type == "company" and include_presence:
+        connectors.extend(organization_connectors(country))
     if include_sanctions:
         connectors.extend(sanctions_connectors(country, subject_type))
     # Company news is part of the integrated flow; person name-only news requires opt-in.

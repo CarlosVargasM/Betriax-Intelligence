@@ -2,7 +2,7 @@ name: Publish Betriax Compliance
 on:
   push:
     branches: [main]
-    paths: ['index.html','.github/workflows/betriax-pages.yml']
+    paths: ['index.html','finance.html','cobertura.html','.github/workflows/betriax-pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
-      - run: mkdir -p _site && cp index.html _site/index.html
+      - run: mkdir -p _site && cp index.html finance.html cobertura.html _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

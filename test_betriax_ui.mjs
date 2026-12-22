@@ -122,3 +122,9 @@ const preventDefault=()=>{};
  assert.deepEqual(JSON.parse(await downloads[1].blob.text()),malicious);assert.equal(calls.length,0);assert.equal(objects.size,0);
 }
 console.log('UI: 11 escenarios aprobados (dispatch y polling, empresa con consentimiento, 403, run fallido, identidad de informe, recuperación sin token, importación, GLEIF independiente, exportaciones HTML/JSON seguras y locales, impresión de detalles)');
+
+{
+ const {ids,calls}=session();ids.reportFile.files=[{size:1000,text:async()=>JSON.stringify(syntheticReport)}];await ids.reportFile.onchange();
+ assert.match(ids.out.text,/Grafo de evidencias/);assert.match(ids.out.text,/Cronología de evidencias/);assert.match(ids.out.text,/Recuperación de evidencia/);assert.match(ids.out.text,/SIM-1/);assert.equal(calls.length,0);
+}
+console.log("Grafo y cronología: 5 verificaciones correctas.");

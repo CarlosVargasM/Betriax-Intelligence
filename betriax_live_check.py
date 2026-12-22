@@ -1,6 +1,7 @@
 """Live public sources smoke test: report actual access, never equate errors with no records."""
 import argparse, json
 from betriax_core import Engine
+from betriax_org_presence import organization_connectors
 from betriax_corporate import GleifConnector
 from betriax_peru_sbs import PeruSBSConnector
 from betriax_national_public import ChileCMFBanksConnector, PeruSUNATConnector
@@ -14,6 +15,7 @@ def run(source):
         "cn": ("CN", "Bank of China Limited", [GleifConnector("CN")]),
         "sanctions": ("CL", "BETRIAX-SYNTHETIC-NONEXISTENT-8315", sanctions_connectors("CL", "company")),
         "sunat": ("PE", "Scotiabank Peru", [PeruSUNATConnector()]),
+        "presence": ("CL", "GitLab", organization_connectors("CL")),
         "news": ("PE", "Scotiabank Peru", [CorporateAdverseMedia("PE")]),
     }
     country, name, connectors=cases[source]
@@ -21,5 +23,5 @@ def run(source):
     # Do not publish raw corporate evidence or news from smoke probes.
     return {"probe":source,"country":country,"sources":[c for c in res["coverage"] if c.get("source")]}
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("source",choices=["cl","pe","cn","sanctions","sunat","news"])
+    p=argparse.ArgumentParser();p.add_argument("source",choices=["cl","pe","cn","sanctions","sunat","news","presence"])
     print(json.dumps(run(p.parse_args().source),ensure_ascii=False,indent=2))

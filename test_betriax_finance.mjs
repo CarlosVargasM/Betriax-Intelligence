@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {webcrypto} from 'node:crypto';
+const html=fs.readFileSync('finance.html','utf8');
+const code=html.match(/<script id="analysis-core">([\s\S]*?)<\/script>/)[1];
+const api=vm.runInNewContext(code+'\nBetriaxLocal',{TextEncoder,TextDecoder,Uint8Array,crypto:webcrypto});
+const input='date,reference,from_org,to_org,amount,currency\n2026-01-01,A,ORG-A,ORG-B,10,CLP\n2026-01-01,A,ORG-A,ORG-B,10,CLP\n2026-01-02,B,ORG-B,ORG-C,20,CLP\n2026-01-03,C,ORG-C,ORG-A,30,CLP\n2026-01-04,D,ORG-B,ORG-A,5,USD';
+const r=api.analyzeTransactions(input);
+assert.equal(r.counts.records,5);assert.equal(r.counts.duplicate_groups,1);assert.equal(r.counts.three_node_cycles,1);assert.equal(r.counts.reciprocal_pairs,0);assert.equal(r.counts.currencies,2);
+assert.throws(()=>api.analyzeTransactions(input.replace('2026-01-01','2026-02-30')));
+assert.throws(()=>api.analyzeTransactions(input.replace('ORG-A','PERSON NAME')));
+const enc=new TextEncoder(), a=enc.encode('a\nb'), b=enc.encode('a\nc');
+const diff=await api.compareDocuments(a,b);assert.equal(diff.same_hash,false);assert.equal(diff.text_comparison.position_differences,1);
+assert.equal((await api.compareDocuments(a,a)).same_hash,true);
+const pdf=enc.encode('%PDF-1.7');assert.equal((await api.compareDocuments(pdf,pdf)).text_comparison.available,false);
+console.log('Análisis local: 10 verificaciones correctas.');

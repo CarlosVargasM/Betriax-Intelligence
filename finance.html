@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Betriax · Análisis de evidencias locales</title>
+<style>
+:root{color-scheme:dark;--bg:#101419;--surface:#171e25;--border:#38434d;--muted:#aebbc9;--gold:#eab65a;--text:#e2e8f0;--ok:#83d8aa;--bad:#ffa6a6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif}header{border-bottom:1px solid var(--border)}header div{max-width:1120px;margin:auto;padding:20px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:center}header strong{font-size:20px;color:var(--gold);letter-spacing:.04em}a{color:#9cc9ff}main{max-width:1120px;margin:auto;padding:24px 20px 48px}h1{margin:0;font-size:27px}h2{font-size:17px;color:var(--gold);margin:0 0 12px}h3{font-size:15px;margin:16px 0 6px}p{margin:6px 0 12px}.muted,small{color:var(--muted)}section{border:1px solid var(--border);border-radius:7px;background:var(--surface);padding:18px;margin-top:16px}.tabs,.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}button{font:inherit;color:#151719;font-weight:700;background:var(--gold);border:1px solid var(--gold);border-radius:5px;padding:10px 16px;cursor:pointer}button.secondary,button[aria-pressed="false"]{background:#202a33;color:var(--text);border-color:#52606d}button:disabled{opacity:.45;cursor:not-allowed}label{display:block;margin:10px 0;font-weight:600}input[type=file]{display:block;margin-top:6px;font:inherit;max-width:100%;background:#202a33;border:1px solid #52606d;border-radius:5px;padding:9px}input[type=checkbox]{vertical-align:middle;margin-right:8px;width:18px;height:18px}code{overflow-wrap:anywhere;color:#c9d6e7}.notice{border-left:3px solid var(--gold);padding:10px 12px;background:#18212a}.status{min-height:1.5em;color:var(--muted);margin-top:10px}.error{color:var(--bad)}.metricgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:14px 0}.metric{border:1px solid var(--border);border-radius:6px;padding:12px;background:#111820}.metric strong{display:block;font-size:23px;font-weight:700;font-variant-numeric:tabular-nums}.metric span{color:var(--muted);font-size:12px}.scroll{overflow:auto;margin-top:8px}table{border-collapse:collapse;width:100%;min-width:360px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);vertical-align:top;overflow-wrap:anywhere}td{font-variant-numeric:tabular-nums}th{color:var(--muted);font-size:12px}.long{word-break:break-all;max-width:65ch}.result{padding-top:2px}footer{color:var(--muted);font-size:12px;margin-top:24px}[hidden]{display:none!important}@media(max-width:600px){main{padding:18px 12px}header div{padding:14px 12px}section{padding:13px}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header><div><strong>BETRIAX / COMPLIANCE INTELLIGENCE</strong><a href="./index.html">Volver al motor</a></div></header>
+<main>
+<h1>Análisis de evidencias locales</h1>
+<p class="muted">Revise transacciones empresariales y archivos autorizados directamente en su navegador. No se envían datos, ni se publican resultados automáticamente.</p>
+<div class="tabs" role="group" aria-label="Análisis">
+<button type="button" id="tabFin" aria-pressed="true">Flujos financieros</button>
+<button type="button" id="tabDoc" aria-pressed="false">Comparación documental</button>
+</div>
+<section id="finPanel">
+<h2>Flujos financieros de organizaciones</h2>
+<p>Compruebe importes, referencias y patrones de relaciones a partir de un CSV autorizado y anonimizado. Utilice códigos de organizaciones, no nombres ni datos personales.</p>
+<details><summary>Esquema del CSV</summary><p>Encabezado obligatorio: <code>date,reference,from_org,to_org,amount,currency</code>. Fechas ISO (AAAA-MM-DD), importes positivos con punto decimal y hasta dos decimales, moneda de tres letras. Organización: código <code>ORG-</code> seguido de caracteres alfanuméricos o guiones. Referencia: código opaco de máximo 40 caracteres. Máximo 10.000 registros, 2 MiB. No admite columnas adicionales.</p></details>
+<label><input type="checkbox" id="allowFin"> Confirmo que el archivo es autorizado, contiene exclusivamente datos empresariales codificados y carece de información personal.</label>
+<label>Archivo CSV <input type="file" id="csvFile" accept=".csv,text/csv"></label>
+<div class="actions"><button id="runFin" type="button" disabled>Analizar CSV</button><button id="demoFin" type="button" class="secondary">Probar con datos ficticios</button><button id="clearFin" type="button" class="secondary">Limpiar</button></div>
+<p id="finStatus" class="status" role="status" aria-live="polite"></p>
+<div id="finOut" class="result" aria-live="polite"></div>
+</section>
+<section id="docPanel" hidden>
+<h2>Integridad y comparación documental</h2>
+<p>Calcule las huellas SHA-256 de dos versiones del archivo, compruebe su formato aparente y, si ambas son texto UTF-8, mida diferencias por posición de línea sin mostrar el contenido.</p>
+<label><input type="checkbox" id="allowDoc"> Confirmo que los dos archivos son autorizados y no contienen datos personales ni reservados.</label>
+<label>Versión A <input type="file" id="fileA"></label>
+<label>Versión B <input type="file" id="fileB"></label>
+<div class="actions"><button id="runDoc" type="button" disabled>Comparar documentos</button><button id="demoDoc" type="button" class="secondary">Probar con dos versiones ficticias</button><button id="clearDoc" type="button" class="secondary">Limpiar</button></div>
+<p id="docStatus" class="status" role="status" aria-live="polite"></p>
+<div id="docOut" class="result" aria-live="polite"></div>
+<p class="notice">Una huella diferente solo demuestra que los bytes son distintos. Este módulo no determina autenticidad, autoría, manipulación maliciosa ni validez jurídica. En PDF y paquetes ZIP/Office verifica huella y firma inicial; no extrae contenido interno.</p>
+</section>
+<footer>Procesamiento efímero en el navegador · sin almacenamiento automático · informe JSON descargable únicamente por acción del operador. Las señales de revisión no acreditan fraude ni incumplimiento.</footer>
+</main>
+<script id="analysis-core">
+'use strict';
+const BetriaxLocal=(()=>{
+  const MAX_CSV_BYTES=2*1024*1024, MAX_DOCUMENT_BYTES=10*1024*1024, MAX_ROWS=10000;
+  const HEADERS=['date','reference','from_org','to_org','amount','currency'];
+  const ORG=/^ORG-[A-Z0-9][A-Z0-9-]{0,23}$/, REF=/^[A-Z0-9][A-Z0-9_-]{0,39}$/;
+  function parseCSV(text){
+    if(typeof text!=='string'||new TextEncoder().encode(text).length>MAX_CSV_BYTES)throw Error('CSV fuera del límite de 2 MiB.');
+    if(text.startsWith('\uFEFF'))text=text.slice(1);
+    const rows=[];let row=[],field='',state='plain',physical=1;
+    const pushField=()=>{row.push(field);field='';state='plain';if(row.length>HEADERS.length)throw Error('Columnas excedentes cerca de línea '+physical+'.')};
+    const pushRow=()=>{pushField();if(row.length!==1||row[0]!==''){rows.push(row);if(rows.length>MAX_ROWS+1)throw Error('Máximo 10.000 registros.')}row=[]};
+    for(let i=0;i<text.length;i++){
+      const ch=text[i];
+      if(state==='quoted'){
+        if(ch==='"'){if(text[i+1]==='"'){field+='"';i++}else state='closed'}
+        else{if(ch==='\n')physical++;field+=ch}
+      }else if(ch===','){pushField()}
+      else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;pushRow();physical++}
+      else if(state==='closed')throw Error('CSV mal formado cerca de línea '+physical+'.');
+      else if(ch==='"'){if(field!=='')throw Error('Comillas inesperadas cerca de línea '+physical+'.');state='quoted'}
+      else field+=ch;
+      if(field.length>256)throw Error('Campo demasiado largo en CSV.');
+    }
+    if(state==='quoted')throw Error('Comillas sin cerrar.');
+    if(field!==''||row.length||state==='closed')pushRow();
+    if(!rows.length||rows[0].length!==HEADERS.length||!HEADERS.every((h,i)=>rows[0][i]===h))throw Error('Encabezado incorrecto. Utilice el esquema obligatorio.');
+    if(rows.length===1)throw Error('El archivo no contiene transacciones.');
+    return rows.slice(1).map((r,i)=>{
+      const n=i+1,fail=()=>{throw Error('Registro '+n+' no válido. Revise fecha, códigos, moneda e importe.')};
+      if(r.length!==HEADERS.length)fail();
+      const [date,reference,from,to,amount,currency]=r;
+      const dt=new Date(date+'T00:00:00Z');
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(dt.valueOf())||dt.toISOString().slice(0,10)!==date||!REF.test(reference)||!ORG.test(from)||!ORG.test(to)||!/^[A-Z]{3}$/.test(currency)||!/^\d{1,10}(?:\.\d{1,2})?$/.test(amount))fail();
+      const [whole,fraction='']=amount.split('.'),minor=Number(whole)*100+Number(fraction.padEnd(2,'0'));
+      if(!Number.isSafeInteger(minor)||minor<=0||minor>100000000000)fail();
+      return {date,reference,from,to,minor,currency,record:n}
+    });
+  }
+  function analyzeTransactions(text){
+    const rows=parseCSV(text),currencyMap=new Map(),edges=new Map(),refs=new Map(),exact=new Map(),orgs=new Set();
+    let sameOrg=0;
+    for(const r of rows){
+      orgs.add(r.from);orgs.add(r.to);
+      if(r.from===r.to)sameOrg++;
+      if(!currencyMap.has(r.currency))currencyMap.set(r.currency,{currency:r.currency,total_minor:0,count:0,orgs:new Map()});
+      const c=currencyMap.get(r.currency);c.total_minor+=r.minor;c.count++;
+      for(const code of [r.from,r.to])if(!c.orgs.has(code))c.orgs.set(code,{organization:code,in_minor:0,out_minor:0});
+      c.orgs.get(r.from).out_minor+=r.minor;c.orgs.get(r.to).in_minor+=r.minor;
+      const key=JSON.stringify([r.currency,r.from,r.to]);
+      if(!edges.has(key))edges.set(key,{currency:r.currency,from:r.from,to:r.to,amount_minor:0,count:0,records:[]});
+      const e=edges.get(key);e.amount_minor+=r.minor;e.count++;e.records.push(r.record);
+      const signature=JSON.stringify([r.date,r.reference,r.from,r.to,r.minor,r.currency]);
+      if(!exact.has(signature))exact.set(signature,[]);
+      exact.get(signature).push(r.record);
+      if(!refs.has(r.reference))refs.set(r.reference,new Map());
+      const ref=refs.get(r.reference);if(!ref.has(signature))ref.set(signature,[]);ref.get(signature).push(r.record);
+    }
+    const duplicates=[...exact.values()].filter(v=>v.length>1).map(records=>({records,count:records.length}));
+    const reused=[...refs].filter(([,s])=>s.size>1).map(([reference,s])=>({reference,records:[...s.values()].flat()}));
+    const pairs=[],adj=new Map();
+    for(const e of edges.values()){
+      if(e.from===e.to)continue;
+      const a=JSON.stringify([e.currency,e.from]);
+      if(!adj.has(a))adj.set(a,new Set());adj.get(a).add(e.to);
+      const reverse=edges.get(JSON.stringify([e.currency,e.to,e.from]));
+      if(reverse&&e.from<e.to)pairs.push({currency:e.currency,organizations:[e.from,e.to],records:[...e.records,...reverse.records],directional_amounts_minor:[e.amount_minor,reverse.amount_minor]});
+    }
+    const cycles=[];let explored=0,cycleScanComplete=true;
+    // Three-node directed cycles; findings are structural links, not temporal fund tracing.
+    // Canonical rotation starts with the lexicographically smallest organization.
+    outer:for(const e of edges.values()){
+      const {from:a,to:b,currency:c}=e;if(a===b||b<a)continue;
+      for(const d of adj.get(JSON.stringify([c,b]))||[]){
+        if(++explored>100000){cycleScanComplete=false;break outer}
+        if(d===a||d===b||d<a)continue;
+        const bc=edges.get(JSON.stringify([c,b,d])),da=edges.get(JSON.stringify([c,d,a]));
+        if(da){
+          if(cycles.length===100){cycleScanComplete=false;break outer}
+          cycles.push({currency:c,organizations:[a,b,d,a],records:[...e.records,...bc.records,...da.records]});
+        }
+      }
+    }
+    return {format:'betriax-local-finance-v1',counts:{records:rows.length,organizations:orgs.size,currencies:currencyMap.size,duplicate_groups:duplicates.length,reference_collision_groups:reused.length,reciprocal_pairs:pairs.length,three_node_cycles:cycles.length,self_transfers:sameOrg},currencies:[...currencyMap.values()].sort((a,b)=>a.currency.localeCompare(b.currency)).map(c=>({currency:c.currency,count:c.count,total_minor:c.total_minor,organizations:[...c.orgs.values()].sort((a,b)=>a.organization.localeCompare(b.organization)).map(o=>({...o,net_minor:o.in_minor-o.out_minor}))})),duplicate_groups:duplicates,reference_collisions:reused,reciprocal_pairs:pairs,three_node_cycles:cycles,cycle_scan_complete:cycleScanComplete,cycle_scan_checks:explored,notes:['No se mezclan monedas ni se aplican tipos de cambio. Importes expresados en centésimas de la unidad indicada.','La suma incluye cada registro recibido, incluso las filas repetidas; no acredita flujo económico efectivo.','Duplicados, referencias reutilizadas y estructuras recíprocas/cíclicas son señales de revisión, no conclusiones sobre fraude, lavado o conducta ilícita.','Los ciclos de tres organizaciones describen conectividad en el conjunto, sin demostrar secuencia temporal, identidad de fondos ni asociación ilícita.']};
+  }
+  function bytesMatch(bytes,start,signature){return signature.every((x,i)=>bytes[start+i]===x)}
+  function inspectFormat(bytes){
+    if(bytesMatch(bytes,0,[0x25,0x50,0x44,0x46,0x2d]))return {type:'PDF (firma inicial)',text:null};
+    if(bytesMatch(bytes,0,[0x50,0x4b,0x03,0x04])||bytesMatch(bytes,0,[0x50,0x4b,0x05,0x06])||bytesMatch(bytes,0,[0x50,0x4b,0x07,0x08]))return {type:'ZIP / posible paquete Office (firma inicial)',text:null};
+    if(bytesMatch(bytes,0,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]))return {type:'PNG (firma inicial)',text:null};
+    if(bytesMatch(bytes,0,[0xff,0xd8,0xff]))return {type:'JPEG (firma inicial)',text:null};
+    try{const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);if(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(text))throw Error('binario');return {type:'Texto UTF-8 aparente',text}}
+    catch{return {type:'Binario sin clasificación',text:null}}
+  }
+  async function sha256(bytes){if(!globalThis.crypto?.subtle)throw Error('SHA-256 requiere un contexto seguro (HTTPS o archivo local compatible).');return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('')}
+  function lineCompare(a,b){
+    const rows=s=>s.length?s.replace(/\r\n?/g,'\n').split('\n'):[];
+    const x=rows(a),y=rows(b),limit=Math.max(x.length,y.length);if(limit>100000)return {available:false,reason:'Comparación de texto limitada a 100.000 líneas.'};
+    let different=0;const first=[];
+    for(let i=0;i<limit;i++)if(x[i]!==y[i]){different++;if(first.length<100)first.push(i+1)}
+    return {available:true,lines_a:x.length,lines_b:y.length,position_differences:different,first_changed_line_positions:first,truncated:different>first.length,method:'Comparación exacta por posición de línea; una inserción puede desplazar todas las filas siguientes. No muestra el contenido.'};
+  }
+  async function compareDocuments(a,b){
+    if(!(a instanceof Uint8Array)||!(b instanceof Uint8Array)||a.length>MAX_DOCUMENT_BYTES||b.length>MAX_DOCUMENT_BYTES)throw Error('Cada archivo debe ser de hasta 10 MiB.');
+    const af=inspectFormat(a),bf=inspectFormat(b),[ah,bh]=await Promise.all([sha256(a),sha256(b)]);
+    return {format:'betriax-local-document-v1',a:{bytes:a.length,sha256:ah,type:af.type},b:{bytes:b.length,sha256:bh,type:bf.type},same_hash:ah===bh,text_comparison:af.text!==null&&bf.text!==null?lineCompare(af.text,bf.text):{available:false,reason:'Comparación por líneas no disponible para archivos binarios.'},notes:['La firma inicial no verifica la validez estructural del formato.','La huella permite comparar bytes; no prueba origen, autoría, autenticidad o alteración deliberada.','No se realiza OCR, extracción PDF/Office, reconstrucción de texto eliminado ni análisis de imágenes.']};
+  }
+  return Object.freeze({MAX_CSV_BYTES,MAX_DOCUMENT_BYTES,parseCSV,analyzeTransactions,inspectFormat,lineCompare,compareDocuments});
+})();
+</script>
+<script id="analysis-ui">
+'use strict';
+const $=id=>document.getElementById(id),E=(tag,text,cls)=>{let n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n};
+function table(parent,headers,rows){const wrap=E('div',undefined,'scroll'),t=E('table'),h=E('tr');for(const s of headers)h.append(E('th',s));const head=E('thead');head.append(h);t.append(head);const body=E('tbody');for(const row of rows){const tr=E('tr');for(const x of row)tr.append(E('td',x));body.append(tr)}t.append(body);wrap.append(t);parent.append(wrap)}
+function download(result,name){const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'})),a=E('a');a.href=url;a.download=name;document.body.append(a);try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}}
+function exportButton(parent,result,name){const b=E('button','Descargar informe JSON','secondary');b.type='button';b.onclick=()=>download(result,name);const p=E('div',undefined,'actions');p.append(b);parent.append(p)}
+function notes(parent,items){const list=E('ul');for(const s of items)list.append(E('li',s));parent.append(list)}
+function stat(id,text,error=false){$(id).textContent=text;$(id).className=error?'status error':'status'}
+function formatMinor(m){return (m/100).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function renderFinance(r){const p=$('finOut');p.replaceChildren();const metrics=E('div',undefined,'metricgrid');for(const [name,count] of [['Registros',r.counts.records],['Organizaciones',r.counts.organizations],['Monedas',r.counts.currencies],['Grupos de duplicados',r.counts.duplicate_groups],['Referencias reutilizadas',r.counts.reference_collision_groups],['Pares recíprocos',r.counts.reciprocal_pairs],['Ciclos de 3 nodos',r.counts.three_node_cycles],['Autotransferencias',r.counts.self_transfers]]){const box=E('div',undefined,'metric');box.append(E('strong',count),E('span',name));metrics.append(box)}p.append(metrics);
+  p.append(E('h3','Totales por moneda'));table(p,['Moneda','Registros','Importe total'],r.currencies.map(c=>[c.currency,c.count,formatMinor(c.total_minor)]));
+  p.append(E('h3','Flujos por organización'));const organizations=r.currencies.flatMap(c=>c.organizations.map(o=>[c.currency,o.organization,formatMinor(o.in_minor),formatMinor(o.out_minor),formatMinor(o.net_minor)]));table(p,['Moneda','Organización','Entradas','Salidas','Neto'],organizations.slice(0,500));if(organizations.length>500)p.append(E('small','Se muestran 500 registros de resumen como máximo. El JSON contiene el resultado completo.'));
+  for(const [title,headers,rows] of [['Duplicados exactos',['Registros','Repeticiones'],r.duplicate_groups.map(x=>[x.records.join(', '),x.count])],['Referencias reutilizadas',['Referencia','Registros'],r.reference_collisions.map(x=>[x.reference,x.records.join(', ')])],['Flujos recíprocos',['Moneda','Organizaciones','Registros'],r.reciprocal_pairs.map(x=>[x.currency,x.organizations.join(' ↔ '),x.records.join(', ')])],['Ciclos de tres nodos',['Moneda','Ruta estructural','Registros'],r.three_node_cycles.map(x=>[x.currency,x.organizations.join(' → '),x.records.join(', ')])]]){p.append(E('h3',title));if(rows.length){table(p,headers,rows.slice(0,100));if(rows.length>100)p.append(E('small','Primeras 100 señales; descargue el informe para el detalle.'))}else p.append(E('p','No se detectaron coincidencias de esta regla.','muted'))}
+  if(!r.cycle_scan_complete)p.append(E('p','Exploración de ciclos limitada: el resultado puede estar incompleto.','notice'));notes(p,r.notes);exportButton(p,r,'Betriax-analisis-flujos.json');
+}
+function renderDocs(r){const p=$('docOut');p.replaceChildren();p.append(E('h3',r.same_hash?'Las huellas SHA-256 coinciden':'Las huellas SHA-256 son diferentes'));table(p,['Atributo','Archivo A','Archivo B'],[['Formato aparente',r.a.type,r.b.type],['Tamaño (bytes)',r.a.bytes,r.b.bytes],['SHA-256',r.a.sha256,r.b.sha256]]);const c=r.text_comparison;p.append(E('h3','Comparación por líneas'));if(c.available){table(p,['Medida','Resultado'],[['Líneas versión A',c.lines_a],['Líneas versión B',c.lines_b],['Posiciones distintas',c.position_differences],['Primeras posiciones distintas',c.first_changed_line_positions.join(', ')||'Ninguna']]);p.append(E('p',c.method,'muted'))}else p.append(E('p',c.reason,'muted'));notes(p,r.notes);exportButton(p,r,'Betriax-comparacion-documental.json')}
+const sampleCSV='date,reference,from_org,to_org,amount,currency\n2026-01-01,TX-A,ORG-A,ORG-B,1000.00,CLP\n2026-01-01,TX-A,ORG-A,ORG-B,1000.00,CLP\n2026-01-02,TX-B,ORG-B,ORG-C,800.00,CLP\n2026-01-03,TX-C,ORG-C,ORG-A,600.00,CLP\n2026-01-04,TX-D,ORG-B,ORG-A,50.00,CLP\n2026-01-05,TX-E,ORG-A,ORG-C,20.50,USD\n2026-01-05,TX-E,ORG-C,ORG-B,40.20,USD';
+function updateFin(){$('runFin').disabled=!$('allowFin').checked||!$('csvFile').files.length}
+function updateDoc(){$('runDoc').disabled=!$('allowDoc').checked||!$('fileA').files.length||!$('fileB').files.length}
+let finGeneration=0,docGeneration=0;
+function resetFin(){finGeneration++;$('finOut').replaceChildren();stat('finStatus','');updateFin()}
+function resetDoc(){docGeneration++;$('docOut').replaceChildren();stat('docStatus','');updateDoc()}
+function showMode(fin){$('finPanel').hidden=!fin;$('docPanel').hidden=fin;$('tabFin').setAttribute('aria-pressed',String(fin));$('tabDoc').setAttribute('aria-pressed',String(!fin))}
+$('tabFin').onclick=()=>showMode(true);$('tabDoc').onclick=()=>showMode(false);$('allowFin').onchange=resetFin;$('csvFile').onchange=resetFin;$('allowDoc').onchange=resetDoc;$('fileA').onchange=resetDoc;$('fileB').onchange=resetDoc;
+$('clearFin').onclick=()=>{$('csvFile').value='';$('allowFin').checked=false;resetFin()};$('clearDoc').onclick=()=>{$('fileA').value='';$('fileB').value='';$('allowDoc').checked=false;resetDoc()};
+$('demoFin').onclick=()=>{resetFin();renderFinance(BetriaxLocal.analyzeTransactions(sampleCSV));stat('finStatus','Demostración con códigos empresariales ficticios.')};
+$('runFin').onclick=async()=>{if(!$('allowFin').checked)return;const file=$('csvFile').files[0];if(!file)return;const generation=++finGeneration;$('finOut').replaceChildren();stat('finStatus','Procesando localmente…');try{if(file.size>BetriaxLocal.MAX_CSV_BYTES)throw Error('CSV fuera del límite de 2 MiB.');const arr=await file.arrayBuffer();const report=BetriaxLocal.analyzeTransactions(new TextDecoder('utf-8',{fatal:true}).decode(arr));if(generation!==finGeneration)return;renderFinance(report);stat('finStatus','Análisis local completado.')}catch(e){if(generation===finGeneration)stat('finStatus',e.message,true)}};
+$('demoDoc').onclick=async()=>{resetDoc();const generation=++docGeneration;try{const enc=new TextEncoder(),report=await BetriaxLocal.compareDocuments(enc.encode('Informe corporativo ficticio\nPeriodo: 2026\nMonto: 500\n'),enc.encode('Informe corporativo ficticio\nPeriodo: 2026\nMonto: 510\n'));if(generation!==docGeneration)return;renderDocs(report);stat('docStatus','Demostración con dos versiones ficticias.')}catch(e){if(generation===docGeneration)stat('docStatus',e.message,true)}};
+$('runDoc').onclick=async()=>{if(!$('allowDoc').checked)return;const a=$('fileA').files[0],b=$('fileB').files[0];if(!a||!b)return;const generation=++docGeneration;$('docOut').replaceChildren();stat('docStatus','Calculando huellas localmente…');try{if(a.size>BetriaxLocal.MAX_DOCUMENT_BYTES||b.size>BetriaxLocal.MAX_DOCUMENT_BYTES)throw Error('Cada archivo debe ser de hasta 10 MiB.');const report=await BetriaxLocal.compareDocuments(new Uint8Array(await a.arrayBuffer()),new Uint8Array(await b.arrayBuffer()));if(generation!==docGeneration)return;renderDocs(report);stat('docStatus','Comparación local completada.')}catch(e){if(generation===docGeneration)stat('docStatus',e.message,true)}};
+updateFin();updateDoc();
+</script>
+</body>
+</html>

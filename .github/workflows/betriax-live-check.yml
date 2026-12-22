@@ -7,6 +7,7 @@ on:
       - 'betriax_sanctions.py'
       - 'betriax_national_public.py'
       - 'betriax_public_web.py'
+      - 'betriax_org_presence.py'
       - '.github/workflows/betriax-live-check.yml'
   workflow_dispatch:
 permissions:
@@ -18,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        source: [cl, pe, cn, sanctions, sunat, news]
+        source: [cl, pe, cn, sanctions, sunat, news, presence]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
