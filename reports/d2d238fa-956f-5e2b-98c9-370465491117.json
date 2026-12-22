@@ -1,0 +1,474 @@
+{
+  "format": "betriax-actions-report-v1",
+  "mode": "synthetic",
+  "synthetic": true,
+  "report_id": "d2d238fa-956f-5e2b-98c9-370465491117",
+  "run_id": "50952582251",
+  "commit": "4055790cf699185c4c150a909b53781cd60ef309",
+  "validation": {
+    "subjects": 300,
+    "matched": 300,
+    "mismatches": 0,
+    "selection": "SIM-CL-E001"
+  },
+  "result": {
+    "entity": "Brumaclara 1 CL [FICTICIA]",
+    "country": "CL",
+    "subject_type": "company",
+    "generated_at": "2026-12-22T02:18:05.501953+00:00",
+    "evidence": [
+      {
+        "country": "CL",
+        "category": "corporate",
+        "entity": "Brumaclara 1 CL [FICTICIA]",
+        "source_url": "https://api.gleif.org/api/v1/lei-records/SIM-CL-E001-LEI",
+        "record_id": "SIM-CL-E001-LEI",
+        "payload": {
+          "entity": {
+            "legalName": {
+              "name": "Brumaclara 1 CL [FICTICIA]"
+            },
+            "legalAddress": {
+              "country": "CL"
+            },
+            "status": "ACTIVE"
+          }
+        },
+        "retrieved_at": "2026-12-22T02:18:05.500713+00:00"
+      },
+      {
+        "country": "CL",
+        "category": "corporate",
+        "entity": "Brumaclara 1 CL [FICTICIA]",
+        "source_url": "https://www.registrodeempresasysociedades.cl/",
+        "record_id": "SIM-CL-E001-REG",
+        "payload": {
+          "legal_name": "Brumaclara 1 CL [FICTICIA]",
+          "registry_id": "SIM-CL-E001-REG",
+          "acquisition": "local_registry_export"
+        },
+        "retrieved_at": "2026-12-22T02:18:05.501352+00:00"
+      },
+      {
+        "country": "CL",
+        "category": "procurement",
+        "entity": "Brumaclara 1 CL [FICTICIA]",
+        "source_url": "https://www.mercadopublico.cl/",
+        "record_id": "licitaciones.json:SIM-CL-E001-LIC",
+        "payload": {
+          "supplier_rut": "SIM-CL-E001",
+          "supplier_code": "SIM-CL-E001",
+          "record": {
+            "Codigo": "SIM-CL-E001-LIC",
+            "Monto": 10000,
+            "Moneda": "CLP",
+            "Nombre": "Contrato sintético"
+          },
+          "record_type": "licitaciones.json"
+        },
+        "retrieved_at": "2026-12-22T02:18:05.501694+00:00"
+      },
+      {
+        "country": "CL",
+        "category": "procurement",
+        "entity": "Brumaclara 1 CL [FICTICIA]",
+        "source_url": "https://www.mercadopublico.cl/",
+        "record_id": "ordenesdecompra.json:SIM-CL-E001-OC",
+        "payload": {
+          "supplier_rut": "SIM-CL-E001",
+          "supplier_code": "SIM-CL-E001",
+          "record": {
+            "Codigo": "SIM-CL-E001-OC",
+            "Monto": 10000,
+            "Moneda": "CLP",
+            "Nombre": "Contrato sintético"
+          },
+          "record_type": "ordenesdecompra.json"
+        },
+        "retrieved_at": "2026-12-22T02:18:05.501783+00:00"
+      }
+    ],
+    "coverage": [
+      {
+        "source": "GLEIF",
+        "category": "corporate",
+        "status": "queried",
+        "records": 1,
+        "unique_records": 1,
+        "detail": {
+          "scope": "LEI holders; legal name and, if empty, alternate source names",
+          "identity_verified": false,
+          "fields_checked": [
+            "entity.legalName"
+          ],
+          "status": "matches",
+          "match_field": "entity.legalName",
+          "records": 1
+        }
+      },
+      {
+        "source": "GLEIF Level 2 (corporate control only)",
+        "category": "beneficial_ownership",
+        "status": "queried",
+        "records": 0,
+        "unique_records": 0,
+        "detail": {
+          "scope": "accounting_consolidation_parents_only",
+          "natural_person_ubo_verified": false,
+          "identity_verified": false,
+          "resolution": "exact_legal_name_candidate",
+          "candidate_count": 1,
+          "parent_checks": [
+            {
+              "relationship": "direct_accounting_parent",
+              "source_url": "https://api.gleif.org/api/v1/lei-records/SIM-CL-E001-LEI/direct-parent",
+              "status": "no_parent_record_returned"
+            },
+            {
+              "relationship": "ultimate_accounting_parent",
+              "source_url": "https://api.gleif.org/api/v1/lei-records/SIM-CL-E001-LEI/ultimate-parent",
+              "status": "no_parent_record_returned"
+            }
+          ],
+          "matching_candidate_count": 1,
+          "candidate_lei": "SIM-CL-E001-LEI",
+          "candidate_legal_name": "Brumaclara 1 CL [FICTICIA]"
+        }
+      },
+      {
+        "source": "Registro de Empresas y Sociedades",
+        "category": "corporate",
+        "status": "queried",
+        "records": 1,
+        "unique_records": 1
+      },
+      {
+        "source": "Official judicial records CL",
+        "category": "judicial",
+        "status": "queried",
+        "records": 0,
+        "unique_records": 0
+      },
+      {
+        "source": "ChileCompra",
+        "category": "procurement",
+        "status": "queried",
+        "records": 2,
+        "unique_records": 2
+      },
+      {
+        "source": "GDELT DOC 2.0 · revisión de prensa corporativa",
+        "category": "news",
+        "status": "queried",
+        "records": 0,
+        "unique_records": 0,
+        "detail": {
+          "provider": "GDELT DOC 2.0",
+          "documentation": "https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/",
+          "window": "últimos 3 meses",
+          "geography": "índice internacional; país declarado no verificado",
+          "method": "frase exacta de razón social y coexistencia de términos de revisión",
+          "keywords": [
+            "fraud",
+            "corruption",
+            "money laundering",
+            "bribery",
+            "sanctions"
+          ],
+          "maximum_records": 100,
+          "exhaustive": false,
+          "interpretation": "Pistas no verificadas; no acreditan identidad, infracción, sanción ni ausencia de riesgo.",
+          "access": "response_validated",
+          "returned_records": 0,
+          "possibly_truncated": false,
+          "skipped_unsafe_or_incomplete": 0,
+          "duplicate_links": 0,
+          "accepted_records": 0,
+          "result": "no_candidates_in_bounded_search"
+        }
+      },
+      {
+        "category": "document_forensics",
+        "status": "not_connected"
+      },
+      {
+        "category": "entity_relationships",
+        "status": "not_connected"
+      },
+      {
+        "category": "evidence_graph",
+        "status": "derived",
+        "source": "Betriax · índice local de evidencias",
+        "records": 4,
+        "unique_records": 4,
+        "detail": {
+          "scope": "Index and retrieval timeline derived from existing records; no new source or asserted relationship."
+        }
+      },
+      {
+        "category": "financial_analysis",
+        "status": "not_connected"
+      },
+      {
+        "category": "image_forensics",
+        "status": "not_connected"
+      },
+      {
+        "category": "pep",
+        "status": "not_connected"
+      },
+      {
+        "category": "public_documents",
+        "status": "not_connected"
+      },
+      {
+        "category": "public_web",
+        "status": "not_connected"
+      },
+      {
+        "category": "regulatory",
+        "status": "not_connected"
+      },
+      {
+        "category": "sanctions",
+        "status": "not_connected"
+      },
+      {
+        "source": "GLEIF — derivación geográfica local",
+        "category": "geospatial",
+        "status": "not_available",
+        "records": 0,
+        "unique_records": 0,
+        "detail": {
+          "mode": "derived_no_additional_request",
+          "source_category": "corporate",
+          "source_records_examined": 0,
+          "source_errors": 0,
+          "partial": false,
+          "scope": "Solo ciudades/regiones informadas en registros LEI; no geocodificación, recorrido, rastreo, dirección de calle ni coordenadas."
+        }
+      }
+    ],
+    "interpretation": "No results do not establish absence of risk; identity matches require verification.",
+    "national_registry_routes": [
+      {
+        "entity": "Brumaclara 1 CL [FICTICIA]",
+        "country": "CL",
+        "name": "Registro de Empresas y Sociedades",
+        "url": "https://www.registrodeempresasysociedades.cl/",
+        "access": "interactive",
+        "status": "manual_lookup_required"
+      },
+      {
+        "entity": "Brumaclara 1 CL [FICTICIA]",
+        "country": "CL",
+        "name": "Servicio de Impuestos Internos",
+        "url": "https://www.sii.cl/",
+        "access": "interactive",
+        "status": "manual_lookup_required"
+      }
+    ],
+    "insolvency_source": {
+      "source": "Superir",
+      "url": "https://www.superir.gob.cl/tramites/solicitud-certificados/",
+      "status": "interactive_or_authorized_extract_required",
+      "scope": "corporate insolvency proceedings; no live search verified"
+    },
+    "evidence_index": {
+      "count": 4,
+      "references": [
+        {
+          "id": "e4d3f35e570a12dbbf2b95e7c57d0a9d5d27e40ad8077c072889c2ec3bb8140e",
+          "category": "corporate",
+          "source_url": "https://api.gleif.org/api/v1/lei-records/SIM-CL-E001-LEI",
+          "record_id": "SIM-CL-E001-LEI",
+          "retrieved_at": "2026-12-22T02:18:05.500713+00:00"
+        },
+        {
+          "id": "690dceeac0c3914c0f0fb0c050b5a61ff44324381805fdb6b90ae344d666bd3d",
+          "category": "corporate",
+          "source_url": "https://www.registrodeempresasysociedades.cl/",
+          "record_id": "SIM-CL-E001-REG",
+          "retrieved_at": "2026-12-22T02:18:05.501352+00:00"
+        },
+        {
+          "id": "8d61cdc4c654ebc4690bcf520a244f6ba7dde0cb4e0104b33a628938e15f82d2",
+          "category": "procurement",
+          "source_url": "https://www.mercadopublico.cl/",
+          "record_id": "licitaciones.json:SIM-CL-E001-LIC",
+          "retrieved_at": "2026-12-22T02:18:05.501694+00:00"
+        },
+        {
+          "id": "ce2292969063efe1257770cbb33d149288baaacb106e05aea57b64e7cafff3a2",
+          "category": "procurement",
+          "source_url": "https://www.mercadopublico.cl/",
+          "record_id": "ordenesdecompra.json:SIM-CL-E001-OC",
+          "retrieved_at": "2026-12-22T02:18:05.501783+00:00"
+        }
+      ],
+      "scope": "Reference index, not independent facts or inferred relationships"
+    },
+    "retrieval_timeline": {
+      "events": [
+        {
+          "id": "e4d3f35e570a12dbbf2b95e7c57d0a9d5d27e40ad8077c072889c2ec3bb8140e",
+          "category": "corporate",
+          "source_url": "https://api.gleif.org/api/v1/lei-records/SIM-CL-E001-LEI",
+          "record_id": "SIM-CL-E001-LEI",
+          "retrieved_at": "2026-12-22T02:18:05.500713+00:00"
+        },
+        {
+          "id": "690dceeac0c3914c0f0fb0c050b5a61ff44324381805fdb6b90ae344d666bd3d",
+          "category": "corporate",
+          "source_url": "https://www.registrodeempresasysociedades.cl/",
+          "record_id": "SIM-CL-E001-REG",
+          "retrieved_at": "2026-12-22T02:18:05.501352+00:00"
+        },
+        {
+          "id": "8d61cdc4c654ebc4690bcf520a244f6ba7dde0cb4e0104b33a628938e15f82d2",
+          "category": "procurement",
+          "source_url": "https://www.mercadopublico.cl/",
+          "record_id": "licitaciones.json:SIM-CL-E001-LIC",
+          "retrieved_at": "2026-12-22T02:18:05.501694+00:00"
+        },
+        {
+          "id": "ce2292969063efe1257770cbb33d149288baaacb106e05aea57b64e7cafff3a2",
+          "category": "procurement",
+          "source_url": "https://www.mercadopublico.cl/",
+          "record_id": "ordenesdecompra.json:SIM-CL-E001-OC",
+          "retrieved_at": "2026-12-22T02:18:05.501783+00:00"
+        }
+      ],
+      "scope": "Retrieval timestamps only; not occurrence dates"
+    },
+    "review_checklist": {
+      "items": [
+        {
+          "review": "Identificación societaria",
+          "categories": [
+            "corporate"
+          ],
+          "coverage": "bounded_sources_checked",
+          "sources": 2,
+          "bounded_sources_checked": 2,
+          "partial_sources": 0,
+          "errors": 0,
+          "evidence_references": [
+            "e4d3f35e570a12dbbf2b95e7c57d0a9d5d27e40ad8077c072889c2ec3bb8140e",
+            "690dceeac0c3914c0f0fb0c050b5a61ff44324381805fdb6b90ae344d666bd3d"
+          ],
+          "action": "Review documentary candidates; confirm identifiers, dates and scope."
+        },
+        {
+          "review": "Sanciones internacionales",
+          "categories": [
+            "sanctions"
+          ],
+          "coverage": "not_connected",
+          "sources": 0,
+          "bounded_sources_checked": 0,
+          "partial_sources": 0,
+          "errors": 0,
+          "evidence_references": [],
+          "action": "Obtain missing or failed source coverage; no negative conclusion."
+        },
+        {
+          "review": "Control contable y titularidad",
+          "categories": [
+            "beneficial_ownership",
+            "entity_relationships"
+          ],
+          "coverage": "bounded_sources_checked",
+          "sources": 1,
+          "bounded_sources_checked": 1,
+          "partial_sources": 0,
+          "errors": 0,
+          "evidence_references": [],
+          "action": "No candidate in these bounded checks; not proof of absence."
+        },
+        {
+          "review": "Antecedentes judiciales y concursales",
+          "categories": [
+            "judicial"
+          ],
+          "coverage": "bounded_sources_checked",
+          "sources": 1,
+          "bounded_sources_checked": 1,
+          "partial_sources": 0,
+          "errors": 0,
+          "evidence_references": [],
+          "action": "No candidate in these bounded checks; not proof of absence."
+        },
+        {
+          "review": "Contratación pública",
+          "categories": [
+            "procurement"
+          ],
+          "coverage": "bounded_sources_checked",
+          "sources": 1,
+          "bounded_sources_checked": 1,
+          "partial_sources": 0,
+          "errors": 0,
+          "evidence_references": [
+            "8d61cdc4c654ebc4690bcf520a244f6ba7dde0cb4e0104b33a628938e15f82d2",
+            "ce2292969063efe1257770cbb33d149288baaacb106e05aea57b64e7cafff3a2"
+          ],
+          "action": "Review documentary candidates; confirm identifiers, dates and scope."
+        },
+        {
+          "review": "Noticias públicas",
+          "categories": [
+            "news"
+          ],
+          "coverage": "bounded_sources_checked",
+          "sources": 1,
+          "bounded_sources_checked": 1,
+          "partial_sources": 0,
+          "errors": 0,
+          "evidence_references": [],
+          "action": "No candidate in these bounded checks; not proof of absence."
+        },
+        {
+          "review": "Presencia digital",
+          "categories": [
+            "public_web"
+          ],
+          "coverage": "not_connected",
+          "sources": 0,
+          "bounded_sources_checked": 0,
+          "partial_sources": 0,
+          "errors": 0,
+          "evidence_references": [],
+          "action": "Obtain missing or failed source coverage; no negative conclusion."
+        },
+        {
+          "review": "Geografía empresarial",
+          "categories": [
+            "geospatial"
+          ],
+          "coverage": "incomplete",
+          "sources": 1,
+          "bounded_sources_checked": 0,
+          "partial_sources": 0,
+          "errors": 0,
+          "evidence_references": [],
+          "action": "Obtain missing or failed source coverage; no negative conclusion."
+        },
+        {
+          "review": "Supervisión regulatoria",
+          "categories": [
+            "regulatory"
+          ],
+          "coverage": "not_connected",
+          "sources": 0,
+          "bounded_sources_checked": 0,
+          "partial_sources": 0,
+          "errors": 0,
+          "evidence_references": [],
+          "action": "Obtain missing or failed source coverage; no negative conclusion."
+        }
+      ],
+      "scope": "Prioritized documentary review; no scores, conclusions of guilt, identity or risk clearance. Coverage describes enabled sources only."
+    }
+  }
+}
