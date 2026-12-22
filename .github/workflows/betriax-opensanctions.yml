@@ -6,6 +6,7 @@ on:
       - 'betriax_opensanctions.py'
       - 'test_betriax_opensanctions.py'
       - 'betriax_core.py'
+      - 'betriax_opensanctions_probe.py'
       - '.github/workflows/betriax-opensanctions.yml'
   workflow_dispatch:
 permissions:
@@ -20,3 +21,5 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest test_betriax_opensanctions -v
+
+      - run: python betriax_opensanctions_probe.py
