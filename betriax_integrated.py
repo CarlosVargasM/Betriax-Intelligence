@@ -28,7 +28,7 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
                 subject_id=None, registry_export=None, judicial_export=None,
                 person_export=None, official_role_export=None, procurement_export=None,
                 procurement_ocids=(), procurement_notices=(), procurement_supplier_id=None, include_news=None,
-                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None, public_office_export=None, insolvency_export=None, procurement_year=None, sherlock_export=None, institutional_urls=()):
+                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None, public_office_export=None, insolvency_export=None, procurement_year=None, sherlock_export=None, institutional_urls=(), financial_scenario=None):
     if country not in COUNTRIES or subject_type not in {"company", "person"}:
         raise ValueError("Unsupported country or subject type")
     if corporate_domain and subject_type != "company":raise ValueError("Corporate domain requires company mode")
@@ -123,6 +123,10 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
     if subject_type=="person":
         result["official_role_sources"]=role_source_plan(country)
         result["pep_source_routes"]=pep_source_plan(country)
+    if financial_scenario is not None:
+        if subject_type != 'company':raise ValueError('Financial scenario requires company mode')
+        from betriax_financial_intelligence import estimate
+        result['financial_intelligence']=estimate(country,**financial_scenario)
     return build_review(result)
 
 if __name__ == "__main__":
