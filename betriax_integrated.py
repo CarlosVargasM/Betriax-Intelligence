@@ -78,6 +78,9 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
             connectors.append(OfficialRoleConnector(country,official_role_export))
         if public_office_export is not None:
             connectors.append(PublicOfficeReviewConnector(country,public_office_export))
+    if subject_type == "person" and os.environ.get("BETRIAX_OPENSANCTIONS_PEP_EXPORT"):
+        from betriax_opensanctions_pep import OpenSanctionsPublicOfficeConnector
+        connectors.append(OpenSanctionsPublicOfficeConnector(country, os.environ["BETRIAX_OPENSANCTIONS_PEP_EXPORT"]))
     if subject_type == "company" and corporate_domain:
         from betriax_domain import CorporateDNSConnector
         connectors.append(CorporateDNSConnector(country,corporate_domain))
