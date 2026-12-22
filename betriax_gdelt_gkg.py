@@ -1,7 +1,8 @@
 """Official GDELT GKG fallback; metadata candidates, not article findings."""
 import io, zipfile, re, unicodedata
 from urllib.request import urlopen
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+from urllib.error import HTTPError
 from betriax_core import Evidence
 from betriax_public_web import article_url
 ROOT="https://data.gdeltproject.org/gdeltv2/"
@@ -13,10 +14,17 @@ def latest():
         manifest=r.read(65536).decode()
     names=re.findall(r"\b(\d{14}\.gkg\.csv\.zip)\b",manifest)
     if not names: raise ValueError("Missing GKG archive")
-    with urlopen(ROOT+names[0],timeout=60) as r:
-        data=r.read(50_000_001)
-    if len(data)>50_000_000: raise ValueError("Archive limit")
-    return names[0],data
+    stamp=datetime.strptime(names[0][:14],"%Y%m%d%H%M%S")
+    for offset in range(5):
+        name=(stamp-timedelta(minutes=15*offset)).strftime("%Y%m%d%H%M%S")+".gkg.csv.zip"
+        try:
+            with urlopen(ROOT+name,timeout=60) as r:
+                data=r.read(50_000_001)
+            if len(data)>50_000_000: raise ValueError("Archive limit")
+            return name,data
+        except HTTPError as exc:
+            if exc.code!=404: raise
+    raise ValueError("No available GKG archive in latest five intervals")
 def scan(data, names):
     wanted={norm(n):n for n in names}
     matches={n:[] for n in names}
