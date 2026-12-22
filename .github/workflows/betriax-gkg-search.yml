@@ -1,0 +1,32 @@
+name: Betriax GKG search validation
+on:
+  push:
+    paths:
+      - '.github/workflows/betriax-gkg-search.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          from betriax_gdelt_gkg import latest,scan
+          import io,zipfile,json
+          row=[""]*27
+          row[4]="https://example.org/news"
+          row[7]="CORRUPTION"
+          row[13]="Synthetic Company"
+          b=io.BytesIO()
+          with zipfile.ZipFile(b,"w") as z:z.writestr("test.tsv","\t".join(row)+"\n")
+          n,m=scan(b.getvalue(),["Synthetic Company","Absent Company"])
+          assert n==1 and len(m["Synthetic Company"])==1 and not m["Absent Company"]
+          archive,data=latest()
+          names=["Banco de Chile","Scotiabank Peru","Bank of China"]
+          n,m=scan(data,names)
+          assert n>0
+          print(json.dumps({"archive":archive,"rows":n,"matches":{k:len(v) for k,v in m.items()},"adverse_theme_candidates":{k:sum(bool(x["themes"]) for x in v) for k,v in m.items()}}))
+          PY
