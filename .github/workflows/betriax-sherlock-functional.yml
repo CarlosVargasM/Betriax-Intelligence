@@ -1,0 +1,40 @@
+name: Betriax stage 10 Sherlock functional
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-sherlock-functional.yml'
+      - 'betriax_sherlock.py'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import csv,tempfile,json
+          from pathlib import Path
+          from unittest.mock import patch,MagicMock
+          from urllib.error import HTTPError
+          from betriax_sherlock import SherlockInstitutionalConnector,SherlockInstitutionalLiveConnector
+          catalog=json.loads(Path("original-engine/app/resources/sherlock-data.json").read_text())
+          candidates=[r["url"].format("syntheticinstitution") for r in catalog.values() if isinstance(r,dict) and r.get("errorType")=="status_code" and isinstance(r.get("url"),str) and r["url"].startswith("https://") and r["url"].count("{}")==1]
+          assert candidates
+          url=candidates[0]
+          with tempfile.TemporaryDirectory() as d:
+              p=Path(d)/"export.csv"
+              with p.open("w",newline="") as f:
+                  w=csv.writer(f);w.writerow(["username","name","url_main","url_user","exists","http_status","response_time_s"])
+                  w.writerows([["syntheticinstitution","Test","https://example.org",url,"Claimed",200,1],["syntheticinstitution","Test","https://example.org",url,"Claimed",200,1],["other","Test","https://example.org","https://example.org/other","Claimed",200,1]])
+              for country in ("CL","PE","CN"):
+                  assert len(list(SherlockInstitutionalConnector(country,p,[url]).search("Synthetic Institution")))==1
+                  for status in (200,404,403,429,302):
+                      c=SherlockInstitutionalLiveConnector(country,[url])
+                      with patch("urllib.request.build_opener") as opener:
+                          response=MagicMock();response.__enter__.return_value.status=status
+                          opener.return_value.open.return_value=response
+                          assert len(list(c.search("Synthetic Institution")))==int(status==200)
+                  print(country,"CSV scope, duplicate suppression and five HTTP cases passed")
+          PY
