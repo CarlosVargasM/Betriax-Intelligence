@@ -1,5 +1,8 @@
 """Public news discovery for organizations using GDELT."""
 import json
+import time
+import threading
+from email.utils import parsedate_to_datetime
 from urllib.request import urlopen, Request
 from urllib.parse import urlencode
 from datetime import datetime, timezone
@@ -82,6 +85,38 @@ def observed_date(value):
         return None
 
 
+_gdelt_lock = threading.Lock()
+_gdelt_next = 0.0
+
+def gdelt_read(request, detail):
+    global _gdelt_next
+    with _gdelt_lock:
+        for attempt in range(3):
+            time.sleep(max(0, _gdelt_next-time.monotonic()))
+            try:
+                with urlopen(request, timeout=30) as response:
+                    return response.read(MAX_NEWS_BYTES + 1)
+            except HTTPError as exc:
+                if exc.code != 429 or attempt == 2:
+                    raise
+                delay = (60, 300)[attempt]
+                header = exc.headers.get("Retry-After") if exc.headers else None
+                if header:
+                    try:
+                        delay = max(delay, float(header))
+                    except ValueError:
+                        try:
+                            delay = max(delay, (parsedate_to_datetime(header)-datetime.now(timezone.utc)).total_seconds())
+                        except (ValueError, TypeError, OverflowError):
+                            pass
+                detail["rate_limit_retries"] = attempt + 1
+                if delay > 300:
+                    detail["retry_deferred_seconds"] = delay
+                    raise
+                _gdelt_next = time.monotonic() + delay
+            finally:
+                _gdelt_next = max(_gdelt_next, time.monotonic()+10)
+
 class CorporateAdverseMedia:
     category = "news"
     subject_types = {"company"}
@@ -109,9 +144,8 @@ class CorporateAdverseMedia:
             "maxrecords": MAX_NEWS_ROWS,
         })
         try:
-            with urlopen(Request(url, headers={"User-Agent": "Betriax public corporate news review/1.0",
-                                              "Accept": "application/json"}), timeout=30) as response:
-                data = response.read(MAX_NEWS_BYTES + 1)
+            data = gdelt_read(Request(url, headers={"User-Agent": "Betriax public corporate news review/1.0",
+                                              "Accept": "application/json"}), detail)
             if len(data) > MAX_NEWS_BYTES:
                 detail["response_kind"] = "oversize"
                 raise ValueError("GDELT response exceeds byte limit")
