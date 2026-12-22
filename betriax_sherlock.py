@@ -56,20 +56,26 @@ class SherlockInstitutionalLiveConnector:
             if not isinstance(row,dict) or name.startswith("$"):continue
             template=row.get("url","")
             if not isinstance(template,str) or template.count("{}")!=1:continue
-            if row.get("errorType")!="status_code":continue
+            if row.get("errorType") not in {"status_code","message","response_url"}:continue
+            if row.get("isNSFW") or row.get("urlProbe") or row.get("request_method","GET")!="GET":continue
+            if row.get("errorType")=="message" and not row.get("errorMsg"):continue
             pattern=re.escape(template).replace(re.escape("{}"),r"[A-Za-z0-9_.-]{1,100}")
             for url in self.urls:
-                if re.fullmatch(pattern,url) and urlsplit(url).scheme=="https":allowed[url]=name
-        self.coverage_detail={"scope":"declared institutional URLs; status-code catalog entries only","requested":len(self.urls),"checks":[],"identity_verified":False}
+                if re.fullmatch(pattern,url) and urlsplit(url).scheme=="https":allowed[url]=(name,row)
+        self.coverage_detail={"scope":"declared institutional URLs; supported GET catalog entries; redirects not followed","requested":len(self.urls),"checks":[],"identity_verified":False}
         for url in self.urls:
             if url not in allowed:
                 self.coverage_detail["checks"].append({"url":url,"status":"unsupported"});continue
             try:
-                with build_opener(NoRedirect()).open(Request(url,headers={"User-Agent":"Betriax institutional account check"}),timeout=15) as r:status=r.status
-            except HTTPError as e:status=e.code
+                with build_opener(NoRedirect()).open(Request(url,headers={"User-Agent":"Betriax institutional account check"}),timeout=15) as r:status=r.status; body=r.read(1000001) if allowed[url][1]["errorType"]=="message" else b""
+            except HTTPError as e:status=e.code; body=b""
             except Exception:
                 self.coverage_detail["checks"].append({"url":url,"status":"unavailable"});continue
             self.coverage_detail["checks"].append({"url":url,"http_status":status})
+            name,row=allowed[url]
+            if status==200 and row["errorType"]=="message":
+                markers=row["errorMsg"] if isinstance(row["errorMsg"],list) else [row["errorMsg"]]
+                if len(body)>1000000 or not body or any(m in body.decode("utf-8",errors="replace") for m in markers):continue
             if status==200:
-                yield Evidence(self.country,self.category,entity,url,url,{"platform":allowed[url],"identity_verified":False,"account_status":"http_200_candidate","scope":"declared URL response; not proof of ownership"},datetime.now(timezone.utc).isoformat())
+                yield Evidence(self.country,self.category,entity,url,url,{"platform":name,"detection_method":row["errorType"],"identity_verified":False,"account_status":"http_200_candidate","scope":"declared URL response; not proof of ownership"},datetime.now(timezone.utc).isoformat())
         self.coverage_detail["status"]="bounded_checks_completed"
