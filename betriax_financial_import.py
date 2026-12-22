@@ -25,7 +25,24 @@ def import_document(directory,filename,origin,source,authorization_reference=Non
     suffix=Path(filename).suffix.lower()
     if suffix==".json": rows=json.loads(data)
     elif suffix==".csv":rows=list(csv.DictReader(io.StringIO(data.decode("utf-8-sig"))))
-    else:raise ValueError("Supported structured formats: CSV, JSON")
+    elif suffix==".xlsx":
+        import zipfile
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            if sum(i.file_size for i in z.infolist())>50_000_000:raise ValueError("Expanded workbook too large")
+        from openpyxl import load_workbook
+        wb=load_workbook(io.BytesIO(data),read_only=True,data_only=False,keep_links=False)
+        try:
+            sheet=wb.active
+            if sheet.max_row>10001 or sheet.max_column>30:raise ValueError("Workbook limits")
+            it=sheet.iter_rows(values_only=True)
+            headers=next(it)
+            if len(set(headers))!=len(headers) or not {"metric","period","currency","value"}.issubset(headers):raise ValueError("Invalid headers")
+            rows=[]
+            for values in it:
+                if any(isinstance(v,str) and v.startswith("=") for v in values):raise ValueError("Formula cells not accepted")
+                if any(v is not None for v in values):rows.append(dict(zip(headers,values)))
+        finally:wb.close()
+    else:raise ValueError("Supported structured formats: CSV, JSON, XLSX")
     if not isinstance(rows,list) or len(rows)>10000:raise ValueError("Invalid rows")
     digest=sha256(data).hexdigest()
     records=[]
