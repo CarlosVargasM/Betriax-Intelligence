@@ -1,0 +1,59 @@
+name: Betriax stage 8 alternative sources
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-procurement-alternative.yml'
+permissions:
+  contents: read
+jobs:
+  chile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          python - <<'PY'
+          import urllib.request,zipfile,tempfile,csv,io,json,unicodedata
+          url="https://transparenciachc.blob.core.windows.net/oc-da/2025-1.zip"
+          def norm(s):return "".join(c for c in unicodedata.normalize("NFKD",s.lower()) if c.isalnum())
+          with tempfile.TemporaryFile() as f:
+              with urllib.request.urlopen(url,timeout=90) as r:
+                  total=0
+                  while chunk:=r.read(1024*1024):
+                      total+=len(chunk)
+                      if total>250*1024*1024:raise ValueError("Download limit")
+                      f.write(chunk)
+              with zipfile.ZipFile(f) as z:
+                  scanned=matches=0
+                  for member in z.infolist():
+                      if not member.filename.lower().endswith(".csv"):continue
+                      if member.file_size>2*1024**3:raise ValueError("Expanded limit")
+                      with z.open(member) as raw:
+                          stream=io.TextIOWrapper(raw,encoding="latin-1")
+                          sample=stream.readline()
+                          delimiter=";" if sample.count(";")>sample.count(",") else ","
+                          headers=next(csv.reader([sample],delimiter=delimiter))
+                          cols=[i for i,h in enumerate(headers) if "proveedor" in norm(h) and any(k in norm(h) for k in ("nombre","razon","rut"))]
+                          print(json.dumps({"supplier_columns":[headers[i] for i in cols]}))
+                          if not cols:continue
+                          for row in csv.reader(stream,delimiter=delimiter):
+                              scanned+=1
+                              if any(i<len(row) and norm(row[i]) in {"bancodechile","970040005"} for i in cols):matches+=1
+                  print(json.dumps({"country":"CL","month":"2025-01","rows_scanned":scanned,"matching_rows":matches,"bytes":total}))
+                  assert scanned>0
+          PY
+  china:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python - <<'PY'
+          import urllib.request,json
+          from urllib.error import HTTPError
+          for url in ["https://www.ggzy.gov.cn/","https://www.ccgp.gov.cn/"]:
+              try:
+                  with urllib.request.urlopen(url,timeout=30) as r:
+                      data=r.read(65536)
+                      print(json.dumps({"url":url,"status":r.status,"bytes":len(data),"search_validated":False}))
+              except HTTPError as e:print(json.dumps({"url":url,"status":e.code,"search_validated":False}))
+              except OSError as e:print(json.dumps({"url":url,"error":type(e).__name__,"search_validated":False}))
+          PY
