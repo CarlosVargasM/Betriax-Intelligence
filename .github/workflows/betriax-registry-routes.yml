@@ -1,0 +1,33 @@
+name: Betriax stage 4 official registry routes
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-registry-routes.yml'
+permissions:
+  contents: read
+jobs:
+  registry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          from betriax_national_sources import REGISTRIES
+          from urllib.request import Request,urlopen
+          from urllib.error import HTTPError
+          from urllib.parse import urlsplit
+          import json
+          for country,sources in REGISTRIES.items():
+              for source in sources:
+                  if source["name"]=="SUNAT":continue
+                  result={"country":country,"source":source["name"],"lookup_validated":False}
+                  try:
+                      with urlopen(Request(source["url"],headers={"User-Agent":"Betriax registry availability check"}),timeout=25) as r:
+                          body=r.read(65536)
+                          result.update(http_status=r.status,final_host=urlsplit(r.geturl()).hostname,bytes_read=len(body),access="entry_point_response_only")
+                  except HTTPError as e:result.update(http_status=e.code,access="http_error")
+                  except Exception as e:result.update(access="unavailable",error=type(e).__name__)
+                  print(json.dumps(result,ensure_ascii=False))
+          PY
