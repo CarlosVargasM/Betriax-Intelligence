@@ -39,6 +39,8 @@ class NationalSources(unittest.TestCase):
         detail=result["coverage"][0]["detail"]
         self.assertEqual(detail["failure_stage"],"scan_archive")
         self.assertEqual(detail["reason"],"Unexpected tax directory schema")
+        self.assertEqual(detail["schema_diagnostic"],{"rows_valid_before_error":0,"field_count":5,"identifier_length":9,"identifier_ascii_digits":True})
+        self.assertNotIn("123456789",str(detail))
         self.assertEqual(result["coverage"][0]["status"],"error")
     def test_403(self):
         with patch("betriax_national_public.download_zip",side_effect=HTTPError(SUNAT_URL,403,"Forbidden",{},None)):

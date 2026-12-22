@@ -78,3 +78,5 @@ Matriz operativa: [cobertura.html](cobertura.html).
 - Continuar con etapas independientes sin esperar resolución de fuentes que rechazan acceso.
 
 - Laboratorio local: se implementó revisión PNG (firma, dimensiones, CRC, IEND, SHA-256) y contraste manual de dos hipótesis con referencias de evidencia y exportación JSON. Nueve verificaciones nuevas más regresión de interfaz y financiera aprobadas. No se afirma autenticidad, manipulación, clasificación de riesgo ni cobertura de otros formatos.
+
+- Validación real [50947017492](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50947017492): SUNAT descarga y abre el ZIP, falla al verificar el esquema de filas (nuevo diagnóstico estructural sin identificadores); GDELT HTTP 429; GitHub organizaciones devuelve dos candidatos parciales y luego HTTP 403; GitLab HTTP 500. Se conservan como pendientes, no como resultados negativos. Publicación web de laboratorio [50947284862](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50947284862) completada.

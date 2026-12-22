@@ -126,7 +126,10 @@ class TaxArchiveConnector(CompanySource):
                 if count==0:raw=raw.removeprefix(b"\xef\xbb\xbf")
                 row=raw.decode(self.encoding).rstrip("\r\n").split("|")
                 if row[0].strip().casefold() in {"ruc","rnc","rnc/cedula","rnc/cédula"}:continue
-                if len(row)<self.min_fields or not re.fullmatch(self.identifier_pattern,row[0].strip()):raise ValueError("Unexpected tax directory schema")
+                if len(row)<self.min_fields or not re.fullmatch(self.identifier_pattern,row[0].strip()):
+                    # Log structure only, never taxpayer names or identifiers.
+                    self.schema_diagnostic={"rows_valid_before_error":count,"field_count":len(row),"identifier_length":len(row[0].strip()),"identifier_ascii_digits":bool(re.fullmatch(r"[0-9]+",row[0].strip()))}
+                    raise ValueError("Unexpected tax directory schema")
                 count+=1
                 ident,name=row[0].strip(),row[1].strip()
                 if not self.is_company(ident) or not name:continue
@@ -142,6 +145,7 @@ class TaxArchiveConnector(CompanySource):
         if not count:raise ValueError("Empty tax registry")
         return matches,count
     def search(self,entity):
+        self.schema_diagnostic=None
         stage="open_archive" if self.path else "download"
         try:
             if self.path:
@@ -156,6 +160,7 @@ class TaxArchiveConnector(CompanySource):
         except Exception as exc:
             self.error(exc)
             self.coverage_detail["failure_stage"]=stage
+            if self.schema_diagnostic:self.coverage_detail["schema_diagnostic"]=self.schema_diagnostic
             safe_reasons={"Unexpected official publisher URL","ZIP exceeds download limit","Expected bounded official text member","Unexpected tax directory schema","Invalid archive record length","Empty tax registry","Too many matching entities; refine query","Conflicting matching tax records","Registry scan time budget exceeded","Time budget for registry download exceeded"}
             if str(exc) in safe_reasons:self.coverage_detail["reason"]=str(exc)
             raise
