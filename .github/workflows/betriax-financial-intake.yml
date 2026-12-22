@@ -1,0 +1,47 @@
+name: Betriax financial intake validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-financial-intake.yml'
+      - 'betriax_financial_*.py'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import tempfile,json,os
+          from pathlib import Path
+          from betriax_financial_intelligence import MODELS,estimate,financial_review
+          from betriax_financial_import import import_document,save_private_report,public_summary
+          for country in ("CL","PE","CN"):
+              for sector,keys in MODELS.items():
+                  p={k:dict(low=1,high=1,source="synthetic",period="2025",basis="test") for k in keys}
+                  assert estimate(country,sector,p)["range_usd"]==([1000,1000] if sector=="agriculture_export" else [1,1])
+          with tempfile.TemporaryDirectory() as d:
+              p=Path(d)/"sample.json"
+              p.write_text(json.dumps([dict(metric="revenue",period="2025",currency="USD",value=12345)]))
+              p.chmod(0o600)
+              records=[]
+              for origin in ("company_due_diligence","commercial_provider","bank","public_disclosure"):
+                  records+=import_document(d,p.name,origin,"synthetic","test authorization")
+              records[1]["value"]=23456
+              r=financial_review("CL","services",{},records)
+              assert len(r["differences_for_review"])==1
+              assert "12345" not in json.dumps(public_summary(r))
+              save_private_report(d,"report.json",r)
+              assert (Path(d)/"report.json").stat().st_mode & 0o777 == 0o600
+              p.chmod(0o644)
+              try:import_document(d,p.name,"bank","synthetic","test")
+              except PermissionError:pass
+              else:raise AssertionError("Insecure file accepted")
+              p.chmod(0o600)
+              try:import_document(d,p.name,"bank","synthetic")
+              except PermissionError:pass
+              else:raise AssertionError("Missing authorization accepted")
+          print("24 sector scenarios and confidential intake checks passed")
+          PY
