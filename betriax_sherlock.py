@@ -33,3 +33,43 @@ class SherlockInstitutionalConnector:
                 seen.add(url)
                 yield Evidence(self.country,self.category,entity,url,url,{"platform":row["name"],"acquisition":"supplied_sherlock_export","identity_verified":False,"account_status":"reported_present_not_independently_verified"},datetime.now(timezone.utc).isoformat())
         self.coverage_detail.update(status="export_reviewed",matches=len(seen))
+
+
+class SherlockInstitutionalLiveConnector:
+    category="public_web"
+    name="Sherlock catalog — institutional URL checks"
+    subject_types={"company"}
+    def __init__(self,country,declared_urls):
+        self.country=country
+        self.urls=tuple(dict.fromkeys(declared_urls))
+        self.coverage_detail={}
+        if not self.urls or len(self.urls)>25:raise ValueError("Supply 1–25 institutional URLs")
+    def search(self,entity):
+        from urllib.request import Request,build_opener,HTTPRedirectHandler
+        from urllib.error import HTTPError
+        import json,re
+        class NoRedirect(HTTPRedirectHandler):
+            def redirect_request(self,*args,**kwargs):return None
+        catalog=json.loads((Path(__file__).parent/"original-engine/app/resources/sherlock-data.json").read_text(encoding="utf-8"))
+        allowed={}
+        for name,row in catalog.items():
+            if not isinstance(row,dict) or name.startswith("$"):continue
+            template=row.get("url","")
+            if not isinstance(template,str) or template.count("{}")!=1:continue
+            if row.get("errorType")!="status_code":continue
+            pattern=re.escape(template).replace(re.escape("{}"),r"[A-Za-z0-9_.-]{1,100}")
+            for url in self.urls:
+                if re.fullmatch(pattern,url) and urlsplit(url).scheme=="https":allowed[url]=name
+        self.coverage_detail={"scope":"declared institutional URLs; status-code catalog entries only","requested":len(self.urls),"checks":[],"identity_verified":False}
+        for url in self.urls:
+            if url not in allowed:
+                self.coverage_detail["checks"].append({"url":url,"status":"unsupported"});continue
+            try:
+                with build_opener(NoRedirect()).open(Request(url,headers={"User-Agent":"Betriax institutional account check"}),timeout=15) as r:status=r.status
+            except HTTPError as e:status=e.code
+            except Exception:
+                self.coverage_detail["checks"].append({"url":url,"status":"unavailable"});continue
+            self.coverage_detail["checks"].append({"url":url,"http_status":status})
+            if status==200:
+                yield Evidence(self.country,self.category,entity,url,url,{"platform":allowed[url],"identity_verified":False,"account_status":"http_200_candidate","scope":"declared URL response; not proof of ownership"},datetime.now(timezone.utc).isoformat())
+        self.coverage_detail["status"]="bounded_checks_completed"
