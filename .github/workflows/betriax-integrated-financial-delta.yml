@@ -1,0 +1,54 @@
+name: Betriax stage 21 integrated financial delta
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-integrated-financial-delta.yml'
+permissions:
+  contents: read
+jobs:
+  integrated:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - country: CL
+            entity: Banco de Chile
+          - country: PE
+            entity: Scotiabank Peru
+          - country: CN
+            entity: Bank of China Limited
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openpyxl
+      - env:
+          COUNTRY: ${{ matrix.country }}
+          ENTITY: ${{ matrix.entity }}
+        run: |
+          python - <<'PY'
+          import os,json,tempfile
+          from pathlib import Path
+          from openpyxl import Workbook
+          from betriax_integrated import investigate
+          from betriax_financial_import import import_document
+          with tempfile.TemporaryDirectory() as d:
+              p=Path(d)/"synthetic.xlsx"
+              w=Workbook()
+              w.active.append(["metric","period","currency","value"])
+              w.active.append(["revenue","2025","USD",987654321])
+              w.save(p)
+              p.chmod(0o600)
+              records=import_document(d,p.name,"bank","synthetic test only","synthetic authorization")
+              report=investigate(os.environ["ENTITY"],os.environ["COUNTRY"],include_news=False,financial_scenario={"sector":"services","parameters":{}},financial_records=records,financial_private_output=(d,"restricted.json"))
+              assert report["financial_intelligence"]["restricted_observations"]==1
+              assert report["review_checklist"]["items"][-1]["coverage"]=="restricted_review_required"
+              assert "987654321" not in json.dumps(report)
+              private=json.loads((Path(d)/"restricted.json").read_text())
+              assert private["financial_observations"][0]["value"]==987654321
+              assert (Path(d)/"restricted.json").stat().st_mode & 0o777==0o600
+              print(json.dumps({"country":os.environ["COUNTRY"],"integrated_financial_boundary":"passed","public_evidence_count":len(report["evidence"]),"financial_data":"synthetic","news_enabled":False}))
+          PY
