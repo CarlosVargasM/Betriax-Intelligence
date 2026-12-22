@@ -1,0 +1,32 @@
+name: Betriax stage 7 judicial source access
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-judicial-routes.yml'
+permissions:
+  contents: read
+jobs:
+  access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          from betriax_judicial import COURTS
+          from betriax_insolvency import SOURCES
+          from urllib.request import Request,urlopen
+          from urllib.error import HTTPError
+          from urllib.parse import urlsplit
+          import json
+          for country in COURTS:
+              for kind,url in (("judicial",COURTS[country]),("insolvency",SOURCES[country][1])):
+                  result={"country":country,"kind":kind,"search_validated":False}
+                  try:
+                      with urlopen(Request(url,headers={"User-Agent":"Betriax public source availability check"}),timeout=25) as r:
+                          result.update(status=r.status,host=urlsplit(r.geturl()).hostname,bytes_read=len(r.read(65536)),access="entry_point_only")
+                  except HTTPError as e:result.update(status=e.code,access="http_error")
+                  except Exception as e:result.update(access="unavailable",error=type(e).__name__)
+                  print(json.dumps(result))
+          PY
