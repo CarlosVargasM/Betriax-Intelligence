@@ -40,7 +40,7 @@ function session({dispatchStatus=204,failRun=false,readyFirst=false,wrongId=fals
   if(String(url).startsWith('https://api.gleif.org/'))return makeRes(200,{data:[{id:'LEIX',attributes:{entity:{status:'ACTIVE',legalName:{name:'Empresa ficticia'}}}}]});
   throw Error('Unexpected request '+url);
  };
- vm.runInNewContext(source,{document:{getElementById:id=>ids[id],createElement,body},window:{print:()=>printed.push(ids.out.querySelectorAll('details').every(d=>d.open))},fetch,URL:LocalURL,Blob,URLSearchParams,location:{search:startupQuery},AbortSignal,JSON,Set,Map,crypto:{randomUUID:()=>ID},setTimeout:fn=>fn(),TextDecoder,Uint8Array,atob});
+ vm.runInNewContext(source,{document:{getElementById:id=>ids[id],createElement,body},window:{print:()=>printed.push(ids.out.querySelectorAll('details').every(d=>d.open))},fetch,URL:LocalURL,Blob,URLSearchParams,location:{search:startupQuery},AbortSignal,JSON,Set,Map,crypto:{randomUUID:()=>ID},setTimeout:fn=>fn(),TextDecoder,TextEncoder,DataView,Uint8Array,atob});
  return {ids,calls,downloads,printed,objects};
 }
 const preventDefault=()=>{};
@@ -110,7 +110,7 @@ const preventDefault=()=>{};
  const malicious={...syntheticReport,result:{...result,entity:'<img src=x onerror=alert(1)>',evidence:[{...evidence,payload:{title:'</style><script>alert(1)</script>'}}]}};
  ids.reportFile.files=[{size:200,text:async()=>JSON.stringify(malicious)}];await ids.reportFile.onchange();
  const toolbar=ids.out.children[0],paper=ids.out.children[1],buttons=toolbar.querySelectorAll('button');
- assert.equal(buttons.length,4);assert.match(paper.text,/BETRIAX · INFORME CONSOLIDADO/);
+ assert.equal(buttons.length,5);assert.match(paper.text,/BETRIAX · INFORME CONSOLIDADO/);
  assert.match(paper.text,new RegExp(ID));assert.match(paper.text,/Interpretación del motor/);
  const details=paper.querySelectorAll('details');assert.ok(details.length);assert.ok(details.every(d=>!d.open));
  buttons[0].onclick();assert.deepEqual(printed,[true]);assert.ok(details.every(d=>!d.open));
@@ -140,3 +140,20 @@ console.log('UI: 12 escenarios aprobados (dispatch y polling, empresa con consen
  assert.match(ids.out.text,/Revisión de cumplimiento por categoría/);assert.match(ids.out.text,/Incompleta/);assert.match(ids.out.text,/Verificar candidatos/);assert.equal(calls.length,0);
 }
 console.log("Grafo, cronología y revisión: 9 verificaciones correctas.");
+
+{
+ const {ids,calls,downloads}=session();
+ const custom={...syntheticReport,result:{...result,entity:'=1+1',evidence:[{...evidence,entity:'<test> & ñ 🚀'}],unassigned_evidence:[{...evidence,record_id:'UNASSIGNED'}]}};
+ ids.reportFile.files=[{size:1000,text:async()=>JSON.stringify(custom)}];await ids.reportFile.onchange();
+ ids.out.children[0].querySelectorAll('button')[4].onclick();
+ assert.equal(downloads[0].name,'Betriax-simulado-'+ID+'.xlsx');
+ const buffer=Buffer.from(await downloads[0].blob.arrayBuffer());
+ assert.equal(buffer.readUInt32LE(0),0x04034b50);
+ assert.ok(buffer.includes(Buffer.from('t="inlineStr"')));
+ assert.ok(buffer.includes(Buffer.from('&lt;test&gt; &amp; ñ 🚀')));
+ assert.ok(buffer.includes(Buffer.from('UNASSIGNED')));
+ assert.ok(!buffer.includes(Buffer.from('<f>')));
+ assert.equal(calls.length,0);
+ if(process.env.BETRIAX_XLSX_TEST_OUTPUT)fs.writeFileSync(process.env.BETRIAX_XLSX_TEST_OUTPUT,buffer);
+}
+console.log("Exportación XLSX local aprobada.");

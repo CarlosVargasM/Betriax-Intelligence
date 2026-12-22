@@ -211,6 +211,39 @@ function reportCSV(data){
     for(const c of r.coverage)add(['cobertura',r.entity,r.country,c.category,c.source,'','','',c.status,c.unique_records??0,c.detail?.status||c.error_type||'']);
     return '\uFEFF'+rows.map(row=>row.map(escape).join(';')).join('\r\n')+'\r\n';
 }
+function reportXLSX(data){
+    // Minimal OOXML workbook, generated locally. All user/source values are
+    // inline text cells, never formulas, hyperlinks or external relationships.
+    const r=data.result,enc=new TextEncoder();
+    const xml=v=>String(v??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDFFF]/gu,'\uFFFD').slice(0,32767).replace(/[\uD800-\uDFFF]$/u,'\uFFFD').replace(/_x[0-9a-fA-F]{4}_/g,m=>'_x005F_'+m.slice(1)).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\r','&#13;');
+    const sheets=[
+      ['Resumen',[['Campo','Valor'],['Tipo',data.synthetic?'Simulado — datos ficticios':'Empresa pública'],['Consulta',r.entity],['País',r.country],['Referencia',data.report_id],['Fecha UTC',r.generated_at],['Ejecución GitHub',data.run_id],['Commit',data.commit],['Interpretación',r.interpretation],['Advertencia','Los candidatos requieren verificación. La ausencia de registros no acredita ausencia de riesgo. Los textos se limitan a 32767 unidades UTF-16 por celda; el JSON original conserva los datos.']]],
+      ['Evidencias',[['Tipo','Categoría','Fuente','Identificador','Entidad','Recuperación UTC','Observación'],...r.evidence.map(e=>['Candidato no verificado',e.category,e.source_url,e.record_id,e.entity,e.retrieved_at,e.payload?.scope||'Consultar JSON original']),...(r.unassigned_evidence||[]).map(e=>['Sin atribuir',e.category,e.source_url,e.record_id,e.entity,e.retrieved_at,e.payload?.scope||'Consultar JSON original'])]],
+      ['Cobertura',[['Categoría','Fuente','Estado','Registros únicos','Observación'],...r.coverage.map(c=>[c.category,c.source,c.status,c.unique_records??0,c.detail?.status||c.error_type||''])]]
+    ];
+    const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships',pkg='http://schemas.openxmlformats.org/package/2006/relationships',decl='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    const parts=[
+      ['[Content_Types].xml',decl+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+sheets.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>'],
+      ['_rels/.rels',decl+'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml',decl+'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><sheets>'+sheets.map(([name],i)=>'<sheet name="'+name+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels',decl+'<Relationships xmlns="'+pkg+'">'+sheets.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+'/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'</Relationships>'],
+      ...sheets.map(([,rows],i)=>['xl/worksheets/sheet'+(i+1)+'.xml',decl+'<worksheet xmlns="'+ns+'"><sheetData>'+rows.map((row,j)=>'<row r="'+(j+1)+'">'+row.map((v,k)=>'<c r="'+String.fromCharCode(65+k)+(j+1)+'" t="inlineStr"><is><t xml:space="preserve">'+xml(v)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData></worksheet>'])
+    ];
+    // ZIP STORE (no compression): CRC32, local headers, central directory, EOCD.
+    const crc=bytes=>{let c=0xffffffff;for(const b of bytes){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0)}return (c^0xffffffff)>>>0};
+    const blocks=[],central=[];let offset=0,centralSize=0;
+    for(const [name,value] of parts){
+      const n=enc.encode(name),b=enc.encode(value),sum=crc(b);
+      if(offset+b.length>80*1024*1024)throw Error('Informe Excel supera 80 MB; utilice CSV o JSON.');
+      const h=new Uint8Array(30+n.length),v=new DataView(h.buffer);
+      v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(12,33,true);v.setUint32(14,sum,true);v.setUint32(18,b.length,true);v.setUint32(22,b.length,true);v.setUint16(26,n.length,true);h.set(n,30);
+      const z=new Uint8Array(46+n.length),w=new DataView(z.buffer);
+      w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint16(14,33,true);w.setUint32(16,sum,true);w.setUint32(20,b.length,true);w.setUint32(24,b.length,true);w.setUint16(28,n.length,true);w.setUint32(42,offset,true);z.set(n,46);
+      blocks.push(h,b);central.push(z);offset+=h.length+b.length;centralSize+=z.length;
+    }
+    const end=new Uint8Array(22),v=new DataView(end.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,central.length,true);v.setUint16(10,central.length,true);v.setUint32(12,centralSize,true);v.setUint32(16,offset,true);
+    return new Blob([...blocks,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
 function downloadLocal(content,type,filename){const objectUrl=URL.createObjectURL(new Blob([content],{type}));const a=el('a');a.href=objectUrl;a.download=filename;document.body.append(a);try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1000)}}
 function printReport(paper){const details=Array.from(paper.querySelectorAll('details')),previous=details.map(d=>d.open);details.forEach(d=>d.open=true);try{window.print()}finally{details.forEach((d,i)=>d.open=previous[i])}}
 function reportMeta(data,r,s){const list=el('dl',undefined,'report-meta');const fields=[['Tipo de informe',data.synthetic?'Prueba ficticia':'Empresa pública'],['País',countryNames[r.country]||r.country],['Consulta UTC',r.generated_at||'No informado']];if(typeof data.report_id==='string'&&/^[0-9a-f-]{36}$/i.test(data.report_id))fields.push(['Referencia GitHub',data.report_id]);if(/^\d+$/.test(String(data.run_id||'')))fields.push(['Ejecución de GitHub',data.run_id]);if(typeof data.commit==='string'&&/^[0-9a-f]{40}$/i.test(data.commit))fields.push(['Versión del motor (commit)',data.commit]);for(const [name,value] of fields){const d=el('div');d.append(el('dt',name),el('dd',value));list.append(d)}s.append(list)}
@@ -223,6 +256,7 @@ function loadActionsReport(data){
     button('Descargar HTML',()=>downloadLocal(downloadableReport(paper),'text/html;charset=utf-8',reportFilename(data,'html')),true);
     button('Descargar JSON original',()=>downloadLocal(JSON.stringify(data,null,2),'application/json;charset=utf-8',reportFilename(data,'json')),true);
     button('Descargar CSV',()=>downloadLocal(reportCSV(data),'text/csv;charset=utf-8',reportFilename(data,'csv')),true);
+    button('Descargar Excel',()=>{try{downloadLocal(reportXLSX(data),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',reportFilename(data,'xlsx'))}catch(e){actions.append(el('p',String(e.message),'warning'))}},true);
     actions.append(el('small','La exportación se genera localmente. El HTML puede abrirse sin conexión; para PDF elija «Guardar como PDF» al imprimir. Revise el contenido antes de compartirlo.'));
     out.append(actions,paper);
     const s=panel('BETRIAX · INFORME CONSOLIDADO',data.synthetic?'INFORME SIMULADO · GITHUB ACTIONS · Datos ficticios; no constituyen evidencia real.':'INFORME DE EMPRESA · GITHUB ACTIONS · Fuentes públicas y cobertura limitada.',paper);

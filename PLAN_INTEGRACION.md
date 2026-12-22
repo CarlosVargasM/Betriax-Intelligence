@@ -25,7 +25,7 @@
 | 17 | Grafo de relaciones y evidencias | Versión inicial operativa |
 | 18 | Cronología de evidencias | Versión inicial operativa |
 | 19 | Evaluación de riesgos y contraste de hipótesis | Parcial: contraste de hipótesis y revisión documental por categoría; no puntuación automática |
-| 20 | Generación de informes consolidados | Operativa: HTML, PDF por impresión, JSON y CSV |
+| 20 | Generación de informes consolidados | Operativa: HTML, PDF por impresión, JSON, CSV y XLSX |
 | 21 | Validación integral con consultas reales | Parcial: flujo integral real ejecutado en CL, PE, CN; 22 evidencias, cobertura incompleta |
 
 ## 2. Orden de ejecución
@@ -115,3 +115,6 @@ Matriz operativa: [cobertura.html](cobertura.html).
 - Etapa 8: corregida redirección HTTP 302 del archivo OECE/OCP mediante lista estricta de URL del CDN observado, año y ruta. Consulta local real 2003: 8 registros, 20.789 bytes descomprimidos, archivo recorrido, sin coincidencias de entidad ficticia. No implica cobertura de otros años ni contrataciones excluidas.
 - Etapa 11: metadatos RDAP mediante bootstrap oficial IANA con dominio declarado, sin datos de registrante/contacto ni prueba de titularidad. Prueba real example.org: un registro. Integrado en el motor y prueba de GitHub.
 - Pruebas de regresión locales tras las correcciones: 116 Python y 13 Node aprobadas (300 casos sintéticos coincidentes); segunda validación GitHub pendiente al registrar este punto. Siguiente punto: verificar ejecución nueva y mantener reintentos programados de fuentes pendientes; continuar cobertura de registros nacionales, contratación, judicial y documentos.
+
+- Segunda validación GitHub: los seis workflows del commit [baa11d1](https://github.com/CarlosVargasM/Betriax-Intelligence/commit/baa11d10776c69de350f88951f58fc0d97f78fbb) finalizaron con éxito, incluida [validación real](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50952240771) y [publicación](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50952240856). El éxito de un workflow no implica que todas las fuentes respondieran.
+- Etapa 20: exportación local Excel XLSX, tres hojas (Resumen, Evidencias, Cobertura), referencias no atribuidas incluidas, valores como texto sin fórmulas ni enlaces externos. ZIP verificado y workbook abierto con openpyxl; Unicode y contenido con apariencia de fórmula correctamente tratados; 13 pruebas Node aprobadas. Límite de celda Excel explicitado y JSON original sin truncar. Publicación posterior a este registro.
