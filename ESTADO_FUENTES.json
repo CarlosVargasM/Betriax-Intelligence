@@ -1,8 +1,8 @@
 {
   "format": "betriax-monitor-v1",
-  "updated_at": "2026-12-22T01:58:12.518169+00:00",
-  "commit": "d59ee712d5842c03e57496403129acb2bbbc2e2b",
-  "run_id": "50949423041",
+  "updated_at": "2026-12-22T15:54:02.476977+00:00",
+  "commit": "2f1b7d9630e620cb534c6188c236114c2ecb58fb",
+  "run_id": "51101723238",
   "sources": {
     "sunat": {
       "stage": 4,
@@ -18,7 +18,7 @@
     "sbs": {
       "stage": 4,
       "country": "PE",
-      "checked_at": "2026-12-22T01:58:00.111206+00:00",
+      "checked_at": "2026-12-22T15:53:47.421222+00:00",
       "status": "pending",
       "records": 0,
       "source_status": "error"
@@ -26,18 +26,20 @@
     "gitlab": {
       "stage": 10,
       "country": "CL",
-      "checked_at": "2026-12-22T01:58:12.236715+00:00",
-      "status": "partial",
+      "checked_at": "2026-12-22T15:54:02.476610+00:00",
+      "status": "pending",
       "records": 0,
-      "source_status": "queried"
+      "source_status": "error",
+      "http_status": 500
     },
     "gdelt": {
       "stage": 12,
       "country": "PE",
-      "checked_at": "2026-12-22T01:58:12.517844+00:00",
+      "checked_at": "2026-12-22T15:53:58.221435+00:00",
       "status": "pending",
       "records": 0,
-      "source_status": "error"
+      "source_status": "error",
+      "http_status": 429
     }
   },
   "next_automatic": [
