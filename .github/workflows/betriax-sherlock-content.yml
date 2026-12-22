@@ -1,0 +1,33 @@
+name: Betriax Sherlock content delta
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-sherlock-content.yml'
+permissions:
+  contents: read
+jobs:
+  delta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from unittest.mock import patch,MagicMock
+          from betriax_sherlock import SherlockInstitutionalLiveConnector
+          catalog=json.loads(Path("original-engine/app/resources/sherlock-data.json").read_text())
+          row=next(r for r in catalog.values() if isinstance(r,dict) and r.get("errorType")=="message" and r.get("errorMsg") and not r.get("isNSFW") and not r.get("urlProbe") and r.get("request_method","GET")=="GET" and r.get("url","").startswith("https://") and r["url"].count("{}")==1)
+          url=row["url"].format("syntheticinstitution")
+          marker=row["errorMsg"][0] if isinstance(row["errorMsg"],list) else row["errorMsg"]
+          for country in ("CL","PE","CN"):
+              for status,body,expected in [(200,b"Institutional profile",1),(200,marker.encode(),0),(200,b"",0),(200,b"x"*1000001,0),(302,b"",0)]:
+                  with patch("urllib.request.build_opener") as opener:
+                      response=MagicMock()
+                      response.__enter__.return_value.status=status
+                      response.__enter__.return_value.read.return_value=body
+                      opener.return_value.open.return_value=response
+                      assert len(list(SherlockInstitutionalLiveConnector(country,[url]).search("Synthetic Institution")))==expected
+              print(country,"content delta passed")
+          PY
