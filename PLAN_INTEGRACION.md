@@ -1,0 +1,67 @@
+# Plan de integración de Betriax Compliance
+
+**Objetivo:** motor propio de investigación y cumplimiento, basado en las capacidades pertinentes de OsintHunter, Sherlock y fuentes oficiales, ejecutado íntegramente en GitHub. Alcance territorial: **Chile, Perú y China**. No ampliar alcance sin autorización.
+
+## 1. Etapas de desarrollo
+
+| Paso | Etapa | Estado inicial |
+|---:|---|---|
+| 1 | Motor propio de consultas | Completado |
+| 2 | Infraestructura GitHub y publicación web | Completado |
+| 3 | Inventario completo de módulos y fuentes originales | Parcial |
+| 4 | Registros societarios y tributarios | Parcial |
+| 5 | Listas internacionales de sanciones | Parcial |
+| 6 | Personas políticamente expuestas (PEP) | Pendiente |
+| 7 | Antecedentes judiciales y concursales | Pendiente |
+| 8 | Contrataciones públicas | Parcial |
+| 9 | Beneficiarios finales y relaciones societarias | Parcial |
+| 10 | Integración de Sherlock | Parcial |
+| 11 | Infraestructura digital y dominios | Pendiente |
+| 12 | Noticias adversas | En corrección |
+| 13 | Análisis financiero | Parcial |
+| 14 | Análisis forense documental | Parcial |
+| 15 | Análisis forense de imágenes | Pendiente |
+| 16 | Inteligencia geográfica empresarial | Pendiente |
+| 17 | Grafo de relaciones y evidencias | Versión inicial operativa |
+| 18 | Cronología de evidencias | Versión inicial operativa |
+| 19 | Evaluación de riesgos y contraste de hipótesis | Pendiente |
+| 20 | Generación de informes consolidados | Operativa |
+| 21 | Validación integral con consultas reales | Pendiente |
+
+## 2. Orden de ejecución
+
+- **Fase A — Completar fuentes de referencia:** inventariar los módulos originales de [OsintHunter](https://github.com/letox4/OsintHunter) y [Sherlock](https://github.com/sherlock-project/sherlock), identificar duplicaciones y verificar las fuentes integrables.
+- **Fase B — Compliance nacional e internacional:** registros empresariales, sanciones, PEP, antecedentes judiciales, insolvencias, contratación pública y beneficiarios finales.
+- **Fase C — Inteligencia OSINT:** presencia digital empresarial, dominios, documentación pública y noticias.
+- **Fase D — Inteligencia analítica:** completar análisis financiero, documental, forense, geográfico, relaciones y evaluación fundamentada de riesgos.
+- **Fase E — Integración y validación final:** ejecutar consultas completas, comprobar resultados, corregir errores y publicar la versión definitiva.
+
+## 3. Pruebas finales
+
+| País | Personas ficticias | Empresas ficticias | Total |
+|---|---:|---:|---:|
+| Chile | 50 | 50 | 100 |
+| Perú | 50 | 50 | 100 |
+| China | 50 | 50 | 100 |
+| **Total** | **150** | **150** | **300** |
+
+Validar además cada fuente real por separado mediante consultas autorizadas. La aprobación de pruebas ficticias no acredita conectividad real. Un error de fuente nunca se interpretará como ausencia de riesgo.
+
+## 4. Reglas de ejecución
+
+1. Desarrollo en paralelo cuando las tareas sean independientes.
+2. Conservar funcionalidades validadas.
+3. No repetir pruebas superadas, salvo regresiones necesarias.
+4. No incorporar fuentes duplicadas.
+5. No ampliar alcance territorial.
+6. No utilizar servidores privados.
+7. No declarar operativa ninguna fuente sin verificar su funcionamiento real.
+8. Actualizar el estado de las 21 etapas en este mismo archivo conforme se validen sus entregables. Mantener numeración estable y evidencia de cambios en Git.
+
+## 5. Criterio de término
+
+Una consulta única que ejecute automáticamente todas las revisiones disponibles y entregue un informe consolidado con evidencias, fuentes, fechas y limitaciones de cobertura. Las coincidencias nominales no acreditan identidad, culpabilidad ni ausencia de riesgo. No publicar información privada ni datos de personas reales en ramas públicas de GitHub.
+
+**Siguiente paso prioritario:** cerrar el paso 3 antes de declarar completa la integración de los proyectos de referencia.
+
+Matriz operativa: [cobertura.html](cobertura.html).
