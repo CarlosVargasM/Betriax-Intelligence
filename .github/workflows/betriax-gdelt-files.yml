@@ -1,0 +1,32 @@
+name: Betriax GDELT downloadable data probe
+on:
+  push:
+    paths:
+      - '.github/workflows/betriax-gdelt-files.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          python - <<'PY'
+          import urllib.request, urllib.parse, zipfile, io, json
+          root="https://data.gdeltproject.org/gdeltv2/"
+          with urllib.request.urlopen(root+"lastupdate.txt",timeout=30) as r:
+              lines=r.read(65536).decode().splitlines()
+          urls=[line.split()[-1] for line in lines if line.endswith(".gkg.csv.zip")]
+          assert urls, "No GKG archive in manifest"
+          name=urllib.parse.urlsplit(urls[0]).path.rsplit("/",1)[-1]
+          assert name.endswith(".gkg.csv.zip") and name[:14].isdigit()
+          with urllib.request.urlopen(root+name,timeout=60) as r:
+              data=r.read(50_000_001)
+          assert len(data)<=50_000_000
+          with zipfile.ZipFile(io.BytesIO(data)) as z:
+              with z.open(z.namelist()[0]) as f:
+                  row=f.readline(2_000_000).decode("utf-8").rstrip("\r\n").split("\t")
+                  assert len(row)>=27 and row[4].startswith("http")
+          print(json.dumps({"archive":name,"bytes":len(data),"columns":len(row),"gkg_access":"validated"}))
+          PY
