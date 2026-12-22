@@ -21,12 +21,12 @@
 | 13 | Análisis financiero | Parcial |
 | 14 | Análisis forense documental | Parcial |
 | 15 | Análisis forense de imágenes | Parcial: integridad PNG local, pruebas aprobadas |
-| 16 | Inteligencia geográfica empresarial | Parcial: 8 evidencias reales de ciudad/región declarada; China pendiente de nueva prueba |
+| 16 | Inteligencia geográfica empresarial | Operativa inicial: 10 evidencias geográficas derivadas reales en CL, PE y CN; cobertura LEI |
 | 17 | Grafo de relaciones y evidencias | Versión inicial operativa |
 | 18 | Cronología de evidencias | Versión inicial operativa |
 | 19 | Evaluación de riesgos y contraste de hipótesis | Parcial: matriz manual local y exportación; riesgo integral pendiente |
-| 20 | Generación de informes consolidados | Operativa |
-| 21 | Validación integral con consultas reales | Pendiente |
+| 20 | Generación de informes consolidados | Operativa: HTML, PDF por impresión, JSON y CSV |
+| 21 | Validación integral con consultas reales | Parcial: pruebas reales por fuente y flujo integral automatizado en ejecución |
 
 ## 2. Orden de ejecución
 
@@ -98,3 +98,7 @@ Matriz operativa: [cobertura.html](cobertura.html).
 - Validación real [50949423275](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50949423275): DNS respondió correctamente para example.org (2 NS y 1 MX). No acredita titularidad empresarial. Primera alternativa de GLEIF para China causó HTTPError; se sustituyó por el filtro oficial `fulltext` y verificación exacta del nombre legal, alternativo o transliterado informado en el registro. Próxima prueba real en ejecución.
 - Etapas 6 y 7: fuentes oficiales documentadas (InfoProbidad, CGR Perú, Consejo de Estado China; Superir, Indecopi IFCO, tribunales China). Importación local de extractos autorizados con referencias, separación de homónimos y revisión manual de cargos públicos, e insolvencia empresarial. No se automatiza clasificación PEP, no se publican resultados personales, no se eluden controles de acceso. Falta automatizar fuentes que admitan consulta y validar con casos reales autorizados.
 - Regresión final local de este incremento: 91 pruebas Python, 300/300 casos ficticios, pruebas de interfaz y laboratorio aprobadas.
+
+- [Validación 50949873410](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50949873410): segunda corrección de GLEIF confirmada. China: 1 candidato de nombre alternativo y 2 evidencias geográficas derivadas. Geografía inicial validada en los tres países (10 evidencias totales de las consultas verificadas), cobertura LEI limitada.
+- Etapa 20: CSV consolidado de evidencias y cobertura con neutralización de fórmulas de hoja de cálculo, generado localmente, además de HTML/PDF/JSON previos. 12 escenarios de interfaz aprobados. XLSX y otros formatos de referencia pendientes si son pertinentes.
+- Etapa 21: [validación integral automatizada](.github/workflows/betriax-validacion-integral.yml) ejecuta el motor completo con una empresa pública de cada país (CL, PE, CN), en paralelo, guardando únicamente resumen de cobertura y cantidades; no publica registros originales. La primera ejecución ha de verificar las fuentes y distinguir las no conectadas, parciales o fallidas. No se considera completada la etapa 21.

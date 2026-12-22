@@ -110,7 +110,7 @@ const preventDefault=()=>{};
  const malicious={...syntheticReport,result:{...result,entity:'<img src=x onerror=alert(1)>',evidence:[{...evidence,payload:{title:'</style><script>alert(1)</script>'}}]}};
  ids.reportFile.files=[{size:200,text:async()=>JSON.stringify(malicious)}];await ids.reportFile.onchange();
  const toolbar=ids.out.children[0],paper=ids.out.children[1],buttons=toolbar.querySelectorAll('button');
- assert.equal(buttons.length,3);assert.match(paper.text,/BETRIAX · INFORME CONSOLIDADO/);
+ assert.equal(buttons.length,4);assert.match(paper.text,/BETRIAX · INFORME CONSOLIDADO/);
  assert.match(paper.text,new RegExp(ID));assert.match(paper.text,/Interpretación del motor/);
  const details=paper.querySelectorAll('details');assert.ok(details.length);assert.ok(details.every(d=>!d.open));
  buttons[0].onclick();assert.deepEqual(printed,[true]);assert.ok(details.every(d=>!d.open));
@@ -119,9 +119,16 @@ const preventDefault=()=>{};
  assert.match(html,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);assert.doesNotMatch(html,/<script>|<img |github_pat_FAKE_TEST_ONLY|Descargar HTML/);
  assert.match(html,/<details open>/);assert.match(html,/https:\/\/example.invalid\/test/);
  buttons[2].onclick();assert.equal(downloads[1].name,'Betriax-simulado-'+ID+'.json');
- assert.deepEqual(JSON.parse(await downloads[1].blob.text()),malicious);assert.equal(calls.length,0);assert.equal(objects.size,0);
+ assert.deepEqual(JSON.parse(await downloads[1].blob.text()),malicious);buttons[3].onclick();assert.equal(downloads[2].name,'Betriax-simulado-'+ID+'.csv');assert.match(await downloads[2].blob.text(),/tipo_fila.*consulta.*pais/);assert.match(await downloads[2].blob.text(),/"cobertura"/);assert.equal(calls.length,0);assert.equal(objects.size,0);
 }
-console.log('UI: 11 escenarios aprobados (dispatch y polling, empresa con consentimiento, 403, run fallido, identidad de informe, recuperación sin token, importación, GLEIF independiente, exportaciones HTML/JSON seguras y locales, impresión de detalles)');
+{
+ const {ids,downloads}=session();
+ const risky={...syntheticReport,result:{...result,entity:'=1+1',evidence:[{...evidence,entity:'  @SUM(1;2)'}]}};
+ ids.reportFile.files=[{size:200,text:async()=>JSON.stringify(risky)}];await ids.reportFile.onchange();
+ ids.out.children[0].querySelectorAll('button')[3].onclick();
+ const csv=await downloads[0].blob.text();assert.match(csv,/"'=1\+1"/);assert.match(csv,/"'  @SUM\(1;2\)"/);
+}
+console.log('UI: 12 escenarios aprobados (dispatch y polling, empresa con consentimiento, 403, run fallido, identidad de informe, recuperación sin token, importación, GLEIF independiente, exportaciones HTML/JSON seguras y locales, impresión de detalles)');
 
 {
  const {ids,calls}=session();ids.reportFile.files=[{size:1000,text:async()=>JSON.stringify(syntheticReport)}];await ids.reportFile.onchange();
