@@ -21,3 +21,14 @@ class OpenSanctionsTests(unittest.TestCase):
             path.touch()
             with self.assertRaises(ValueError):
                 list(OpenSanctionsConnector("PE",path).search("Example"))
+
+    def test_source_overlap(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/"sample.jsonl"
+            base = {"schema":"Company","properties":{"name":["Example Ltd"],"topics":["sanction"]}}
+            rows = [dict(base,id="old",datasets=["us_ofac_sdn"]),
+                    dict(base,id="mixed",datasets=["us_ofac_sdn","new_source"])]
+            path.write_text("\n".join(map(json.dumps,rows)),encoding="utf-8")
+            connector = OpenSanctionsConnector("CL",path)
+            self.assertEqual(len(list(connector.search("Example Ltd"))),1)
+            self.assertEqual(connector.coverage_detail["overlapping_records_skipped"],1)
