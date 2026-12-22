@@ -11,12 +11,12 @@
 | 3 | Inventario completo de módulos y fuentes originales | Parcial: 62 módulos documentados OsintHunter (61 estáticos + 1 YAML); 572 plataformas Sherlock inventariadas |
 | 4 | Registros societarios y tributarios | Parcial: SUNAT recupera 2 candidatos tras recorrer archivo; 1 fila excluida |
 | 5 | Listas internacionales de sanciones | Parcial |
-| 6 | Personas políticamente expuestas (PEP) | Pendiente |
-| 7 | Antecedentes judiciales y concursales | Pendiente |
+| 6 | Personas políticamente expuestas (PEP) | Parcial: fuentes oficiales de cargos públicos y revisión local de extractos; no clasificación automática |
+| 7 | Antecedentes judiciales y concursales | Parcial: extractos judiciales y concursales con fuentes CL/PE/CN; búsqueda real automatizada pendiente |
 | 8 | Contrataciones públicas | Parcial |
 | 9 | Beneficiarios finales y relaciones societarias | Parcial |
 | 10 | Integración de Sherlock | Parcial |
-| 11 | Infraestructura digital y dominios | Parcial: DNS NS/MX de dominio empresarial declarado; validación local aprobada |
+| 11 | Infraestructura digital y dominios | Parcial: DNS NS/MX de dominio empresarial declarado; prueba real aprobada en dominio de documentación |
 | 12 | Noticias adversas | En corrección |
 | 13 | Análisis financiero | Parcial |
 | 14 | Análisis forense documental | Parcial |
@@ -94,3 +94,7 @@ Matriz operativa: [cobertura.html](cobertura.html).
 - [Primer monitor automático 50948910356](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50948910356) finalizado y checkpoint persistido: [ESTADO_FUENTES.json](ESTADO_FUENTES.json). SUNAT recorrió 18.598.490 filas válidas y excluyó una irregular; recuperó dos coincidencias sin confirmar identidad. SBS sigue inaccesible; GitLab HTTP 500, GDELT HTTP 429. El reintento automático diario continúa para fuentes bloqueadas; para SUNAT, si el archivo se recorrió y solo quedan anomalías del proveedor, cadencia semanal para evitar repetir descargas voluminosas. Revalidación manual posible.
 - [50948910394](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50948910394): geografía derivada de datos reales: Chile 6, Perú 2, China 0 con nombre en inglés. Se añadió el respaldo por nombres alternativos y transliterados de GLEIF cuando la razón social nativa no devuelve coincidencias, comparando exactitud normalizada y sin atribuir identidad. Nueva prueba real pendiente.
 - Etapa 11: dominio empresarial público opcional en consulta integrada GitHub Actions. Conector DNS NS/MX limitado, no escaneo de IP, no enumeración de personas, no atribución automática de propiedad. 8 pruebas específicas; conexión real pendiente. Se conserva el punto de continuación en el monitor y en este plan.
+
+- Validación real [50949423275](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50949423275): DNS respondió correctamente para example.org (2 NS y 1 MX). No acredita titularidad empresarial. Primera alternativa de GLEIF para China causó HTTPError; se sustituyó por el filtro oficial `fulltext` y verificación exacta del nombre legal, alternativo o transliterado informado en el registro. Próxima prueba real en ejecución.
+- Etapas 6 y 7: fuentes oficiales documentadas (InfoProbidad, CGR Perú, Consejo de Estado China; Superir, Indecopi IFCO, tribunales China). Importación local de extractos autorizados con referencias, separación de homónimos y revisión manual de cargos públicos, e insolvencia empresarial. No se automatiza clasificación PEP, no se publican resultados personales, no se eluden controles de acceso. Falta automatizar fuentes que admitan consulta y validar con casos reales autorizados.
+- Regresión final local de este incremento: 91 pruebas Python, 300/300 casos ficticios, pruebas de interfaz y laboratorio aprobadas.

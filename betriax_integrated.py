@@ -4,6 +4,8 @@ import json
 import os
 from betriax_core import Engine, COUNTRIES
 from betriax_geography import enrich_geography
+from betriax_pep import PublicOfficeReviewConnector,pep_source_plan
+from betriax_insolvency import InsolvencyExportConnector,insolvency_route
 from betriax_org_presence import organization_connectors
 from betriax_national_sources import registry_lookup_plan
 from betriax_judicial import judicial_search_route
@@ -24,13 +26,13 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
                 subject_id=None, registry_export=None, judicial_export=None,
                 person_export=None, official_role_export=None, procurement_export=None,
                 procurement_ocids=(), procurement_notices=(), procurement_supplier_id=None, include_news=None,
-                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None):
+                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None, public_office_export=None, insolvency_export=None):
     if country not in COUNTRIES or subject_type not in {"company", "person"}:
         raise ValueError("Unsupported country or subject type")
     if corporate_domain and subject_type != "company":raise ValueError("Corporate domain requires company mode")
     connectors = []
     if subject_type == "company":
-        if person_export is not None or official_role_export is not None or subject_id is not None:
+        if person_export is not None or official_role_export is not None or subject_id is not None or public_office_export is not None:
             raise ValueError("Person inputs require subject_type=person")
         connectors.extend([GleifConnector(country), OwnershipConnector(country)])
         if country == "PE" and include_regulator:
@@ -43,6 +45,8 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
             connectors.append(RegistryExportConnector(country, **registry_export))
         if judicial_export is not None:
             connectors.append(JudicialExportConnector(country, judicial_export))
+        if insolvency_export is not None:
+            connectors.append(InsolvencyExportConnector(country,insolvency_export))
         if country == "CL" and supplier_rut and os.environ.get("CHILECOMPRA_TICKET"):
             connectors.append(ChileCompraConnector({entity: supplier_rut}))
         if procurement_export is not None or procurement_ocids or procurement_notices:
@@ -60,12 +64,14 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
             else:
                 raise ValueError("Procurement source does not match country")
     else:
-        if supplier_rut or registry_export is not None or judicial_export is not None or procurement_export is not None or procurement_ocids or procurement_notices or procurement_supplier_id:
+        if supplier_rut or registry_export is not None or judicial_export is not None or procurement_export is not None or procurement_ocids or procurement_notices or procurement_supplier_id or insolvency_export is not None:
             raise ValueError("Company inputs require subject_type=company")
         if person_export is not None:
             connectors.extend(person_connectors(country, person_export))
         if official_role_export is not None:
             connectors.append(OfficialRoleConnector(country,official_role_export))
+        if public_office_export is not None:
+            connectors.append(PublicOfficeReviewConnector(country,public_office_export))
     if subject_type == "company" and corporate_domain:
         from betriax_domain import CorporateDNSConnector
         connectors.append(CorporateDNSConnector(country,corporate_domain))
@@ -84,6 +90,7 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
             if item["status"] == "not_connected" and item["category"] == "judicial":
                 item["detail"] = judicial_search_route(country, entity)
         result["national_registry_routes"] = registry_lookup_plan(country, entity)
+        result["insolvency_source"]=insolvency_route(country)
     if subject_type=="company" and country in {"PE","CN"}:
         result["procurement_scope"]={
             "status":"bounded_source" if procurement_export is not None or procurement_ocids or procurement_notices else "source_required",
@@ -92,6 +99,7 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
         }
     if subject_type=="person":
         result["official_role_sources"]=role_source_plan(country)
+        result["pep_source_routes"]=pep_source_plan(country)
     return result
 
 if __name__ == "__main__":
@@ -112,6 +120,8 @@ if __name__ == "__main__":
     parser.add_argument("--procurement-notice", action="append", default=[])
     parser.add_argument("--procurement-supplier-id")
     parser.add_argument("--judicial-export")
+    parser.add_argument("--insolvency-export",help="Authorized corporate insolvency extract")
+    parser.add_argument("--public-office-export",help="Authorized public-office extract; local person review only")
     parser.add_argument("--registry-export", help="Path to public company registry CSV")
     parser.add_argument("--registry-source", help="Official registry name")
     parser.add_argument("--registry-name-column", default="name")
@@ -133,4 +143,4 @@ if __name__ == "__main__":
           official_role_export=args.official_role_export,procurement_export=args.procurement_export,
           procurement_ocids=args.procurement_ocid,procurement_notices=args.procurement_notice,
           procurement_supplier_id=args.procurement_supplier_id,include_news=args.include_news,
-          include_regulator=args.include_regulator, include_sanctions=args.include_sanctions, include_registry=args.include_registry,corporate_domain=args.corporate_domain), ensure_ascii=False, indent=2))
+          include_regulator=args.include_regulator, include_sanctions=args.include_sanctions, include_registry=args.include_registry,corporate_domain=args.corporate_domain,public_office_export=args.public_office_export,insolvency_export=args.insolvency_export), ensure_ascii=False, indent=2))
