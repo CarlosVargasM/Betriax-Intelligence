@@ -61,3 +61,7 @@ Lectura del [README de referencia](https://github.com/letox4/OsintHunter/blob/9b
 - [Inventario automático](https://github.com/CarlosVargasM/Betriax-Intelligence/blob/main/INVENTARIO_ARBOL_OSINTHUNTER.json), revisión upstream fijada: 107 archivos, un único YAML de ejemplo en plugins y catálogo local presente. [Ejecución GitHub Actions](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/runs/50951573345).
 - El archivo `app/resources/sites.json` en esa revisión contiene 30 claves de primer nivel (blob `0e750a25c094deacc797fb53d22dcec050743ca0`), no 3.000 integraciones verificadas. No se han ejecutado búsquedas personales.
 - Queda por verificar el catálogo combinado dinámico que anuncia el proyecto upstream; no se presume disponibilidad ni equivalencia.
+
+## 5. Resolución del catálogo dinámico
+
+Revisión estática de [username.py](https://github.com/letox4/OsintHunter/blob/9b66033d14da803be0d3260ad1b60e9e22b73679/app/modules/username.py): `load_sites` combina Sherlock, WhatsMyName, Maigret y el catálogo local. WhatsMyName se habilita por defecto; Maigret es opcional (perfil profundo). Las bases remotas tienen caché de siete días y el catálogo combinado caché de una hora. Existen filtros y deduplicación por dominio. Por ello el total combinado no es una constante ni equivale a integraciones verificadas. El inventario de mecanismos y fuentes queda identificado; no se requiere ejecutar búsquedas de cuentas ni incorporar catálogos masivos fuera del alcance corporativo. El conteo dinámico de plataformas activas no se declara validado.
