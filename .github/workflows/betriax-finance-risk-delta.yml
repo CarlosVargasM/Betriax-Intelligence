@@ -1,0 +1,60 @@
+name: Betriax stages 13 19 21 incremental validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-finance-risk-delta.yml'
+permissions:
+  contents: read
+jobs:
+  financial_sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json
+          from urllib.request import Request,urlopen
+          sources={"CL":"https://www.cmfchile.cl/","PE":"https://www.smv.gob.pe/","CN":"https://www.sse.com.cn/"}
+          for country,url in sources.items():
+              try:
+                  with urlopen(Request(url,headers={"User-Agent":"Betriax financial source check"}),timeout=25) as r:
+                      print(json.dumps({"country":country,"source":url,"http":r.status,"bytes_sample":len(r.read(65536)),"financial_statement_validated":False}))
+              except Exception as e:
+                  print(json.dumps({"country":country,"source":url,"error":type(e).__name__,"financial_statement_validated":False}))
+          PY
+  risk:
+    needs: financial_sources
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          from betriax_review import build_review
+          for country in ("CL","PE","CN"):
+              report={"country":country,"subject_type":"company","evidence":[],"coverage":[{"category":"news","source":"synthetic unavailable","status":"error"},{"category":"sanctions","source":"synthetic bounded","status":"queried"},{"category":"procurement","source":"synthetic partial","status":"queried","detail":{"incomplete":True}}]}
+              result=build_review(report)
+              items={i["review"]:i for i in result["review_checklist"]["items"]}
+              assert items["Noticias públicas"]["coverage"]=="incomplete"
+              assert items["Contratación pública"]["coverage"]=="incomplete"
+              assert items["Sanciones internacionales"]["coverage"]=="bounded_sources_checked"
+              assert "not proof of absence" in items["Sanciones internacionales"]["action"]
+              print(country,"coverage distinction passed")
+          PY
+  integrated_delta:
+    needs: risk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import inspect
+          from betriax_integrated import investigate
+          from betriax_sherlock import SherlockInstitutionalConnector,SherlockInstitutionalLiveConnector
+          from betriax_opensanctions_pep import OpenSanctionsPublicOfficeConnector
+          from betriax_procurement_search import PeruOCDSAnnualConnector
+          assert {"sherlock_export","institutional_urls","procurement_year"}.issubset(inspect.signature(investigate).parameters)
+          print("New connector imports and integrated parameters validated; no live end-to-end claim")
+          PY
