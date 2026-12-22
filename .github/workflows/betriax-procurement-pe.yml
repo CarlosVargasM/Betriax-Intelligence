@@ -1,0 +1,27 @@
+name: Betriax stage 8 Peru procurement
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-procurement-pe.yml'
+permissions:
+  contents: read
+jobs:
+  procurement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json
+          from betriax_procurement_search import PeruOCDSAnnualConnector
+          c=PeruOCDSAnnualConnector(2025)
+          try:
+              records=list(c.search("BANCO DE CREDITO DEL PERU"))
+              print(json.dumps({"country":"PE","evidence_count":len(records),"coverage":c.coverage_detail}))
+              assert c.coverage_detail["archive_traversed"]
+          except Exception:
+              print(json.dumps(c.coverage_detail))
+              raise
+          PY
