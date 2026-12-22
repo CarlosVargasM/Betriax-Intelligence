@@ -38,7 +38,7 @@ class AdverseMediaTests(unittest.TestCase):
         parts = urlsplit(req.full_url)
         self.assertEqual(parts.hostname, "api.gdeltproject.org")
         query = parse_qs(parts.query)
-        self.assertEqual(query["timespan"], ["3m"])
+        self.assertNotIn("timespan", query) # official default: last three months
         self.assertEqual(query["maxrecords"], ["100"])
         self.assertIn('"Empresa Ficticia" (fraud OR corruption OR', query["query"][0])
 

@@ -33,9 +33,17 @@ class NationalSources(unittest.TestCase):
         self.assertEqual(result["evidence"][0]["payload"]["taxpayer_status"],"ACTIVO")
         self.assertNotIn("address",str(result))
         self.assertNotIn("private",str(result))
+    def test_schema_error_is_not_clearance(self):
+        p=self.arch("padron_reducido_ruc.txt","RUC|NOMBRE|ESTADO|DOMICILIO|\n123456789|Invalid|ACTIVO|HABIDO|\n")
+        result=Engine([PeruSUNATConnector(p)]).investigate("Invalid","PE")
+        detail=result["coverage"][0]["detail"]
+        self.assertEqual(detail["failure_stage"],"scan_archive")
+        self.assertEqual(detail["reason"],"Unexpected tax directory schema")
+        self.assertEqual(result["coverage"][0]["status"],"error")
     def test_403(self):
         with patch("betriax_national_public.download_zip",side_effect=HTTPError(SUNAT_URL,403,"Forbidden",{},None)):
             result=Engine([PeruSUNATConnector()]).investigate("Compañía Ficticia","PE")
             self.assertEqual(result["coverage"][0]["status"],"error")
             self.assertEqual(result["coverage"][0]["detail"]["http_status"],403)
+        self.assertEqual(result["coverage"][0]["detail"]["failure_stage"],"download")
 if __name__=="__main__":unittest.main()

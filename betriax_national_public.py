@@ -109,6 +109,7 @@ def download_zip(url,hosts,max_bytes,output):
 
 class TaxArchiveConnector(CompanySource):
     """Only legal entity records; source content is never uploaded or kept after query."""
+    identifier_pattern=r"\d{9,11}"
     archive_limit=150_000_000
     expanded_limit=1_500_000_000
     def __init__(self,path=None):
@@ -121,9 +122,11 @@ class TaxArchiveConnector(CompanySource):
             for raw in data:
                 if count%10000==0 and time.monotonic()>deadline:raise TimeoutError("Registry scan time budget exceeded")
                 if len(raw)>20000:raise ValueError("Invalid archive record length")
+                if not raw.strip():continue
+                if count==0:raw=raw.removeprefix(b"\xef\xbb\xbf")
                 row=raw.decode(self.encoding).rstrip("\r\n").split("|")
                 if row[0].strip().casefold() in {"ruc","rnc","rnc/cedula","rnc/cédula"}:continue
-                if len(row)<self.min_fields or not re.fullmatch(r"\d{9,11}",row[0].strip()):raise ValueError("Unexpected tax directory schema")
+                if len(row)<self.min_fields or not re.fullmatch(self.identifier_pattern,row[0].strip()):raise ValueError("Unexpected tax directory schema")
                 count+=1
                 ident,name=row[0].strip(),row[1].strip()
                 if not self.is_company(ident) or not name:continue
@@ -139,14 +142,23 @@ class TaxArchiveConnector(CompanySource):
         if not count:raise ValueError("Empty tax registry")
         return matches,count
     def search(self,entity):
+        stage="open_archive" if self.path else "download"
         try:
             if self.path:
-                with zipfile.ZipFile(self.path) as archive:matches,count=self.read_rows(archive,entity)
+                with zipfile.ZipFile(self.path) as archive:
+                    stage="scan_archive";matches,count=self.read_rows(archive,entity)
             else:
                 with tempfile.TemporaryFile() as out:
                     download_zip(self.url,self.hosts,self.archive_limit,out)
-                    with zipfile.ZipFile(out) as archive:matches,count=self.read_rows(archive,entity)
-        except Exception as exc:self.error(exc);raise
+                    stage="open_archive"
+                    with zipfile.ZipFile(out) as archive:
+                        stage="scan_archive";matches,count=self.read_rows(archive,entity)
+        except Exception as exc:
+            self.error(exc)
+            self.coverage_detail["failure_stage"]=stage
+            safe_reasons={"Unexpected official publisher URL","ZIP exceeds download limit","Expected bounded official text member","Unexpected tax directory schema","Invalid archive record length","Empty tax registry","Too many matching entities; refine query","Conflicting matching tax records","Registry scan time budget exceeded","Time budget for registry download exceeded"}
+            if str(exc) in safe_reasons:self.coverage_detail["reason"]=str(exc)
+            raise
         self.coverage_detail={"source_url":self.url,"status":"matches" if matches else "no_match_in_registry_archive","scope":"legal entity tax identifiers only","rows_scanned":count,"mode":"supplied_snapshot" if self.path else "public_download"}
         for ident,(name,payload) in matches.items():
             yield Evidence(self.country,self.category,name,self.url,self.prefix+ident,payload,now())
@@ -154,5 +166,6 @@ class TaxArchiveConnector(CompanySource):
 class PeruSUNATConnector(TaxArchiveConnector):
     country="PE";name="SUNAT Perú – padrón reducido del RUC";url=SUNAT_URL
     hosts={"www2.sunat.gob.pe","www.sunat.gob.pe"};member="padron_reducido_ruc.txt";encoding="latin-1";min_fields=4;prefix="SUNAT-RUC-"
+    identifier_pattern=r"\d{11}"
     archive_limit=700_000_000;expanded_limit=5_000_000_000
     def is_company(self,ident): return bool(re.fullmatch(r"20\d{9}",ident))

@@ -4,11 +4,11 @@
 
 ## 1. Etapas de desarrollo
 
-| Paso | Etapa | Estado inicial |
+| Paso | Etapa | Estado actual |
 |---:|---|---|
 | 1 | Motor propio de consultas | Completado |
 | 2 | Infraestructura GitHub y publicación web | Completado |
-| 3 | Inventario completo de módulos y fuentes originales | Parcial |
+| 3 | Inventario completo de módulos y fuentes originales | Parcial: 61 nombres estáticos OsintHunter; 572 plataformas Sherlock inventariadas |
 | 4 | Registros societarios y tributarios | Parcial |
 | 5 | Listas internacionales de sanciones | Parcial |
 | 6 | Personas políticamente expuestas (PEP) | Pendiente |
@@ -58,6 +58,11 @@ Validar además cada fuente real por separado mediante consultas autorizadas. La
 7. No declarar operativa ninguna fuente sin verificar su funcionamiento real.
 8. Actualizar el estado de las 21 etapas en este mismo archivo conforme se validen sus entregables. Mantener numeración estable y evidencia de cambios en Git.
 
+9. Ejecutar las 21 etapas en orden secuencial y en paralelo cuando sean independientes, hasta completar el 100 % del proyecto.
+10. Ante un error, diagnosticar, corregir y validar la parte afectada. Si no existe una solución viable inmediata, registrar el bloqueo, causa, evidencia y próxima acción; continuar las demás etapas independientes y retomar posteriormente.
+11. Priorizar finalización efectiva por sobre informes de avance; no solicitar confirmaciones ni emitir feedback innecesario. Informar únicamente entregables verificables y bloqueos que requieran intervención.
+12. No falsear cobertura ni declarar avances sin pruebas; registrar cambios y resultados en GitHub.
+
 ## 5. Criterio de término
 
 Una consulta única que ejecute automáticamente todas las revisiones disponibles y entregue un informe consolidado con evidencias, fuentes, fechas y limitaciones de cobertura. Las coincidencias nominales no acreditan identidad, culpabilidad ni ausencia de riesgo. No publicar información privada ni datos de personas reales en ramas públicas de GitHub.
@@ -65,3 +70,9 @@ Una consulta única que ejecute automáticamente todas las revisiones disponible
 **Siguiente paso prioritario:** cerrar el paso 3 antes de declarar completa la integración de los proyectos de referencia.
 
 Matriz operativa: [cobertura.html](cobertura.html).
+
+## 6. Registro de ejecución
+
+- 21-12-2026: [inventario de referencias](INVENTARIO_REFERENCIAS.md): 61 nombres de módulos estáticos y 572 entradas Sherlock verificadas como catálogo; quedan extensiones dinámicas y capacidades fuera del registro.
+- SUNAT: validación de esquema y diagnóstico seguro por etapa de procesamiento; GDELT: uso de ventana predeterminada y diagnóstico de respuesta inválida. 65 pruebas Python y regresión de interfaz aprobadas localmente. Comprobación real pendiente de GitHub Actions; no se declaran conectores operativos todavía.
+- Continuar con etapas independientes sin esperar resolución de fuentes que rechazan acceso.

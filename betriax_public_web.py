@@ -106,16 +106,23 @@ class CorporateAdverseMedia:
         query = adverse_query(entity)
         url = GDELT_DOC_URL + "?" + urlencode({
             "query": query, "mode": "artlist", "format": "json",
-            "maxrecords": MAX_NEWS_ROWS, "timespan": "3m",
+            "maxrecords": MAX_NEWS_ROWS,
         })
         try:
             with urlopen(Request(url, headers={"User-Agent": "Betriax public corporate news review/1.0",
                                               "Accept": "application/json"}), timeout=30) as response:
                 data = response.read(MAX_NEWS_BYTES + 1)
             if len(data) > MAX_NEWS_BYTES:
+                detail["response_kind"] = "oversize"
                 raise ValueError("GDELT response exceeds byte limit")
-            decoded = json.loads(data)
+            try:
+                decoded = json.loads(data)
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                prefix = data.lstrip()[:100].lower()
+                detail["response_kind"] = "html" if prefix.startswith(b"<") else "non_json"
+                raise
             if not isinstance(decoded, dict) or not isinstance(decoded.get("articles"), list):
+                detail["response_kind"] = "unexpected_json_schema"
                 raise ValueError("GDELT response has no valid articles list")
         except HTTPError as exc:
             detail.update(access="http_error", http_status=exc.code)
