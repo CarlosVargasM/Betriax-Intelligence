@@ -1,0 +1,26 @@
+name: Betriax GDELT isolated recheck
+on:
+  push:
+    paths:
+      - '.github/workflows/betriax-gdelt-recheck.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gdelt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python - <<'PY'
+          from betriax_public_web import probe_adverse_media
+          import json
+          result=probe_adverse_media()
+          print(json.dumps(result,ensure_ascii=False))
+          if result.get("access")!="response_validated":
+              raise SystemExit(1)
+          PY
