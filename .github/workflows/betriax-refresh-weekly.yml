@@ -1,0 +1,27 @@
+name: Betriax weekly source refresh
+on:
+  schedule:
+    - cron: '15 8 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: betriax-persistent-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: ${{ vars.BETRIAX_PERSISTENT_RUNNER_READY == 'true' }}
+    runs-on: [self-hosted, linux, betriax-data]
+    timeout-minutes: 360
+    env:
+      BETRIAX_DATA_ROOT: ${{ vars.BETRIAX_DATA_ROOT }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m betriax_refresh_weekly
+  deployment-status:
+    if: ${{ vars.BETRIAX_PERSISTENT_RUNNER_READY != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::warning::Persistent storage runner not configured; no source refresh performed."
+          exit 1
