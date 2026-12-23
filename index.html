@@ -16,6 +16,7 @@ header div.brandbar{display:flex;align-items:center;justify-content:space-betwee
 .exported-report .module-nav{display:none!important}.exported-report .module-pane[hidden]{display:block!important}
 .spatial-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}.spatial-map svg{width:100%;max-height:32vh;display:block}.spatial-map circle{cursor:pointer}.spatial-side{min-width:0;overflow:auto;max-height:55vh}.spatial-addresses button,.network-edge{display:block;width:100%;text-align:left;margin:4px 0}.network-edge{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:center}.network-edge span{overflow-wrap:anywhere}.spatial-network{max-height:20vh;overflow:auto}.spatial-detail{overflow-wrap:anywhere}.spatial-layout h3{font-size:13px}
 @media(max-width:899px){.spatial-layout{grid-template-columns:1fr}}
+.spatial-network svg{min-height:180px;max-height:26vh}.spatial-network svg g,.spatial-network svg line{cursor:pointer}.spatial-network svg g:focus circle,.spatial-network svg g:hover circle{stroke:#f5bc55;stroke-width:3}.spatial-network svg line:hover{stroke:#f5bc55;stroke-width:5}.spatial-network{max-height:30vh}
 </style>
 
 <style id="reportStyle">
@@ -131,6 +132,14 @@ function renderSpatialWorkspace(r,rows,target){
  const addresses=el('div',undefined,'spatial-addresses');side.append(el('h3','Domicilios comerciales'),addresses);
  for(const item of rows){if(item.category!=='corporate')continue;for(const key of ['legal_address','headquarters_address']){const a=item.payload?.[key];if(!a)continue;const b=el('button',item.entity+' · '+label(key),'secondary');b.type='button';b.onclick=()=>show(item);addresses.append(b,valueNode(a))}}
  const network=el('div',undefined,'spatial-network');map.append(el('h3','Relaciones documentadas'),network);
+ const edges=rows.map(item=>({item,rel:graphRecordRelation(item)})).filter(e=>e.rel);
+ const names=[...new Set(edges.flatMap(e=>[e.rel[0],e.rel[2]]))];
+ if(names.length){const graph=svg('svg',{viewBox:'0 0 720 320',role:'img','aria-label':'Red de relaciones documentadas'},network);const positions=new Map();const visible=names.slice(0,24);
+ visible.forEach((name,i)=>{const angle=2*Math.PI*i/visible.length;positions.set(name,[360+245*Math.cos(angle),160+112*Math.sin(angle)])});
+ for(const e of edges){const a=positions.get(e.rel[0]),b=positions.get(e.rel[2]);if(!a||!b)continue;const line=svg('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#7999bd','stroke-width':2,tabindex:0,role:'button','aria-label':e.rel.join(' ')},graph);line.onclick=()=>show(e.item);line.onkeydown=ev=>{if(ev.key==='Enter')show(e.item)};svg('title',{},line).textContent=e.rel.join(' ')}
+ for(const [name,[x,y]] of positions){const g=svg('g',{tabindex:0,role:'button','aria-label':name},graph);svg('circle',{cx:x,cy:y,r:12,fill:'#25659a',stroke:'#9bd6ff'},g);svg('text',{x,y:y+25,'text-anchor':'middle','font-size':10,fill:'currentColor'},g).textContent=name.slice(0,25);svg('title',{},g).textContent=name;const select=()=>{const related=edges.filter(e=>e.rel[0]===name||e.rel[2]===name);detail.replaceChildren(el('h3',name));for(const e of related){const b=el('button',e.rel.join(' · '),'secondary');b.type='button';b.onclick=()=>show(e.item);detail.append(b)}};g.onclick=select;g.onkeydown=ev=>{if(ev.key==='Enter')select()}}
+ if(names.length>visible.length)network.append(el('small','Red inicial de 24 entidades; todas las relaciones se conservan en el listado.'));
+ }
  for(const item of rows){const rel=graphRecordRelation(item);if(!rel)continue;const b=el('button',undefined,'network-edge');b.type='button';b.append(el('span',rel[0]),el('small',rel[1]+' →'),el('span',rel[2]));b.onclick=()=>show(item);network.append(b)}
  if(!network.children.length)network.append(el('p','Sin relaciones explícitas recuperadas.'));
 }
