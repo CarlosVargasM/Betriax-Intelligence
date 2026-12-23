@@ -36,7 +36,21 @@ header div.brandbar{display:flex;align-items:center;justify-content:space-betwee
 @media print{html,body,.report-paper{color-scheme:light!important;background:#fff!important;color:#17283a!important}body>header,body>main>:not(#out),#out>.report-tools{display:none!important}body>main{max-width:none;padding:0;margin:0}#out{margin:0}.report-paper{--edge:#ced4dd;--muted:#465465;--gold:#21435d;--ink:#17283a;--ok:#1c6942;--bad:#a62626;font-size:10pt;line-height:1.4}.report-paper section,.report-paper details,.report-paper .record,.report-paper .metric,.report-paper .pill{background:#fff!important;color:#17283a;border-color:#ced4dd;box-shadow:none}.report-paper section{padding:10px;margin-top:10px}.report-paper .record{padding:9px}.report-paper h2,.report-paper h3,.report-paper summary{color:#21435d;break-after:avoid}.report-paper .metric{break-inside:avoid}.report-paper .metric strong{font-size:18px}.report-paper .pending,.report-paper .warning{color:#855311}.report-paper a{color:#205687}.report-paper a::after{content:" (" attr(href) ")";font-size:9pt;overflow-wrap:anywhere}.report-paper .source-reference a::after{content:none}.report-paper .scroll{overflow:visible}.report-paper td,.report-paper th{padding:5px;vertical-align:top}.report-paper tr{break-inside:avoid}.report-paper .data-table tr{break-inside:auto}.report-paper details summary{list-style:none}.report-paper .cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.report-paper .metric span{font-size:9pt}}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-</head>
+<style>/* Betriax visual reference, December 2026 */
+body,body.graph-view{color-scheme:light;--bg:#F6F8FC;--surface:#FFFFFF;--edge:#DCE4F2;--muted:#53617C;--gold:#1244E2;--ink:#0A183F;--ok:#187344;--bad:#B42338;background:var(--bg);color:var(--ink);font-family:Poppins,Arial,sans-serif}
+body header,body.graph-view header{background:#fff;color:#0A183F;border-color:#DCE4F2}
+body header .brandbar{color:#1244E2}
+body section,body .card,body details,body .metric,body .record,body .status{background:#fff;color:#0A183F;border-color:#DCE4F2;border-radius:12px}
+body h1,body h2,body h3{color:#0A183F}
+body input,body select{background:#fff;color:#0A183F;border:0;border-bottom:1px solid #0A183F;border-radius:0}
+body button,body.graph-view button{background:#1244E2;color:#fff;border:1px solid #1244E2;border-radius:8px}
+body button.secondary,body .view-switch button[aria-pressed=false]{background:#fff;color:#1244E2;border:1px solid #1244E2}
+body .view-switch button[aria-pressed=true]{background:#1244E2;color:#fff}
+body a{color:#2664EC}body .warning{color:#805000}
+body :focus-visible{outline:2px solid #2664EC;outline-offset:2px}
+body .network-stage{background:#F6F8FC;border-color:#DCE4F2}
+body .module-nav button[aria-pressed=true]{border-color:#1244E2;background:#F5E5F1!important}
+</style></head>
 <body>
 <header><div class="brandbar"><span>BETRIAX <small>INTELLIGENCE</small></span><nav class="view-switch" aria-label="Vista de investigación"><button type="button" id="executiveView" aria-pressed="true">Vista ejecutiva</button><button type="button" id="graphView" aria-pressed="false">Vista de inteligencia</button></nav></div></header>
 <main>
