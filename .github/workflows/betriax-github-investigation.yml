@@ -63,6 +63,7 @@ on:
         default: false
 permissions:
   contents: read
+  id-token: write
 env:
   BETRIAX_MODE: ${{ inputs.mode || 'synthetic' }}
   BETRIAX_SYNTHETIC_ID: ${{ inputs.synthetic_id || 'SIM-CL-E001' }}
@@ -88,32 +89,31 @@ jobs:
       - run: python -m unittest discover -v
       - run: node --test test_betriax_ui.mjs test_betriax_finance.mjs test_betriax_file_integrity.mjs
       - run: python betriax_actions.py --output betriax-report.json
+      - uses: google-github-actions/auth@v3
+        id: auth
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        with:
+          workload_identity_provider: projects/1072556894210/locations/global/workloadIdentityPools/betriax-github/providers/github
+          service_account: betriax-data-sync@betriax-data.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive
+          create_credentials_file: false
       - name: Save investigation privately to Betriax-Data
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'public_company' }}
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
-          BETRIAX_DRIVE_CREDENTIALS: ${{ secrets.BETRIAX_DRIVE_CREDENTIALS }}
+          DRIVE_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           python -m pip install google-auth requests
           python - <<'PY'
           import json, os, uuid
-          from google.oauth2 import service_account
-          from google.auth.transport.requests import AuthorizedSession
-          credentials = service_account.Credentials.from_service_account_info(
-              json.loads(os.environ["BETRIAX_DRIVE_CREDENTIALS"]),
-              scopes=["https://www.googleapis.com/auth/drive"])
-          if credentials.service_account_email != "betriax-data-sync@betriax-data.iam.gserviceaccount.com":
-              raise RuntimeError("Unexpected service account")
-          session = AuthorizedSession(credentials)
-          response = session.get("https://www.googleapis.com/drive/v3/drives", params={"q":"name = 'Betriax-Data'","fields":"nextPageToken,drives(id,name)"})
-          response.raise_for_status()
-          drives = response.json()
-          matches = [d for d in drives.get("drives",[]) if d["name"] == "Betriax-Data"]
-          if len(matches) != 1 or drives.get("nextPageToken"):
-              raise RuntimeError("Betriax-Data destination not uniquely resolved")
+          import requests
+          session = requests.Session()
+          session.headers["Authorization"] = "Bearer " + os.environ["DRIVE_TOKEN"]
+          root = "0AChwpjd37IVvUk9PVA"
           with open("betriax-report.json","rb") as f:
               payload = f.read()
           report_id = str(uuid.UUID(os.environ["BETRIAX_REPORT_ID"]))
-          metadata = {"name":report_id+".json","parents":[matches[0]["id"]],"mimeType":"application/json"}
+          metadata = {"name":report_id+".json","parents":[root],"mimeType":"application/json"}
           boundary = uuid.uuid4().hex
           body = ("--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+json.dumps(metadata)+"\r\n--"+boundary+"\r\nContent-Type: application/json\r\n\r\n").encode()+payload+("\r\n--"+boundary+"--\r\n").encode()
           result = session.post("https://www.googleapis.com/upload/drive/v3/files",params={"uploadType":"multipart","supportsAllDrives":"true","fields":"id"},headers={"Content-Type":"multipart/related; boundary="+boundary},data=body)
