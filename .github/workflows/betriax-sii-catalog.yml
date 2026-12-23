@@ -1,0 +1,39 @@
+name: Betriax SII catalog
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-sii-catalog.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python - <<'PY'
+          import json
+          from html.parser import HTMLParser
+          from urllib.request import urlopen
+          from urllib.parse import urljoin,urlparse
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.links=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=="a":
+                      href=dict(attrs).get("href","")
+                      if href:self.links.append(href)
+          pages=["https://www.sii.cl/sobre_el_sii/nominapersonasjuridicas.html","https://www.sii.cl/sobre_el_sii/composicion_sociedades.html","https://www.sii.cl/sobre_el_sii/estadisticas_de_empresas.html","https://www.sii.cl/destacados/ogp/descargainfo_estadisticas.html"]
+          catalog={}
+          for page in pages:
+              p=Links()
+              with urlopen(page,timeout=60) as r:p.feed(r.read(4000000).decode("latin1"))
+              catalog[page]=sorted({urljoin(page,h) for h in p.links if urlparse(h).path.lower().endswith((".zip",".csv",".txt",".xlsx",".xls",".pdf",".gz"))})
+          print(json.dumps(catalog,indent=2))
+          assert all(catalog[p] for p in pages[:3])
+          with open("sii-catalog.json","w") as f:json.dump(catalog,f,indent=2)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sii-catalog
+          path: sii-catalog.json
