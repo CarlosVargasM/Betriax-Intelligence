@@ -29,7 +29,11 @@ jobs:
               with urllib.request.urlopen(urllib.request.Request(url,headers=headers,data=data),timeout=30) as r:
                   return json.load(r)
           drive=request("https://www.googleapis.com/drive/v3/files/"+root+"?supportsAllDrives=true&fields=id,name,capabilities(canAddChildren)")
-          assert drive["name"]=="Betriax-Data" and drive["capabilities"]["canAddChildren"]
+          print("Root metadata:",json.dumps(drive))
+          shared=request("https://www.googleapis.com/drive/v3/drives/"+root+"?fields=id,name,capabilities(canAddChildren)")
+          print("Shared drive metadata:",json.dumps(shared))
+          if shared["name"]!="Betriax-Data": raise RuntimeError("Unexpected shared drive name")
+          if not drive.get("capabilities",{}).get("canAddChildren"): raise RuntimeError("Root does not permit file creation")
           result=request("https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id,name",json.dumps({"name":"Betriax-connection-test.txt","mimeType":"text/plain","parents":[root]}).encode())
           print("Shared Drive access and file creation validated:",result["name"])
           PY
