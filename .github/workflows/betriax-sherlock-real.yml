@@ -1,0 +1,24 @@
+name: Betriax Sherlock real institutional checks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-sherlock-real.yml'
+permissions:
+  contents: read
+jobs:
+  real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json
+          from betriax_sherlock import SherlockInstitutionalLiveConnector
+          cases=[("CL","Gobierno de Chile","https://www.youtube.com/@GobiernodeChile"),("PE","Presidencia del Perú","https://www.youtube.com/@PresidenciaPeru"),("CN","CGTN","https://www.youtube.com/@cgtn")]
+          for country,entity,url in cases:
+              c=SherlockInstitutionalLiveConnector(country,[url])
+              evidence=list(c.search(entity))
+              print(json.dumps({"country":country,"entity":entity,"evidence_count":len(evidence),"coverage":c.coverage_detail},ensure_ascii=False))
+          PY
