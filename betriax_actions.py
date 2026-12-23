@@ -79,6 +79,14 @@ def build_report(mode="synthetic", synthetic_id="SIM-CL-E001", country="CL",
         result = record["integrated"]
         summary = {"subjects": suite["subjects"], "matched": sum(x["expected_match"] for x in suite["cases"]),
                    "mismatches": len(suite["mismatches"]), "selection": synthetic_id}
+    elif mode == "private_person":
+        if publish_report or os.getenv("GITHUB_ACTIONS") == "true":
+            raise ValueError("La investigación personal requiere el canal privado autorizado")
+        if country not in COUNTRIES or not isinstance(entity, str) or not 1 <= len(entity.strip()) <= 180:
+            raise ValueError("País o nombre inválidos")
+        if corporate_domain or procurement_year:
+            raise ValueError("Filtros corporativos no aplicables")
+        result = investigate(entity.strip(), country, subject_type="person", include_news=include_news, include_sanctions=True)
     elif mode == "public_company":
         if confirm_public is not True:
             raise ValueError("La consulta pública requiere confirmación expresa")
