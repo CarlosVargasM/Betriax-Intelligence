@@ -5,23 +5,24 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  id-token: write
 concurrency:
   group: betriax-persistent-refresh
   cancel-in-progress: false
 jobs:
   refresh:
-    if: ${{ vars.BETRIAX_PERSISTENT_RUNNER_READY == 'true' }}
-    runs-on: [self-hosted, linux, betriax-data]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
     timeout-minutes: 360
-    env:
-      BETRIAX_DATA_ROOT: ${{ vars.BETRIAX_DATA_ROOT }}
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m betriax_refresh_weekly
-  deployment-status:
-    if: ${{ vars.BETRIAX_PERSISTENT_RUNNER_READY != 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          echo "::warning::Persistent storage runner not configured; no source refresh performed."
-          exit 1
+      - run: pip install google-api-python-client google-auth
+      - uses: google-github-actions/auth@v3
+        id: auth
+        with:
+          workload_identity_provider: projects/1072556894210/locations/global/workloadIdentityPools/betriax-github/providers/github
+          service_account: betriax-data-sync@betriax-data.iam.gserviceaccount.com
+          create_credentials_file: true
+      - run: python -m betriax_drive_refresh
+        env:
+          DRIVE_TOKEN: ${{ steps.auth.outputs.access_token }}
