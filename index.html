@@ -27,9 +27,9 @@
 <section>
 <h2>Consulta integrada</h2>
 <form id="search">
-<label class="span">Modo<select id="mode"><option value="synthetic">Prueba ficticia · 300 casos de referencia</option><option value="public_company">Empresa pública · investigación real</option></select></label>
+<select id="mode" hidden aria-label="Modo"><option value="public_company" selected>Empresa pública</option></select>
 <label>País<select id="country"><option value="CL">Chile</option><option value="PE">Perú</option><option value="CN">China</option></select></label>
-<label id="syntheticLabel">Caso ficticio<select id="syntheticId"></select></label>
+<label id="syntheticLabel" hidden>Caso ficticio<select id="syntheticId"></select></label>
 <label id="entityLabel" hidden>Razón social pública<input id="entity" maxlength="180" placeholder="Ej.: SCOTIABANK PERÚ S.A.A." autocomplete="off"></label>
 <label class="span" id="domainLabel" hidden>Dominio empresarial público declarado (opcional)<input id="domain" maxlength="253" placeholder="empresa.example" autocomplete="off"><small>Consulta los registros DNS públicos; no acredita propiedad del dominio.</small></label>
 <label class="span" id="procurementYearLabel" hidden>Año de contratación pública de Perú (opcional)<input id="procurementYear" inputmode="numeric" maxlength="4" placeholder="2025" autocomplete="off"><small>Consulta un archivo anual; puede tardar varios minutos y no cubre todas las compras.</small></label>
@@ -39,7 +39,7 @@
 <small class="span" id="tokenHelp">No hay credenciales incorporadas a esta página. Use un token de acceso detallado (fine-grained) limitado al repositorio <strong>Betriax-Intelligence</strong>, con permisos Actions: lectura y escritura y Contents: solo lectura, con vencimiento breve. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Crear token en GitHub</a>. La página lo utiliza únicamente para solicitar y consultar esta ejecución en api.github.com; no lo guarda.</small>
 <div class="actions span"><button id="submit" type="submit">Ejecutar investigación integral</button><button id="stop" class="secondary" type="button" hidden>Dejar de esperar</button><a href="https://github.com/CarlosVargasM/Betriax-Intelligence/actions/workflows/betriax-github-investigation.yml" target="_blank" rel="noopener noreferrer">Ver ejecuciones en GitHub</a></div>
 </form>
-<p><small>GitHub Actions trabaja en segundo plano; puede tardar varios minutos. Las pruebas ficticias no constituyen evidencia real. Una consulta sin hallazgos no demuestra ausencia de riesgo.</small></p>
+<p><small>GitHub Actions trabaja en segundo plano; puede tardar varios minutos. Una consulta sin hallazgos no demuestra ausencia de riesgo.</small></p>
 </section>
 <div id="out" aria-live="polite"></div>
 <details>
