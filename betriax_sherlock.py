@@ -56,7 +56,7 @@ class SherlockInstitutionalLiveConnector:
             if not isinstance(row,dict) or name.startswith("$"):continue
             template=row.get("url","")
             if not isinstance(template,str) or template.count("{}")!=1:continue
-            if row.get("errorType") not in {"status_code","message","response_url"}:continue
+            if row.get("errorType") not in ("status_code","message","response_url"):continue
             if row.get("isNSFW") or row.get("urlProbe") or row.get("request_method","GET")!="GET":continue
             if row.get("errorType")=="message" and not row.get("errorMsg"):continue
             pattern=re.escape(template).replace(re.escape("{}"),r"[A-Za-z0-9_.-]{1,100}")
