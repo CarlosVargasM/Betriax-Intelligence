@@ -120,3 +120,12 @@ Matriz operativa: [cobertura.html](cobertura.html).
 - Etapa 20: exportación local Excel XLSX, tres hojas (Resumen, Evidencias, Cobertura), referencias no atribuidas incluidas, valores como texto sin fórmulas ni enlaces externos. ZIP verificado y workbook abierto con openpyxl; Unicode y contenido con apariencia de fórmula correctamente tratados; 13 pruebas Node aprobadas. Límite de celda Excel explicitado y JSON original sin truncar. Publicación posterior a este registro.
 
 - 22-12-2026: incorporación autorizada de [OpenSanctions](https://github.com/opensanctions/opensanctions) como fuente candidata en etapas 5 y 6, sin crear etapas nuevas. Pendiente verificar licencia de datos y condiciones de API por separado del código, identificar cobertura adicional frente a las cinco fuentes existentes, evitar duplicados, implementar conector solo bajo condiciones autorizadas y validar con casos sintéticos y fuentes reales permitidas. No clasificar automáticamente personas ni atribuir identidad por coincidencia nominal. No se declara integración operativa hasta completar pruebas.
+
+
+### Ampliación SII autorizada: totalidad de campos públicos de las fuentes identificadas
+- Nóminas oficiales: https://www.sii.cl/sobre_el_sii/nominapersonasjuridicas.html (ocho archivos: actividades, direcciones históricas, razón social, cinco bloques anuales 2005–2025).
+- Composición societaria: https://www.sii.cl/sobre_el_sii/composicion_sociedades.html (conservar agrupación y supresión oficial).
+- Estadísticas empresariales: https://www.sii.cl/sobre_el_sii/estadisticas_de_empresas.html (formato abierto y todas las dimensiones y medidas publicadas, 2005–2025).
+- Portal complementario: https://www.sii.cl/destacados/ogp/descargainfo_estadisticas.html (inventariar tablas empresariales adicionales y evitar duplicación).
+- Conservar todos los campos originales, diccionarios, períodos, procedencia y versiones. Relacionar registros empresariales por RUT; estadísticas agregadas por dimensiones y año, nunca por RUT individual. No reconstruir valores suprimidos. No publicar archivos masivos en repositorio público.
+- Etapas existentes 4, 9, 13, 16, 17, 18, 19 y 20. Pendiente inventario de archivos, descarga, esquema, integración y pruebas específicas; conservar descarga de razón social ya validada.
