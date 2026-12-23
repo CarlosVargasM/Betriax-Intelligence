@@ -73,7 +73,7 @@ env:
   BETRIAX_CONFIRM_PUBLIC: ${{ inputs.confirm_public || false }}
   BETRIAX_NEWS: ${{ inputs.include_news || false }}
   BETRIAX_REPORT_ID: ${{ inputs.report_id || '' }}
-  BETRIAX_PUBLISH_REPORT: ${{ github.event_name == 'push' || inputs.publish_report || false }}
+  BETRIAX_PUBLISH_REPORT: 'false'
 jobs:
   investigate:
     runs-on: ubuntu-latest
@@ -88,31 +88,39 @@ jobs:
       - run: python -m unittest discover -v
       - run: node --test test_betriax_ui.mjs test_betriax_finance.mjs test_betriax_file_integrity.mjs
       - run: python betriax_actions.py --output betriax-report.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: betriax-report
-          path: betriax-report.json
-          retention-days: 7
-          if-no-files-found: error
-  publish:
-    if: ${{ github.event_name == 'push' || inputs.publish_report }}
-    needs: investigate
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@v4
-        with:
-          name: betriax-report
-          path: report-artifact
-      - name: Publish report to dedicated branch
+      - name: Save investigation privately to Betriax-Data
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'public_company' }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python betriax_actions.py --publish report-artifact/betriax-report.json
+          BETRIAX_DRIVE_CREDENTIALS: ${{ secrets.BETRIAX_DRIVE_CREDENTIALS }}
+        run: |
+          python -m pip install google-auth requests
+          python - <<'PY'
+          import json, os, uuid
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import AuthorizedSession
+          credentials = service_account.Credentials.from_service_account_info(
+              json.loads(os.environ["BETRIAX_DRIVE_CREDENTIALS"]),
+              scopes=["https://www.googleapis.com/auth/drive"])
+          if credentials.service_account_email != "betriax-data-sync@betriax-data.iam.gserviceaccount.com":
+              raise RuntimeError("Unexpected service account")
+          session = AuthorizedSession(credentials)
+          response = session.get("https://www.googleapis.com/drive/v3/drives", params={"q":"name = 'Betriax-Data'","fields":"nextPageToken,drives(id,name)"})
+          response.raise_for_status()
+          drives = response.json()
+          matches = [d for d in drives.get("drives",[]) if d["name"] == "Betriax-Data"]
+          if len(matches) != 1 or drives.get("nextPageToken"):
+              raise RuntimeError("Betriax-Data destination not uniquely resolved")
+          with open("betriax-report.json","rb") as f:
+              payload = f.read()
+          report_id = str(uuid.UUID(os.environ["BETRIAX_REPORT_ID"]))
+          metadata = {"name":report_id+".json","parents":[matches[0]["id"]],"mimeType":"application/json"}
+          boundary = uuid.uuid4().hex
+          body = ("--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+json.dumps(metadata)+"\r\n--"+boundary+"\r\nContent-Type: application/json\r\n\r\n").encode()+payload+("\r\n--"+boundary+"--\r\n").encode()
+          result = session.post("https://www.googleapis.com/upload/drive/v3/files",params={"uploadType":"multipart","supportsAllDrives":"true","fields":"id"},headers={"Content-Type":"multipart/related; boundary="+boundary},data=body)
+          result.raise_for_status()
+          check = session.get("https://www.googleapis.com/drive/v3/files/"+result.json()["id"],params={"alt":"media","supportsAllDrives":"true"})
+          check.raise_for_status()
+          if check.content != payload:
+              raise RuntimeError("Drive readback mismatch")
+          print("Private Drive storage and readback successful")
+          PY
