@@ -1,0 +1,31 @@
+name: Betriax test 22 live geocoding
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-geocode-live.yml'
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Resolve public commercial address
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.parse, json, math
+          q=urllib.parse.urlencode(dict(q="Huérfanos 1270, Santiago, Chile",format="jsonv2",limit=2,addressdetails=1))
+          req=urllib.request.Request("https://nominatim.openstreetmap.org/search?"+q,headers={"User-Agent":"Betriax-Intelligence-test22/1.0 (https://github.com/CarlosVargasM/Betriax-Intelligence)"})
+          with urllib.request.urlopen(req,timeout=30) as r:
+              a=json.load(r)
+          print(json.dumps(a,ensure_ascii=False))
+          assert len(a)==1,"No unique match"
+          x=a[0]
+          lat,lon=float(x["lat"]),float(x["lon"])
+          assert math.isfinite(lat) and math.isfinite(lon)
+          assert -34<lat<-33 and -71<lon<-70
+          assert x.get("address",{}).get("country_code")=="cl"
+          assert x.get("address",{}).get("house_number")=="1270","Exact street number not verified"
+          print("PASS: public address resolved",lat,lon)
+          PY
