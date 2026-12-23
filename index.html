@@ -14,6 +14,8 @@ header div.brandbar{display:flex;align-items:center;justify-content:space-betwee
 @media screen and (min-width:900px){#out>.report-paper.workspace{display:grid!important;grid-template-columns:minmax(150px,22%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:hidden!important;gap:8px}.workspace>.overview-priority{grid-column:1/-1;grid-row:1;max-height:25vh!important;overflow:auto}.workspace>.module-nav{grid-column:1;grid-row:2;overflow:auto;display:flex;flex-direction:column;gap:4px;padding:6px;border:1px solid var(--edge);background:var(--surface);border-radius:7px}.module-nav button{background:transparent!important;color:var(--ink)!important;text-align:left;font-size:12px;padding:7px;border:1px solid transparent}.module-nav button[aria-pressed=true]{border-color:var(--gold);background:var(--bg)!important}.workspace>.module-pane{grid-column:2;grid-row:2;overflow:auto!important;min-height:0;max-height:none!important}.workspace>.module-pane[hidden]{display:none!important}#out>.report-tools small{display:none}#out>.report-tools button{padding:6px 9px;font-size:12px}#out>.report-tools h2{font-size:13px}body.graph-view .workspace>.graph-priority{min-height:0!important;max-height:none!important}}
 @media print{.module-nav{display:none!important}.workspace>.module-pane[hidden]{display:block!important}}
 .exported-report .module-nav{display:none!important}.exported-report .module-pane[hidden]{display:block!important}
+.spatial-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}.spatial-map svg{width:100%;max-height:32vh;display:block}.spatial-map circle{cursor:pointer}.spatial-side{min-width:0;overflow:auto;max-height:55vh}.spatial-addresses button,.network-edge{display:block;width:100%;text-align:left;margin:4px 0}.network-edge{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:center}.network-edge span{overflow-wrap:anywhere}.spatial-network{max-height:20vh;overflow:auto}.spatial-detail{overflow-wrap:anywhere}.spatial-layout h3{font-size:13px}
+@media(max-width:899px){.spatial-layout{grid-template-columns:1fr}}
 </style>
 
 <style id="reportStyle">
@@ -111,6 +113,27 @@ function graphRecordRelation(item){
  return null;
 }
 function sourceReference(item){const ref=el('span',undefined,'source-reference');link(ref,item.source_url,'Abrir fuente del registro');if(!ref.children.length)ref.append(el('span','Fuente no enlazable','muted'));return ref}
+function renderSpatialWorkspace(r,rows,target){
+ const s=panel('Mapa y relaciones','Ubicaciones comerciales documentadas y relaciones informadas por las fuentes.',target);s.classList.add('graph-priority');
+ const layout=el('div',undefined,'spatial-layout'),map=el('div',undefined,'spatial-map'),side=el('div',undefined,'spatial-side');layout.append(map,side);s.append(layout);
+ const ns='http://www.w3.org/2000/svg',svg=(tag,attrs,parent)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(parent)parent.append(n);return n};
+ const canvas=svg('svg',{viewBox:'0 0 720 360',role:'img','aria-label':'Mapa de coordenadas documentadas'},map);
+ svg('rect',{width:720,height:360,fill:'#101e30'},canvas);
+ for(let x=0;x<=720;x+=60)svg('line',{x1:x,x2:x,y1:0,y2:360,stroke:'#30455e'},canvas);
+ for(let y=0;y<=360;y+=60)svg('line',{x1:0,x2:720,y1:y,y2:y,stroke:'#30455e'},canvas);
+ const locations=[],seen=new Set();
+ for(const item of rows){if(!['corporate','geospatial','beneficial_ownership'].includes(item.category))continue;const p=item.payload||{};for(const a of [p.legal_address,p.headquarters_address,p.location,p.coordinates,p.geolocation,p]){if(!a||typeof a!=='object')continue;const lat=a.latitude??a.lat,lon=a.longitude??a.lon??a.lng;const valid=v=>typeof v==='number'||typeof v==='string'&&v.trim()!==''&&Number.isFinite(Number(v));if(!valid(lat)||!valid(lon)||Math.abs(Number(lat))>90||Math.abs(Number(lon))>180)continue;const key=JSON.stringify([item.entity,Number(lat),Number(lon)]);if(seen.has(key))continue;seen.add(key);locations.push({item,lat:Number(lat),lon:Number(lon)})}}
+ const detail=el('div',undefined,'spatial-detail');side.append(el('h3','Evidencia seleccionada'),detail);
+ function show(item){detail.replaceChildren(el('h3',item.entity),sourceReference(item),valueNode(item.payload))}
+ for(const l of locations){const x=(l.lon+180)*2,y=(90-l.lat)*2;const n=svg('circle',{cx:x,cy:y,r:6,fill:'#59c6ff',stroke:'#fff',tabindex:0,role:'button','aria-label':l.item.entity},canvas);n.onclick=()=>show(l.item);n.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')show(l.item)};svg('title',{},n).textContent=l.item.entity}
+ map.append(el('small',locations.length+' ubicaciones con coordenadas explícitas · cuadrícula mundial longitud/latitud'));
+ if(!locations.length)map.append(el('p','No se recuperaron coordenadas explícitas. Los domicilios registrados se muestran sin inventar su posición.','muted'));
+ const addresses=el('div',undefined,'spatial-addresses');side.append(el('h3','Domicilios comerciales'),addresses);
+ for(const item of rows){if(item.category!=='corporate')continue;for(const key of ['legal_address','headquarters_address']){const a=item.payload?.[key];if(!a)continue;const b=el('button',item.entity+' · '+label(key),'secondary');b.type='button';b.onclick=()=>show(item);addresses.append(b,valueNode(a))}}
+ const network=el('div',undefined,'spatial-network');map.append(el('h3','Relaciones documentadas'),network);
+ for(const item of rows){const rel=graphRecordRelation(item);if(!rel)continue;const b=el('button',undefined,'network-edge');b.type='button';b.append(el('span',rel[0]),el('small',rel[1]+' →'),el('span',rel[2]));b.onclick=()=>show(item);network.append(b)}
+ if(!network.children.length)network.append(el('p','Sin relaciones explícitas recuperadas.'));
+}
 function renderEvidenceGraph(r,rows,target){
  const section=panel('Grafo de evidencias','Consulta → categoría → registro de fuente. Una conexión indica que el registro se recuperó durante la consulta, no que corresponda a la misma entidad.',target);
  section.classList.add('graph-priority');const tree=el('div',undefined,'evidence-tree'),root=el('div',undefined,'graph-root');root.append(el('small','Consulta empresarial'),el('h3',r.entity));tree.append(root);
@@ -195,7 +218,7 @@ if(r.subject_type==='company'&&Array.isArray(r.review_checklist?.items)){
  tableRow(table,[String(item.review),states[item.coverage]||'No verificada',String(item.sources??0),String(refs),action]);}
  wrap.append(table);p.append(wrap);
 }
-if(r.subject_type==='company'){const rows=corporateEvidenceRows(r);renderEvidenceGraph(r,rows,target);renderEvidenceTimeline(rows,target)}
+if(r.subject_type==='company'){const rows=corporateEvidenceRows(r);renderSpatialWorkspace(r,rows,target);renderEvidenceGraph(r,rows,target);renderEvidenceTimeline(rows,target)}
 const unassigned=new Set((r.unassigned_evidence||[]).map(e=>e.source_url+'|'+e.record_id));const grouped=new Map();for(const item of r.evidence){if(unassigned.has(item.source_url+'|'+item.record_id))continue;if(!grouped.has(item.category))grouped.set(item.category,[]);grouped.get(item.category).push(item)}if(!grouped.size)panel('Evidencias','No hay evidencias atribuidas para mostrar. Revise la cobertura de fuentes.',target);for(const [category,items] of grouped){const s=panel(categoryNames[category]||category,items.length+' evidencias recuperadas.',target);for(const item of items)evidence(item,s)}if(r.unassigned_evidence?.length){const s=panel('Referencias no atribuidas','No se asignan a una persona por coincidencia de nombre.',target);for(const item of r.unassigned_evidence)evidence(item,s)}
 if(r.insolvency_source){const s=panel('Insolvencia y procedimientos concursales','Consulta oficial o extracto autorizado; no se acredita ausencia de procedimientos.',target);s.append(valueNode(r.insolvency_source))}
 if(r.pep_source_routes){const s=panel('Fuentes de cargos públicos','No determina automáticamente condición PEP ni verifica identidad.',target);s.append(valueNode(r.pep_source_routes))}
