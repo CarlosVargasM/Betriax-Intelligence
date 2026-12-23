@@ -19,9 +19,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Simulacion sin red o empresa de informacion publica'
+        description: 'Simulacion, empresa o persona natural'
         type: choice
-        options: [synthetic, public_company]
+        options: [synthetic, public_company, private_person]
         default: synthetic
         required: true
       synthetic_id:
@@ -34,7 +34,7 @@ on:
         options: [CL, PE, CN]
         default: CL
       entity:
-        description: 'Razon social publica; no nombres de personas ni datos privados'
+        description: 'Nombre o razon social; no identificadores privados'
         type: string
         default: ''
       corporate_domain:
