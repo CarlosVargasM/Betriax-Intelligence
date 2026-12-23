@@ -13,7 +13,7 @@
 | 5 | Listas internacionales de sanciones | Parcial: cinco fuentes oficiales integradas y verificadas en modo empresa; cobertura de personas parcial |
 | 6 | Personas políticamente expuestas (PEP) | Parcial: fuentes oficiales de cargos públicos y revisión local de extractos; no clasificación automática |
 | 7 | Antecedentes judiciales y concursales | Parcial: extractos judiciales y concursales con fuentes CL/PE/CN; búsqueda real automatizada pendiente |
-| 8 | Contrataciones públicas | Parcial: búsqueda anual OCDS Perú validada con archivo real 2003; Chile/China por acceso o extracto |
+| 8 | Compras públicas | Chile validado (63 coincidencias, 360196 filas, ejecución 51221678788); Perú validado (17 evidencias, ejecución 51151755517); China pendiente por restricciones de acceso, aplazado por instrucción del usuario. No repetir CL/PE. |
 | 9 | Beneficiarios finales y relaciones societarias | Parcial |
 | 10 | Integración de Sherlock | Validada en alcance institucional acotado: CSV, consultas GET, contenido, registro de redirecciones y reporte consolidado CL/PE/CN; candidatos sin verificación de titularidad. Ejecuciones 51220167906, 51220975050 y 51221080032. No implica cobertura de las 572 plataformas. |
 | 11 | Infraestructura digital y dominios | Parcial: DNS NS/MX y RDAP de dominio empresarial declarado; pruebas reales aprobadas en dominio de documentación |
