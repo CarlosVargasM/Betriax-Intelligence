@@ -1,0 +1,40 @@
+name: Betriax SUNAT catalog
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-sunat-catalog.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python - <<'PY'
+          import json
+          from html.parser import HTMLParser
+          from urllib.request import urlopen
+          from urllib.parse import urljoin,urlparse
+          class Links(HTMLParser):
+              def __init__(self):super().__init__();self.links=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=="a":
+                      h=dict(attrs).get("href")
+                      if h:self.links.append(h)
+          pages=["https://www.sunat.gob.pe/descargaPRR/mrc137_padron_reducido.html","https://www.sunat.gob.pe/estadisticasestudios/registro-baseTributaria.html","https://www.sunat.gob.pe/estadisticasestudios/importaciones.html","https://www.sunat.gob.pe/operatividadaduanera/","https://www.sunat.gob.pe/cuentassunat/informacionContribuyente/informaDisponible.html"]
+          result={}
+          for page in pages:
+              try:
+                  p=Links()
+                  with urlopen(page,timeout=60) as r:p.feed(r.read(4000000).decode("latin1"))
+                  result[page]={"downloads":sorted({urljoin(page,h) for h in p.links if urlparse(h).path.lower().endswith((".zip",".csv",".txt",".xlsx",".xls",".pdf",".gz"))}),"navigation":sorted({urljoin(page,h) for h in p.links if h.startswith(("http","/"))})}
+              except Exception as e:result[page]={"error":type(e).__name__}
+          print(json.dumps(result,indent=2))
+          with open("sunat-catalog.json","w") as f:json.dump(result,f,indent=2)
+          assert any(v.get("downloads") for v in result.values())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sunat-catalog
+          path: sunat-catalog.json
