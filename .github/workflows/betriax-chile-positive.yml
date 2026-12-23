@@ -1,0 +1,55 @@
+name: Betriax Chile positive supplier
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-chile-positive.yml'
+permissions:
+  contents: read
+jobs:
+  positive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import csv,io,tempfile,zipfile,json
+          from urllib.request import urlopen
+          from unittest.mock import patch
+          from betriax_procurement_chile_archive import ChileProcurementArchive,norm
+          c=ChileProcurementArchive(2025,1)
+          with tempfile.TemporaryFile() as f:
+              with urlopen(c.url,timeout=90) as r:
+                  total=0
+                  while chunk:=r.read(1048576):
+                      total+=len(chunk)
+                      assert total<=250*1024**2
+                      f.write(chunk)
+              supplier=None
+              with zipfile.ZipFile(f) as z:
+                  for m in z.infolist():
+                      if not m.filename.lower().endswith(".csv"):continue
+                      with z.open(m) as raw:
+                          stream=io.TextIOWrapper(raw,encoding="latin-1")
+                          h=stream.readline()
+                          delim=";" if h.count(";")>h.count(",") else ","
+                          reader=csv.DictReader(stream,fieldnames=next(csv.reader([h],delimiter=delim)),delimiter=delim)
+                          col=next((x for x in reader.fieldnames if norm(x)=="nombreproveedor"),None)
+                          if not col:continue
+                          for row in reader:
+                              name=row.get(col) or ""
+                              if name.upper().strip().endswith((" SPA"," S.A."," LTDA.")):
+                                  supplier=name
+                                  break
+                      if supplier:break
+              assert supplier
+              f.seek(0)
+              class Cached:
+                  def __enter__(self):return f
+                  def __exit__(self,*args):pass
+              with patch("betriax_procurement_chile_archive.urlopen",return_value=Cached()):
+                  records=list(c.search(supplier))
+              assert records
+              print(json.dumps({"positive_match":True,"coverage":c.coverage_detail},ensure_ascii=False))
+          PY
