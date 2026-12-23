@@ -20,6 +20,7 @@ jobs:
           catalog=json.loads(Path("original-engine/app/resources/sherlock-data.json").read_text())
           row=next(r for r in catalog.values() if isinstance(r,dict) and r.get("errorType")=="message" and r.get("errorMsg") and not r.get("isNSFW") and not r.get("urlProbe") and r.get("request_method","GET")=="GET" and r.get("url","").startswith("https://") and r["url"].count("{}")==1)
           url=row["url"].format("syntheticinstitution")
+          assert url.startswith("https://")
           marker=row["errorMsg"][0] if isinstance(row["errorMsg"],list) else row["errorMsg"]
           for country in ("CL","PE","CN"):
               for status,body,expected in [(200,b"Institutional profile",1),(200,marker.encode(),0),(200,b"",0),(200,b"x"*1000001,0),(302,b"",0)]:
