@@ -50,16 +50,19 @@ body a{color:#2664EC}body .warning{color:#805000}
 body :focus-visible{outline:2px solid #2664EC;outline-offset:2px}
 body .network-stage{background:#F6F8FC;border-color:#DCE4F2}
 body .module-nav button[aria-pressed=true]{border-color:#1244E2;background:#F5E5F1!important}
+</style><style>
+body:not(.exported-report){font-family:Poppins,Arial,sans-serif}body:not(.graph-view) header,body.graph-view header{background:#fff}.brandbar small{color:#53617C}.view-switch{background:#F6F8FC}body.graph-view input,body.graph-view select,body.graph-view .metric,body.graph-view .record,body.graph-view .status,body.graph-view .pill,body.graph-view .graph-record,body.graph-view .relation-node{background:#fff;color:#0A183F;border-color:#DCE4F2}body.graph-view button:not(.secondary){color:#fff}body.graph-view .view-switch button[aria-pressed=false]{color:#1244E2}body.graph-view .view-switch button[aria-pressed=true]{color:#fff}body.graph-view a{color:#2664EC}body th{background:#0A183F;color:#fff}body.graph-view .pending,body.graph-view .warning{color:#805000}
+@media screen and (min-width:900px){body.graph-view #out>.report-paper.workspace{grid-template-columns:minmax(0,1fr) 160px}body.graph-view .workspace>.module-nav{grid-column:2}body.graph-view .workspace>.module-pane{grid-column:1}body.graph-view .spatial-layout{grid-template-columns:minmax(0,3fr) minmax(180px,2fr)}body:not(.graph-view) .workspace>.overview-priority .cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style></head>
 <body>
-<header><div class="brandbar"><span>BETRIAX <small>INTELLIGENCE</small></span><nav class="view-switch" aria-label="Vista de investigación"><button type="button" id="executiveView" aria-pressed="true">Vista ejecutiva</button><button type="button" id="graphView" aria-pressed="false">Vista de inteligencia</button></nav></div></header>
+<header><div class="brandbar"><span>BETRIAX <small>INTELLIGENCE</small></span><nav class="view-switch" aria-label="Vista de investigación"><button type="button" id="executiveView" aria-pressed="true">Moody’s · Vista ejecutiva</button><button type="button" id="graphView" aria-pressed="false">Palantir · Inteligencia</button></nav></div></header>
 <main>
 <p id="connection" class="status" role="status">Preparado para investigar.</p>
 <section>
 <h2>Investigación integrada</h2>
 <form id="search">
 <select id="mode" hidden aria-label="Modo"><option value="public_company" selected>Empresa pública</option></select>
-<label>País<select id="country"><option value="CL">Chile</option><option value="PE">Perú</option><option value="CN">China</option></select></label>
+<input type="hidden" id="country" value="CL">
 <label id="syntheticLabel" hidden>Caso ficticio<select id="syntheticId"></select></label>
 <label id="entityLabel" hidden>Razón social pública<input id="entity" maxlength="180" placeholder="Ej.: SCOTIABANK PERÚ S.A.A." autocomplete="off"></label>
 <label class="span" id="domainLabel" hidden>Dominio empresarial público declarado (opcional)<input id="domain" maxlength="253" placeholder="empresa.example" autocomplete="off"></label>
