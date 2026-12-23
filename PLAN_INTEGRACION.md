@@ -15,7 +15,7 @@
 | 7 | Antecedentes judiciales y concursales | Parcial: extractos judiciales y concursales con fuentes CL/PE/CN; búsqueda real automatizada pendiente |
 | 8 | Contrataciones públicas | Parcial: búsqueda anual OCDS Perú validada con archivo real 2003; Chile/China por acceso o extracto |
 | 9 | Beneficiarios finales y relaciones societarias | Parcial |
-| 10 | Integración de Sherlock | Parcial |
+| 10 | Integración de Sherlock | Validada en alcance institucional acotado: CSV, consultas GET, contenido, registro de redirecciones y reporte consolidado CL/PE/CN; candidatos sin verificación de titularidad. Ejecuciones 51220167906, 51220975050 y 51221080032. No implica cobertura de las 572 plataformas. |
 | 11 | Infraestructura digital y dominios | Parcial: DNS NS/MX y RDAP de dominio empresarial declarado; pruebas reales aprobadas en dominio de documentación |
 | 12 | Noticias adversas | En corrección |
 | 13 | Análisis financiero | Parcial |
