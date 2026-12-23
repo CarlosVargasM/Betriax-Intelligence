@@ -1,0 +1,22 @@
+name: Betriax Sherlock China remaining check
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-sherlock-cn.yml'
+permissions:
+  contents: read
+jobs:
+  china:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json
+          from betriax_sherlock import SherlockInstitutionalLiveConnector
+          c=SherlockInstitutionalLiveConnector("CN",["https://www.youtube.com/@CGTN","https://www.youtube.com/@NewChinaTV"])
+          evidence=list(c.search("Chinese public media account candidates"))
+          print(json.dumps({"count":len(evidence),"coverage":c.coverage_detail},ensure_ascii=False))
+          assert evidence,"No positive candidate; inspect access and redirects"
+          PY
