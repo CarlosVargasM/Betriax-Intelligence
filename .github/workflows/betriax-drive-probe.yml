@@ -1,0 +1,35 @@
+name: Betriax Drive connection
+on: workflow_dispatch
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/auth@v3
+        id: auth
+        with:
+          workload_identity_provider: projects/1072556894210/locations/global/workloadIdentityPools/betriax-github/providers/github
+          service_account: betriax-data-sync@betriax-data.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive
+          create_credentials_file: false
+      - name: Verify shared drive and create harmless test file
+        env:
+          DRIVE_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          root="0AChwpjd37IVvUk9PVA"
+          def request(url, data=None):
+              headers={"Authorization":"Bearer "+os.environ["DRIVE_TOKEN"]}
+              if data is not None: headers["Content-Type"]="application/json"
+              with urllib.request.urlopen(urllib.request.Request(url,headers=headers,data=data),timeout=30) as r:
+                  return json.load(r)
+          drive=request("https://www.googleapis.com/drive/v3/files/"+root+"?supportsAllDrives=true&fields=id,name,capabilities(canAddChildren)")
+          assert drive["name"]=="Betriax-Data" and drive["capabilities"]["canAddChildren"]
+          result=request("https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id,name",json.dumps({"name":"Betriax-connection-test.txt","mimeType":"text/plain","parents":[root]}).encode())
+          print("Shared Drive access and file creation validated:",result["name"])
+          PY
