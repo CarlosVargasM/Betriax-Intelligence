@@ -29,7 +29,7 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
                 subject_id=None, registry_export=None, judicial_export=None,
                 person_export=None, official_role_export=None, procurement_export=None,
                 procurement_ocids=(), procurement_notices=(), procurement_supplier_id=None, include_news=None,
-                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None, public_office_export=None, insolvency_export=None, procurement_year=None, procurement_month=None, sherlock_export=None, institutional_urls=(), financial_scenario=None, financial_records=(), financial_private_output=None):
+                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None, public_office_export=None, insolvency_export=None, procurement_year=None, procurement_month=None, sherlock_export=None, institutional_urls=(), financial_scenario=None, financial_records=(), financial_private_output=None, source_filter="ALL"):
     if country not in COUNTRIES or subject_type not in {"company", "person"}:
         raise ValueError("Unsupported country or subject type")
     if corporate_domain and subject_type != "company":raise ValueError("Corporate domain requires company mode")
@@ -112,6 +112,12 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
         connectors.append(ChileProcurementArchive(*procurement_month))
     if country == 'CL' and subject_type == 'company' and include_registry:
         connectors.append(SIIRegistryConnector(subject_id))
+    if source_filter != "ALL":
+        aliases = {"gleif":"gleif","sii":"sii","sunat":"sunat","cmf":"cmf","sbs":"sbs","opensanctions":"opensanctions","chilecompra":"chilecompra","ocds":"ocds","ccgp":"ccgp","news":"news","judicial":"judicial","pep":"pep","registry":"registry","insolvency":"insolvency","sherlock":"sherlock","dns":"dns","rdap":"rdap"}
+        if source_filter not in aliases:
+            raise ValueError("Invalid source filter")
+        term = aliases[source_filter]
+        connectors = [c for c in connectors if term in (type(c).__name__ + " " + str(c.name) + " " + str(c.category)).lower()]
     result=Engine(connectors).investigate(entity, country, subject_type=subject_type, subject_id=subject_id)
     if subject_type == "company":
         enrich_geography(result)
@@ -151,8 +157,6 @@ def investigate_filtered(entity, country="ALL", subject_type="ALL", company_type
         raise ValueError("Invalid country or subject filter")
     if company_type not in {"ALL", "public", "private"}:
         raise ValueError("Invalid company filter")
-    if source != "ALL" or company_type != "ALL":
-        raise NotImplementedError("Individual source and verified company classification integration pending")
     results = []
     for c in countries:
         for t in subjects:
@@ -162,7 +166,13 @@ def investigate_filtered(entity, country="ALL", subject_type="ALL", company_type
                     opts.pop(key, None)
             if c != "PE":
                 opts.pop("procurement_year", None)
-            results.append(investigate(entity, c, subject_type=t, **opts))
+            if t == "person" and company_type != "ALL":
+                continue
+            result = investigate(entity, c, subject_type=t, source_filter=source, **opts)
+            if t == "company":
+                result["requested_company_type"] = company_type
+                result["company_type_status"] = "not_requested" if company_type == "ALL" else "unverified"
+            results.append(result)
     return {"filters": {"country": country, "subject_type": subject_type, "company_type": company_type, "source": source}, "results": results}
 
 
