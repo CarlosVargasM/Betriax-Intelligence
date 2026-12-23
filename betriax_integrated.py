@@ -28,10 +28,11 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
                 subject_id=None, registry_export=None, judicial_export=None,
                 person_export=None, official_role_export=None, procurement_export=None,
                 procurement_ocids=(), procurement_notices=(), procurement_supplier_id=None, include_news=None,
-                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None, public_office_export=None, insolvency_export=None, procurement_year=None, sherlock_export=None, institutional_urls=(), financial_scenario=None, financial_records=(), financial_private_output=None):
+                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None, public_office_export=None, insolvency_export=None, procurement_year=None, procurement_month=None, sherlock_export=None, institutional_urls=(), financial_scenario=None, financial_records=(), financial_private_output=None):
     if country not in COUNTRIES or subject_type not in {"company", "person"}:
         raise ValueError("Unsupported country or subject type")
     if corporate_domain and subject_type != "company":raise ValueError("Corporate domain requires company mode")
+    if procurement_month is not None and (country!="CL" or subject_type!="company"):raise ValueError("Monthly archive requires Chile company mode")
     if procurement_year is not None and (country!="PE" or subject_type!="company"):raise ValueError("Annual procurement search requires Peru company mode")
     if procurement_year is not None and (procurement_export or procurement_ocids or procurement_notices):raise ValueError("Choose annual procurement or a supplied package, not both")
     connectors = []
@@ -105,6 +106,9 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
     news_enabled = include_news if include_news is not None else subject_type == "company"
     if news_enabled:
         connectors.append(CorporateAdverseMedia(country) if subject_type == "company" else PublicNews(country))
+    if procurement_month is not None:
+        from betriax_procurement_chile_archive import ChileProcurementArchive
+        connectors.append(ChileProcurementArchive(*procurement_month))
     result=Engine(connectors).investigate(entity, country, subject_type=subject_type, subject_id=subject_id)
     if subject_type == "company":
         enrich_geography(result)
