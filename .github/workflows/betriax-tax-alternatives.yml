@@ -1,0 +1,33 @@
+name: Betriax tax alternatives
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-tax-alternatives.yml'
+permissions:
+  contents: read
+jobs:
+  alternatives:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [sii,sunat]
+    steps:
+      - env:
+          SOURCE: ${{ matrix.source }}
+        run: |
+          python - <<'PY'
+          import os,io,zipfile,json
+          from urllib.request import urlopen
+          s=os.environ["SOURCE"]
+          url={"sii":"https://www.sii.cl/normativa_legislacion/resoluciones/2025/reso208_anexo1.pdf","sunat":"https://www.sunat.gob.pe/estadisticasestudios/nota_tributaria/cdro_C9.zip"}[s]
+          with urlopen(url,timeout=90) as r:data=r.read(200*1024**2+1)
+          assert len(data)<=200*1024**2
+          if s=="sii":assert data.startswith(b"%PDF")
+          else:
+              with zipfile.ZipFile(io.BytesIO(data)) as z:
+                  assert z.namelist()
+                  print(json.dumps(z.namelist()))
+          print(json.dumps({"source":url,"bytes":len(data),"format_valid":True}))
+          PY
