@@ -23,6 +23,7 @@ header div.brandbar{display:flex;align-items:center;justify-content:space-betwee
 @media screen{body:not(.exported-report){height:100dvh;overflow:hidden;display:flex;flex-direction:column}body:not(.exported-report) main{flex:1;min-height:0;overflow:hidden;box-sizing:border-box}body:not(.exported-report) #out{min-width:0;min-height:0;overflow:hidden}body:not(.exported-report) main>section{min-width:0;min-height:0;overflow:auto}body:not(.exported-report) .workspace{min-height:0;overflow:hidden!important}body:not(.exported-report) .module-pane{min-width:0;overflow:auto!important}body:not(.exported-report) .module-pane[hidden]{display:none!important}}
 @media screen and (max-width:899px){body:not(.exported-report) main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;gap:6px;padding:6px}body:not(.exported-report) main>section{grid-row:1;max-height:29dvh}body:not(.exported-report) #connection{grid-row:3;margin:0;font-size:11px}body:not(.exported-report) #out{grid-row:2;display:flex;flex-direction:column}body:not(.exported-report) main>details:not([hidden]){grid-row:4;max-height:18dvh;overflow:auto;margin:0}body:not(.exported-report) .workspace{display:flex;flex-direction:column;flex:1}body:not(.exported-report) .workspace>.overview-priority{max-height:20dvh;overflow:auto;flex:none}body:not(.exported-report) .module-nav{display:flex;overflow-x:auto;flex:none;gap:4px}body:not(.exported-report) .module-nav button{white-space:nowrap}body:not(.exported-report) .module-pane{flex:1;min-height:0}body:not(.exported-report) .report-tools{flex:none;max-height:12dvh;overflow:auto}body:not(.exported-report) .report-tools small{display:none}}
 .access-settings{margin:0;padding:6px;border:1px solid var(--edge);border-radius:5px}.access-settings summary{cursor:pointer;font-size:12px}.access-settings small{display:block;font-size:11px}body:not(.exported-report){font-family:Inter,"Segoe UI",Arial,sans-serif}header .brandbar{letter-spacing:.045em}body:not(.graph-view) header{background:#142b49}body.graph-view header{background:#142033}
+.network-controls{display:flex;gap:4px;flex-wrap:wrap;align-items:center}.network-controls input{min-width:100px;flex:1}.network-controls button,.network-controls select{padding:4px 7px;font-size:11px}.network-stage{background:#101e30;border:1px solid #30455e;border-radius:6px;overflow:hidden}.network-stage svg{max-height:38vh!important;touch-action:none;cursor:grab}.network-stage g[role=button]{cursor:pointer}.network-stage g[role=button]:focus{outline:none;filter:brightness(1.6)}.spatial-network{max-height:none;overflow:visible}
 </style>
 
 <style id="reportStyle">
@@ -134,6 +135,31 @@ function interactiveCommercialMap(map,locations,rows,show){
  const candidates=geocodeCandidates(rows);let busy=false;const cache=new Map();async function resolveAddresses(){if(busy)return;busy=true;let resolved=0,failed=0;for(const c of candidates){try{let a=cache.get(c.address);if(!a){const u=new URL('https://nominatim.openstreetmap.org/search');u.searchParams.set('q',c.address);u.searchParams.set('format','jsonv2');u.searchParams.set('limit','2');const res=await fetch(u,{credentials:'omit',referrerPolicy:'strict-origin-when-cross-origin'});if(!res.ok)throw Error('HTTP '+res.status);a=await res.json();cache.set(c.address,a);await new Promise(r=>setTimeout(r,1200))}if(!Array.isArray(a)||a.length!==1)throw Error('Sin coincidencia única');const lat=Number(a[0].lat),lon=Number(a[0].lon);if(!String(a[0].lat??'').trim()||!String(a[0].lon??'').trim()||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw Error('Coordenadas inválidas');if(!points.some(p=>p.item===c.item&&p.address===c.address))points.push({...c,lat,lon,kind:'geocoded',source:'OpenStreetMap/Nominatim',display_name:a[0].display_name});resolved++;draw()}catch(e){failed++}}busy=false;status.textContent='Domicilios resueltos: '+resolved+'; sin coincidencia verificable: '+failed+'. Coordenadas aproximadas; © OpenStreetMap contributors.'}if(candidates.length)void resolveAddresses();
 
 }
+function interactiveNetwork(rows,host,onSelect){
+ const relations=rows.map(item=>({item,rel:graphRecordRelation(item)})).filter(x=>x.rel);
+ const controls=el('div',undefined,'network-controls'),search=el('input'),filter=el('select'),count=el('small'),stage=el('div',undefined,'network-stage');search.placeholder='Filtrar entidad';search.setAttribute('aria-label','Filtrar entidad');
+ for(const [v,t] of [['all','Todas las relaciones'],['beneficial_ownership','Propiedad'],['procurement','Contratos']]){const o=el('option',t);o.value=v;filter.append(o)}
+ const ns='http://www.w3.org/2000/svg',make=(tag,attrs,parent)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));parent.append(n);return n};
+ const canvas=make('svg',{viewBox:'0 0 800 480',role:'group','aria-label':'Red interactiva de relaciones documentadas'},stage);
+ let zoom=1,px=0,py=0,drag=null;
+ const layer=make('g',{},canvas);
+ function transform(){layer.setAttribute('transform','translate('+px+' '+py+') scale('+zoom+')')}
+ function button(t,fn){const b=el('button',t,'secondary');b.type='button';b.onclick=fn;controls.append(b)}
+ controls.append(search,filter);button('+',()=>{zoom=Math.min(4,zoom*1.25);transform()});button('−',()=>{zoom=Math.max(.5,zoom/1.25);transform()});button('Restablecer',()=>{zoom=1;px=py=0;transform()});controls.append(count);host.append(controls,stage);
+ canvas.addEventListener('pointerdown',e=>{if(e.target!==canvas)return;drag=[e.clientX,e.clientY,px,py];canvas.setPointerCapture(e.pointerId)});
+ canvas.addEventListener('pointermove',e=>{if(!drag)return;const k=800/canvas.getBoundingClientRect().width;px=drag[2]+(e.clientX-drag[0])*k;py=drag[3]+(e.clientY-drag[1])*k;transform()});
+ canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+ function draw(){
+ layer.replaceChildren();const q=search.value.toLowerCase().trim(),all=relations.filter(x=>(filter.value==='all'||x.item.category===filter.value)&&(!q||x.rel.some(v=>v.toLowerCase().includes(q))));const edges=all.slice(0,80),nodes=new Map();
+ for(const x of edges)for(const name of [x.rel[0],x.rel[2]]){const key=JSON.stringify([x.item.category,name]);if(!nodes.has(key))nodes.set(key,{name,key,items:[]});nodes.get(key).items.push(x.item)}
+ const arr=[...nodes.values()];arr.forEach((n,i)=>{const a=2*Math.PI*i/Math.max(1,arr.length);n.x=400+Math.cos(a)*Math.min(310,60+arr.length*16);n.y=240+Math.sin(a)*Math.min(185,45+arr.length*10)});
+ count.textContent=edges.length+' de '+all.length+' relaciones · '+arr.length+' nodos de referencia';
+ for(const x of edges){const a=nodes.get(JSON.stringify([x.item.category,x.rel[0]])),b=nodes.get(JSON.stringify([x.item.category,x.rel[2]]));const g=make('g',{role:'button',tabindex:0,'aria-label':x.rel.join(' · ')},layer);make('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#6489ac','stroke-width':2},g);make('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'transparent','stroke-width':14},g);make('title',{},g).textContent=x.rel.join(' · ');g.onclick=()=>onSelect(x.item);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')onSelect(x.item)}}
+ for(const n of arr){const g=make('g',{transform:'translate('+n.x+' '+n.y+')',role:'button',tabindex:0,'aria-label':n.name},layer);make('circle',{r:13,fill:'#244e75',stroke:'#7dc9ff','stroke-width':2},g);const t=make('text',{y:26,'text-anchor':'middle',fill:'#e2e8f0','font-size':10},g);t.textContent=n.name.length>27?n.name.slice(0,25)+'…':n.name;make('title',{},g).textContent=n.name;const choose=()=>{onSelect(n.items[0]);g.querySelector('circle').setAttribute('stroke','#f4c76b')};g.onclick=choose;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')choose()}}
+ if(!arr.length){const t=make('text',{x:400,y:240,'text-anchor':'middle',fill:'#cbd5e1'},layer);t.textContent='Sin relaciones documentadas para este filtro'}
+ }
+ search.oninput=draw;filter.onchange=draw;draw();
+}
 function renderSpatialWorkspace(r,rows,target){
  const s=panel('Mapa y relaciones','Ubicaciones comerciales documentadas y relaciones informadas por las fuentes.',target);s.classList.add('graph-priority');
  const layout=el('div',undefined,'spatial-layout'),map=el('div',undefined,'spatial-map'),side=el('div',undefined,'spatial-side');layout.append(map,side);s.append(layout);
@@ -151,7 +177,7 @@ function renderSpatialWorkspace(r,rows,target){
  if(!locations.length)map.append(el('p','No se recuperaron coordenadas explícitas. Los domicilios registrados se muestran sin inventar su posición.','muted'));
  const addresses=el('div',undefined,'spatial-addresses');side.append(el('h3','Domicilios comerciales'),addresses);
  for(const item of rows){if(item.category!=='corporate')continue;for(const key of ['legal_address','headquarters_address']){const a=item.payload?.[key];if(!a)continue;const b=el('button',item.entity+' · '+label(key),'secondary');b.type='button';b.onclick=()=>show(item);addresses.append(b,valueNode(a))}}
- const network=el('div',undefined,'spatial-network');map.append(el('h3','Relaciones documentadas'),network);
+ const network=el('div',undefined,'spatial-network');map.append(el('h3','Relaciones documentadas'),network);interactiveNetwork(rows,network,show);
  const edges=rows.map(item=>({item,rel:graphRecordRelation(item)})).filter(e=>e.rel);
  const names=[...new Set(edges.flatMap(e=>[e.rel[0],e.rel[2]]))];
  if(names.length){const graph=svg('svg',{viewBox:'0 0 720 320',role:'img','aria-label':'Red de relaciones documentadas'},network);const positions=new Map();const visible=names.slice(0,24);
@@ -160,7 +186,7 @@ function renderSpatialWorkspace(r,rows,target){
  for(const [name,[x,y]] of positions){const g=svg('g',{tabindex:0,role:'button','aria-label':name},graph);svg('circle',{cx:x,cy:y,r:12,fill:'#25659a',stroke:'#9bd6ff'},g);svg('text',{x,y:y+25,'text-anchor':'middle','font-size':10,fill:'currentColor'},g).textContent=name.slice(0,25);svg('title',{},g).textContent=name;const select=()=>{const related=edges.filter(e=>e.rel[0]===name||e.rel[2]===name);detail.replaceChildren(el('h3',name));for(const e of related){const b=el('button',e.rel.join(' · '),'secondary');b.type='button';b.onclick=()=>show(e.item);detail.append(b)}};g.onclick=select;g.onkeydown=ev=>{if(ev.key==='Enter')select()}}
  if(names.length>visible.length)network.append(el('small','Red inicial de 24 entidades; todas las relaciones se conservan en el listado.'));
  }
- for(const item of rows){const rel=graphRecordRelation(item);if(!rel)continue;const b=el('button',undefined,'network-edge');b.type='button';b.append(el('span',rel[0]),el('small',rel[1]+' →'),el('span',rel[2]));b.onclick=()=>show(item);network.append(b)}
+ 
  if(!network.children.length)network.append(el('p','Sin relaciones explícitas recuperadas.'));
 }
 function renderEvidenceGraph(r,rows,target){
