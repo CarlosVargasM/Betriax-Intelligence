@@ -1,0 +1,38 @@
+name: Betriax SII corporate archive
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-sii-archive.yml'
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          python - <<'PY'
+          import urllib.request,tempfile,zipfile,json,unicodedata
+          url="https://www.sii.cl/estadisticas/nominas/PUB_NOMBRES_PJ.zip"
+          with tempfile.TemporaryFile() as f:
+              with urllib.request.urlopen(url,timeout=90) as r:
+                  n=0
+                  while chunk:=r.read(1048576):
+                      n+=len(chunk)
+                      assert n<=300*1024**2
+                      f.write(chunk)
+              with zipfile.ZipFile(f) as z:
+                  assert sum(m.file_size for m in z.infolist())<=2*1024**3
+                  count=matches=0
+                  for m in z.infolist():
+                      if not m.filename.lower().endswith((".txt",".csv")):continue
+                      with z.open(m) as raw:
+                          header=raw.readline().decode("latin1").strip()
+                          print(json.dumps({"member":m.filename,"header":header[:500]}))
+                          for line in raw:
+                              count+=1
+                              if "BANCO DE CHILE" in line.decode("latin1").upper():matches+=1
+                  print(json.dumps({"rows":count,"name_candidates":matches,"bytes":n}))
+                  assert count>0 and matches>0
+          PY
