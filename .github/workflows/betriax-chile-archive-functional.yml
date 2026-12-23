@@ -1,0 +1,26 @@
+name: Betriax Chile procurement functional
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-chile-archive-functional.yml'
+permissions:
+  contents: read
+jobs:
+  real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json
+          from betriax_integrated import investigate
+          report=investigate("SOCIEDAD COMERCIAL E INDUSTRIAL FALABELLA RETAIL S.A.", "CL",include_news=False,procurement_month=(2025,1))
+          for c in report["coverage"]:
+              if "ChileCompra datos abiertos" in json.dumps(c,ensure_ascii=False):
+                  print(json.dumps(c,ensure_ascii=False))
+                  assert c.get("detail",{}).get("rows_scanned",0)>0
+                  break
+          else:raise AssertionError("Archive coverage missing")
+          PY
