@@ -4,13 +4,14 @@ from pathlib import Path
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload,MediaIoBaseUpload
 import io
-from google.oauth2.credentials import Credentials
+import google.auth
 from betriax_refresh import refresh
 from betriax_refresh_weekly import SOURCES
 
 ROOT="0AChwpjd37IVvUk9PVA"
 def main():
-    service=build("drive","v3",credentials=Credentials(os.environ["DRIVE_TOKEN"]),cache_discovery=False)
+    credentials,_=google.auth.default(scopes=["https://www.googleapis.com/auth/drive"])
+    service=build("drive","v3",credentials=credentials,cache_discovery=False)
     files=service.files()
     def find(parent,name):
         result=files.list(q=f"'{parent}' in parents and name = '{name}' and trashed = false",corpora="drive",driveId=ROOT,includeItemsFromAllDrives=True,supportsAllDrives=True,fields="nextPageToken,files(id,name,size,sha256Checksum)",pageSize=100).execute()
