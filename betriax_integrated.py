@@ -7,6 +7,7 @@ from betriax_geography import enrich_geography
 from betriax_review import build_review
 from betriax_pep import PublicOfficeReviewConnector,pep_source_plan
 from betriax_insolvency import InsolvencyExportConnector,insolvency_route
+from betriax_sii import SIIRegistryConnector
 from betriax_org_presence import organization_connectors
 from betriax_national_sources import registry_lookup_plan
 from betriax_judicial import judicial_search_route
@@ -109,6 +110,8 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
     if procurement_month is not None:
         from betriax_procurement_chile_archive import ChileProcurementArchive
         connectors.append(ChileProcurementArchive(*procurement_month))
+    if country == 'CL' and subject_type == 'company' and include_registry:
+        connectors.append(SIIRegistryConnector(subject_id))
     result=Engine(connectors).investigate(entity, country, subject_type=subject_type, subject_id=subject_id)
     if subject_type == "company":
         enrich_geography(result)
