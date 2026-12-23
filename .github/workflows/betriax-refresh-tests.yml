@@ -1,0 +1,16 @@
+name: Betriax refresh tests
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'betriax_refresh.py'
+      - 'test_betriax_refresh.py'
+      - '.github/workflows/betriax-refresh-tests.yml'
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest -v test_betriax_refresh
