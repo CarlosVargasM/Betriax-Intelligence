@@ -21,7 +21,7 @@ on:
       mode:
         description: 'Simulacion, empresa o persona natural'
         type: choice
-        options: [synthetic, public_company, private_company, private_person]
+        options: [synthetic, public_company, private_company, private_person, filtered]
         default: synthetic
         required: true
       synthetic_id:
@@ -31,8 +31,15 @@ on:
       country:
         description: 'Pais (solo empresa publica)'
         type: choice
-        options: [CL, PE, CN]
+        options: [ALL, CL, PE, CN]
         default: CL
+      subject_type:
+        type: choice
+        options: [ALL, person, company]
+        default: ALL
+      source_filter:
+        type: string
+        default: ALL
       entity:
         description: 'Nombre o razon social; no identificadores privados'
         type: string
@@ -68,6 +75,8 @@ env:
   BETRIAX_MODE: ${{ inputs.mode || 'synthetic' }}
   BETRIAX_SYNTHETIC_ID: ${{ inputs.synthetic_id || 'SIM-CL-E001' }}
   BETRIAX_COUNTRY: ${{ inputs.country || 'CL' }}
+  BETRIAX_SUBJECT_TYPE: ${{ inputs.subject_type || 'ALL' }}
+  BETRIAX_SOURCE_FILTER: ${{ inputs.source_filter || 'ALL' }}
   BETRIAX_ENTITY: ${{ inputs.entity || '' }}
   BETRIAX_DOMAIN: ${{ inputs.corporate_domain || '' }}
   BETRIAX_PROCUREMENT_YEAR: ${{ inputs.procurement_year || '' }}
