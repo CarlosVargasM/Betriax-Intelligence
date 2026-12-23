@@ -143,6 +143,29 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
             result['financial_intelligence']=review
     return build_review(result)
 
+def investigate_filtered(entity, country="ALL", subject_type="ALL", company_type="ALL", source="ALL", **options):
+    """Expand requested country and subject filters without inferring company ownership."""
+    countries = ("CL", "PE", "CN") if country == "ALL" else (country,)
+    subjects = ("person", "company") if subject_type == "ALL" else (subject_type,)
+    if any(c not in COUNTRIES for c in countries) or any(t not in {"person", "company"} for t in subjects):
+        raise ValueError("Invalid country or subject filter")
+    if company_type not in {"ALL", "public", "private"}:
+        raise ValueError("Invalid company filter")
+    if source != "ALL" or company_type != "ALL":
+        raise NotImplementedError("Individual source and verified company classification integration pending")
+    results = []
+    for c in countries:
+        for t in subjects:
+            opts = dict(options)
+            if t == "person":
+                for key in ("corporate_domain", "procurement_year", "include_registry", "include_regulator", "include_presence"):
+                    opts.pop(key, None)
+            if c != "PE":
+                opts.pop("procurement_year", None)
+            results.append(investigate(entity, c, subject_type=t, **opts))
+    return {"filters": {"country": country, "subject_type": subject_type, "company_type": company_type, "source": source}, "results": results}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("country", choices=sorted(COUNTRIES))
