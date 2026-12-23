@@ -1,0 +1,34 @@
+name: Betriax Sherlock final delta
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/betriax-sherlock-final.yml'
+permissions:
+  contents: read
+jobs:
+  delta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json
+          from unittest.mock import patch,MagicMock
+          from urllib.error import HTTPError
+          from betriax_sherlock import SherlockInstitutionalLiveConnector
+          from betriax_integrated import investigate
+          url="https://www.youtube.com/@cgtn"
+          c=SherlockInstitutionalLiveConnector("CN",[url])
+          with patch("urllib.request.build_opener") as op:
+              op.return_value.open.side_effect=HTTPError(url,303,"Redirect",{"Location":"/"},None)
+              assert not list(c.search("CGTN"))
+              assert c.coverage_detail["checks"][0]["redirect_target"]=="https://www.youtube.com/"
+          print("redirect destination recorded; no false positive")
+          for country,entity,url in [("CL","Gobierno de Chile","https://www.youtube.com/@GobiernodeChile"),("PE","Presidencia del Perú","https://www.youtube.com/@PresidenciaPeru"),("CN","CGTN","https://www.youtube.com/@cgtn")]:
+              report=investigate(entity,country,include_news=False,institutional_urls=[url])
+              serialized=json.dumps(report,ensure_ascii=False)
+              assert url in serialized, "Sherlock coverage or evidence missing from consolidated report"
+              print(country,"consolidated report includes Sherlock URL")
+          PY
