@@ -68,7 +68,13 @@ class SherlockInstitutionalLiveConnector:
                 self.coverage_detail["checks"].append({"url":url,"status":"unsupported"});continue
             try:
                 with build_opener(NoRedirect()).open(Request(url,headers={"User-Agent":"Betriax institutional account check"}),timeout=15) as r:status=r.status; body=r.read(1000001) if allowed[url][1]["errorType"]=="message" else b""
-            except HTTPError as e:status=e.code; body=b""
+            except HTTPError as e:
+                status=e.code; body=b""
+                if status in (301,302,303,307,308):
+                    from urllib.parse import urljoin
+                    target=urljoin(url,e.headers.get("Location",""))
+                    self.coverage_detail["checks"].append({"url":url,"http_status":status,"redirect_target":target,"status":"redirect_unconfirmed"})
+                    continue
             except Exception:
                 self.coverage_detail["checks"].append({"url":url,"status":"unavailable"});continue
             self.coverage_detail["checks"].append({"url":url,"http_status":status})
