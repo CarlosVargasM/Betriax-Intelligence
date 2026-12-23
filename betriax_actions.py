@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 from betriax_core import COUNTRIES
-from betriax_integrated import investigate
+from betriax_integrated import investigate, investigate_filtered
 
 REPORT_FORMAT = "betriax-actions-report-v1"
 REPORT_BRANCH = "betriax-reports"
@@ -64,7 +64,7 @@ def check_publication(mode, report_id, publish_report, confirm_public):
 
 def build_report(mode="synthetic", synthetic_id="SIM-CL-E001", country="CL",
                  entity="", confirm_public=False, include_news=False,
-                 report_id=None, publish_report=False, corporate_domain="", procurement_year=""):
+                 report_id=None, publish_report=False, corporate_domain="", procurement_year="", subject_type="ALL", source_filter="ALL"):
     report_id = check_publication(mode, report_id, publish_report, confirm_public)
     summary = None
     if mode == "synthetic":
@@ -79,6 +79,11 @@ def build_report(mode="synthetic", synthetic_id="SIM-CL-E001", country="CL",
         result = record["integrated"]
         summary = {"subjects": suite["subjects"], "matched": sum(x["expected_match"] for x in suite["cases"]),
                    "mismatches": len(suite["mismatches"]), "selection": synthetic_id}
+    elif mode == "filtered":
+        if publish_report:
+            raise ValueError("Publicación no permitida")
+        result = investigate_filtered(entity.strip(), country, subject_type=subject_type, source=source_filter, include_news=include_news or source_filter=="news", include_regulator=True, include_sanctions=True, include_registry=True, include_presence=True)
+        result["coverage"] = [c for item in result["results"] for c in item["coverage"]]
     elif mode == "private_person":
         if publish_report:
             raise ValueError("La publicación pública de informes personales no está permitida")
@@ -220,7 +225,7 @@ def main():
         synthetic_id=os.getenv("BETRIAX_SYNTHETIC_ID", "SIM-CL-E001"),
         country=os.getenv("BETRIAX_COUNTRY", "CL"),
         entity=os.getenv("BETRIAX_ENTITY", ""),
-        confirm_public=confirm_public, include_news=env_true("BETRIAX_NEWS"), corporate_domain=os.getenv("BETRIAX_DOMAIN",""), procurement_year=os.getenv("BETRIAX_PROCUREMENT_YEAR",""))
+        confirm_public=confirm_public, include_news=env_true("BETRIAX_NEWS"), corporate_domain=os.getenv("BETRIAX_DOMAIN",""), procurement_year=os.getenv("BETRIAX_PROCUREMENT_YEAR",""), subject_type=os.getenv("BETRIAX_SUBJECT_TYPE","ALL"), source_filter=os.getenv("BETRIAX_SOURCE_FILTER","ALL"))
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print("Informe generado. Modo:", report["mode"])
     print("Fuentes consultadas:", sum(c["status"] == "queried" for c in report["result"]["coverage"]))
