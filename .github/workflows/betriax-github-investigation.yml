@@ -21,7 +21,7 @@ on:
       mode:
         description: 'Simulacion, empresa o persona natural'
         type: choice
-        options: [synthetic, public_company, private_person]
+        options: [synthetic, public_company, private_company, private_person]
         default: synthetic
         required: true
       synthetic_id:
