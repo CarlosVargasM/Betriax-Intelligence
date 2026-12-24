@@ -407,7 +407,7 @@ function loadActionsReport(data){
     const s=panel('BETRIAX · INFORME CONSOLIDADO',data.synthetic?'INFORME SIMULADO · GITHUB ACTIONS · Datos ficticios; no constituyen evidencia real.':'INFORME DE EMPRESA · GITHUB ACTIONS · Fuentes públicas y cobertura limitada.',paper);
     reportMeta(data,r,s);
     if(data.validation)s.append(el('p',data.validation.matched+'/'+data.validation.subjects+' casos coincidentes; '+data.validation.mismatches+' discrepancias.'));
-    if(/^\d+$/.test(String(data.run_id||'')))link(s,GITHUB+'/actions/runs/'+data.run_id,'Ver ejecución en GitHub');
+    
     render(r,paper);organizeWorkspace(paper)
 }
 function syntheticCases(){const s=$('syntheticId'),country=$('country').value,previous=s.value; s.replaceChildren();for(const [type,name] of [['E','Empresa'],['P','Persona']])for(let i=1;i<=50;i++){const id='SIM-'+country+'-'+type+String(i).padStart(3,'0'),opt=el('option',name+' '+String(i).padStart(3,'0')+' · '+id);opt.value=id;s.append(opt)}s.value=previous.startsWith('SIM-'+country+'-')?previous:'SIM-'+country+'-E001'}
