@@ -95,12 +95,7 @@ peticiones HTTP al servidor con fuentes simuladas y regresión del motor.
 ## Ejecución íntegramente en GitHub (sin servidor privado)
 
 1. Abra [Betriax Compliance](https://carlosvargasm.github.io/Betriax-Intelligence/).
-2. Para iniciar una ejecución desde la página, el operador autorizado debe
-   proporcionar un token de acceso personal de GitHub de alcance fino,
-   limitado exclusivamente a este repositorio, con permisos de Actions
-   de lectura/escritura, Contents de solo lectura y expiración corta. No comparta el token por
-   correo/chat, no lo incluya en archivos, ni otorgue permisos de Contents
-   de escritura al token del navegador. Consulte las instrucciones oficiales:
+2. La interfaz ya no solicita un token personal de GitHub. La conexión directa al motor está pendiente de implementación y validación.
    https://docs.github.com/es/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens.
 3. Seleccione un caso ficticio o una empresa pública. El motor realiza la
    consulta asíncronamente en GitHub Actions, con un identificador único.
