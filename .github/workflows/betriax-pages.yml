@@ -48,7 +48,7 @@ jobs:
           SITE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           for i in $(seq 1 12); do
-            if curl -fsSL "$SITE_URL" | grep -Fq 'BETRIAX / COMPLIANCE INTELLIGENCE'; then exit 0; fi
+            if curl -fsSL --max-time 20 "${SITE_URL%/}/?version=$GITHUB_SHA" -o /tmp/betriax-live.html && cmp -s _site/index.html /tmp/betriax-live.html; then exit 0; fi
             sleep 10
           done
           exit 1
