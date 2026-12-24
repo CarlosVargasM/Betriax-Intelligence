@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://unpkg.com https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; style-src 'unsafe-inline' https://unpkg.com https://accounts.google.com/gsi/style; worker-src blob:; connect-src https://accounts.google.com/gsi/ https://www.googleapis.com https://api.github.com https://api.gleif.org https://nominatim.openstreetmap.org https://tile.openstreetmap.org; img-src 'self' data: blob: https://tile.openstreetmap.org; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://unpkg.com https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; style-src 'unsafe-inline' https://unpkg.com https://accounts.google.com/gsi/style; worker-src blob:; connect-src https://accounts.google.com/gsi/ https://www.googleapis.com https://api.gleif.org https://nominatim.openstreetmap.org https://tile.openstreetmap.org; img-src 'self' data: blob: https://tile.openstreetmap.org; form-action 'none'; base-uri 'none'">
 <title>Betriax Compliance</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -72,7 +72,7 @@ body:not(.exported-report){font-family:Poppins,Arial,sans-serif}body:not(.graph-
 <label class="checkbox span" id="newsLabel" hidden><input type="checkbox" id="news" checked> Incluir noticias públicas</label>
 
 
-<div class="actions span"><button id="submit" type="submit">Ejecutar investigación integral</button><button id="stop" class="secondary" type="button" hidden>Dejar de esperar</button><a href="https://github.com/CarlosVargasM/Betriax-Intelligence/actions/workflows/betriax-github-investigation.yml" target="_blank" rel="noopener noreferrer" hidden>Ver ejecuciones en GitHub</a></div>
+<div class="actions span"><button id="submit" type="submit">Ejecutar investigación integral</button><button id="stop" class="secondary" type="button" hidden>Dejar de esperar</button></div>
 </form>
 </section>
 <div id="out" aria-live="polite"></div>
@@ -94,8 +94,6 @@ body:not(.exported-report){font-family:Poppins,Arial,sans-serif}body:not(.graph-
 const $=id=>document.getElementById(id), out=$('out');
 function setView(graph){document.body.classList.toggle('graph-view',graph);$('executiveView').setAttribute('aria-pressed',String(!graph));$('graphView').setAttribute('aria-pressed',String(graph));const url=new URL(location.href);if(graph)url.searchParams.set('view','graph');else url.searchParams.delete('view');history.replaceState(null,'',url.href);out.querySelector('.workspace')?.selectWorkspaceView?.(graph)}
 $('executiveView').onclick=()=>setView(false);$('graphView').onclick=()=>setView(true);setView(new URLSearchParams(location.search).get('view')==='graph');
-const API='https://api.github.com/repos/CarlosVargasM/Betriax-Intelligence';
-const WORKFLOW='betriax-github-investigation.yml';
 const GITHUB='https://github.com/CarlosVargasM/Betriax-Intelligence';
 const countryNames={CL:'Chile',PE:'Perú',CN:'China'};
 const categoryNames={corporate:'Información societaria',beneficial_ownership:'Relaciones societarias / titularidad',judicial:'Antecedentes judiciales',procurement:'Compras públicas',public_documents:'Documentos públicos',entity_relationships:'Relaciones documentadas',news:'Noticias públicas',public_web:'Web pública',financial_analysis:'Análisis financiero',document_forensics:'Forense documental',image_forensics:'Forense de imágenes',geospatial:'Geoespacial',evidence_graph:'Grafo de evidencias',sanctions:'Sanciones',regulatory:'Regulación y supervisión',pep:'Personas políticamente expuestas (PEP)'};
@@ -407,7 +405,6 @@ function loadActionsReport(data){
     const s=panel('BETRIAX · INFORME CONSOLIDADO',data.synthetic?'INFORME SIMULADO · GITHUB ACTIONS · Datos ficticios; no constituyen evidencia real.':'INFORME DE EMPRESA · GITHUB ACTIONS · Fuentes públicas y cobertura limitada.',paper);
     reportMeta(data,r,s);
     if(data.validation)s.append(el('p',data.validation.matched+'/'+data.validation.subjects+' casos coincidentes; '+data.validation.mismatches+' discrepancias.'));
-    if(/^\d+$/.test(String(data.run_id||'')))link(s,GITHUB+'/actions/runs/'+data.run_id,'Ver ejecución en GitHub');
     render(r,paper);organizeWorkspace(paper)
 }
 function syntheticCases(){const s=$('syntheticId'),country=$('country').value,previous=s.value; s.replaceChildren();for(const [type,name] of [['E','Empresa'],['P','Persona']])for(let i=1;i<=50;i++){const id='SIM-'+country+'-'+type+String(i).padStart(3,'0'),opt=el('option',name+' '+String(i).padStart(3,'0')+' · '+id);opt.value=id;s.append(opt)}s.value=previous.startsWith('SIM-'+country+'-')?previous:'SIM-'+country+'-E001'}
@@ -415,7 +412,6 @@ function fields(){const real=$('mode').value==='public_company';$('syntheticLabe
 $('mode').onchange=fields;$('country').onchange=fields;fields();
 let stopped=false,active=false;
 $('stop').onclick=()=>{stopped=true;$('connection').textContent='Se detuvo la espera local. La investigación en GitHub continuará.'};
-function apiRequest(path,token,extra={}){if(!path.startsWith('/'))throw Error('Ruta GitHub inválida');const opts={cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000),...extra,headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(token?{Authorization:'Bearer '+token}:{}),...extra.headers}};return fetch(API+path,opts)}
 function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
 let driveAccessToken='';
 function driveReportSearch(id){return 'https://drive.google.com/drive/u/1/search?q='+encodeURIComponent(id+'.json')}
@@ -423,8 +419,6 @@ async function driveRequest(path,params){const u=new URL('https://www.googleapis
 async function authorizeDrive(){const clientId='1072556894210-fon9nkfdjclrh25vrl7bffqi61h2bp8k.apps.googleusercontent.com';if(!/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(clientId))throw Error('Ingrese el ID OAuth web autorizado para Betriax.');if(!window.google?.accounts?.oauth2)throw Error('Google Identity Services no disponible.');return new Promise((resolve,reject)=>{const client=google.accounts.oauth2.initTokenClient({client_id:clientId,scope:'https://www.googleapis.com/auth/drive.readonly',callback:r=>{if(r.error){reject(Error(r.error));return}driveAccessToken=r.access_token;resolve()},error_callback:()=>reject(Error('No se completó la autorización Google.'))});client.requestAccessToken({prompt:''})})}
 async function readDriveReport(id){const root='0AChwpjd37IVvUk9PVA';const data=await driveRequest('files',{q:"'"+root+"' in parents and name = '"+id+".json' and trashed = false",corpora:'drive',driveId:root,includeItemsFromAllDrives:'true',supportsAllDrives:'true',fields:'nextPageToken,files(id,name,size)',pageSize:'100'});if(data.nextPageToken||data.files.length>1)throw Error('Referencia ambigua en Drive');if(!data.files.length)throw Error('Informe no encontrado en Betriax-Data');if(Number(data.files[0].size)>5000000)throw Error('Informe mayor a 5 MB');const report=await driveRequest('files/'+encodeURIComponent(data.files[0].id),{alt:'media',supportsAllDrives:'true'});if(report.report_id!==id)throw Error('Referencia del informe no coincide');loadActionsReport(report);$('connection').textContent='Informe recuperado de Betriax-Data.'}
 function driveReportPanel(id){out.replaceChildren();const p=panel('Informe en Betriax-Data','Conecte su cuenta Google autorizada para abrir el informe directamente.');const open=el('button','Abrir informe');open.type='button';open.onclick=async()=>{try{if(!driveAccessToken)await authorizeDrive();await readDriveReport(id)}catch(e){p.append(el('p',e.message,'warning'))}};p.append(open);link(p,'https://drive.google.com/drive/u/1/folders/0AChwpjd37IVvUk9PVA','Historial en Betriax-Data');if(driveAccessToken)readDriveReport(id).catch(e=>p.append(el('p',e.message,'warning')))}
-async function findRun(id,token){const r=await apiRequest('/actions/workflows/'+WORKFLOW+'/runs?event=workflow_dispatch&branch=main&per_page=30',token);if(!r.ok)throw Error('GitHub no pudo consultar el estado (HTTP '+r.status+').');const data=await r.json();return (data.workflow_runs||[]).find(x=>x.display_title==='Betriax '+id||x.name==='Betriax '+id)||null}
-function dispatchError(status){return status===401||status===403?'GitHub rechazó la autorización. Compruebe que el token tiene acceso a Betriax-Intelligence y permiso Actions: lectura y escritura.':status===404?'GitHub no encontró el motor o el token no tiene acceso al repositorio.':status===422?'GitHub rechazó los parámetros de la investigación.':'GitHub rechazó la solicitud (HTTP '+status+').'}
 $('search').onsubmit=async e=>{e.preventDefault();if(active)return;out.replaceChildren();const entity=$('entity').value.trim(),country=$('country').value;if(!entity){panel('Consulta inválida','Ingrese un nombre o razón social.');return}if(!['CL','PE','CN','ALL'].includes(country)){panel('Consulta inválida','País no admitido.');return}const request={entity,country,subject_type:$('subjectType').value,source_filter:$('sourceFilter').value,include_news:$('news').checked};if(typeof window.betriaxInvestigate!=='function'){panel('Motor no conectado','La conexión con el motor de investigación está pendiente. No se ha enviado ninguna consulta.');return}active=true;stopped=false;$('submit').disabled=true;try{const report=await window.betriaxInvestigate(request);loadActionsReport(report)}catch(err){panel('No se pudo completar la investigación',err instanceof Error?err.message:String(err))}finally{active=false;$('submit').disabled=false}};
 async function lookupReport(id){if(active)return;id=String(id||'').trim().toLowerCase();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)){out.replaceChildren();panel('Referencia inválida','Introduzca el UUID completo.');return}$('reportId').value=id;driveReportPanel(id)}
 $('reportLookup').onsubmit=async e=>{e.preventDefault();await lookupReport($('reportId').value)};
