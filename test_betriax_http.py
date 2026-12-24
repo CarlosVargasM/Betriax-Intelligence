@@ -48,5 +48,17 @@ class TransportTests(unittest.TestCase):
         self.assertEqual(error.exception.code, 400)
         engine.assert_not_called()
 
+    def test_real_gleif(self):
+        req = Request(self.base + "/api/investigate", data=json.dumps({"entity":"SCOTIABANK PERÚ S.A.A.","country":"PE","subject_type":"company","source_filter":"gleif"}).encode(), headers={"Content-Type":"application/json"})
+        with urlopen(req, timeout=180) as response:
+            report = json.load(response)
+        self.assertEqual(report["mode"], "filtered")
+        items = report["result"]["results"]
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["country"], "PE")
+        self.assertTrue(items[0]["coverage"])
+        print("Real source coverage:", json.dumps(items[0]["coverage"], ensure_ascii=False))
+        self.assertTrue(items[0]["evidence"], "No real evidence returned; inspect source coverage")
+
 if __name__ == "__main__":
     unittest.main()
