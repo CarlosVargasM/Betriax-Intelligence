@@ -1,0 +1,26 @@
+name: Betriax | Development regression tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.py'
+      - '**.mjs'
+      - '**.js'
+      - '**.html'
+      - '.github/workflows/betriax-github-investigation.yml'
+      - '.github/workflows/betriax-development-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -v
+      - run: node --test test_betriax_ui.mjs test_betriax_finance.mjs test_betriax_file_integrity.mjs
