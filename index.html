@@ -415,7 +415,7 @@ function fields(){const real=$('mode').value==='public_company';$('syntheticLabe
 $('mode').onchange=fields;$('country').onchange=fields;fields();
 let stopped=false,active=false;
 $('stop').onclick=()=>{stopped=true;$('connection').textContent='Se detuvo la espera local. La investigación en GitHub continuará.'};
-function apiRequest(path,token,extra={}){if(!path.startsWith('/'))throw Error('Ruta GitHub inválida');const opts={cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000),...extra,headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(token?{Authorization:'Bearer '+token}:{}),...extra.headers}};return fetch(API+path,opts)}
+function apiRequest(path,token,extra={}){if(!path.startsWith('/'))throw Error('Ruta GitHub inválida');const opts={cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000),...extra,headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...extra.headers}};return fetch(API+path,opts)}
 function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
 let driveAccessToken='';
 function driveReportSearch(id){return 'https://drive.google.com/drive/u/1/search?q='+encodeURIComponent(id+'.json')}
