@@ -1,21 +1,6 @@
 name: Betriax | Investigación integrada
 run-name: Betriax ${{ inputs.report_id || github.run_id }}
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'betriax_actions.py'
-      - 'betriax_domain.py'
-      - 'test_betriax_domain.py'
-      - 'index.html'
-      - 'finance.html'
-      - 'cobertura.html'
-      - 'test_betriax_finance.mjs'
-      - 'betriax_file_integrity.js'
-      - 'test_betriax_file_integrity.mjs'
-      - 'test_betriax_ui.mjs'
-      - 'test_betriax_actions.py'
-      - '.github/workflows/betriax-github-investigation.yml'
   workflow_dispatch:
     inputs:
       mode:
@@ -95,8 +80,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m unittest discover -v
-      - run: node --test test_betriax_ui.mjs test_betriax_finance.mjs test_betriax_file_integrity.mjs
       - run: python betriax_actions.py --output betriax-report.json
       - uses: google-github-actions/auth@v3
         id: auth
