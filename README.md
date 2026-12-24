@@ -96,7 +96,7 @@ peticiones HTTP al servidor con fuentes simuladas y regresión del motor.
 
 1. Abra [Betriax Compliance](https://carlosvargasm.github.io/Betriax-Intelligence/).
 2. La interfaz ya no solicita un token personal de GitHub. La conexión directa al motor está pendiente de implementación y validación.
-   https://docs.github.com/es/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens.
+
 3. Seleccione un caso ficticio o una empresa pública. El motor realiza la
    consulta asíncronamente en GitHub Actions, con un identificador único.
    El navegador consulta el informe publicado y presenta resultados y fuentes.
