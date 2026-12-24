@@ -155,8 +155,9 @@ def investigate_filtered(entity, country="ALL", subject_type="ALL", source="ALL"
     subjects = ("person", "company") if subject_type == "ALL" else (subject_type,)
     if any(c not in COUNTRIES for c in countries) or any(t not in {"person", "company"} for t in subjects):
         raise ValueError("Invalid country or subject filter")
-    results = []
-    for c in countries:
+    from concurrent.futures import ThreadPoolExecutor
+    def run_country(c):
+        results = []
         for t in subjects:
             opts = dict(options)
             if t == "person":
@@ -164,8 +165,10 @@ def investigate_filtered(entity, country="ALL", subject_type="ALL", source="ALL"
                     opts.pop(key, None)
             if c != "PE":
                 opts.pop("procurement_year", None)
-            result = investigate(entity, c, subject_type=t, source_filter=source, **opts)
-            results.append(result)
+            results.append(investigate(entity, c, subject_type=t, source_filter=source, **opts))
+        return results
+    with ThreadPoolExecutor(max_workers=len(countries)) as executor:
+        results = [item for group in executor.map(run_country, countries) for item in group]
     return {"filters": {"country": country, "subject_type": subject_type, "source": source}, "results": results}
 
 
