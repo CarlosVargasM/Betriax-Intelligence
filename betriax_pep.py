@@ -32,9 +32,8 @@ class PublicOfficeReviewConnector:
             count=0;accepted=0
             for row in rows:
                 count+=1
-                if count>100000:raise ValueError("Public office extract exceeds row limit")
                 if normalize(row["name"] or "")!=normalize(entity):continue
-                if any(not isinstance(row[k],str) or not row[k].strip() or len(row[k])>1000 for k in FIELDS):raise ValueError("Invalid public office record")
+                if any(not isinstance(row[k],str) or not row[k].strip() for k in FIELDS):raise ValueError("Invalid public office record")
                 if not valid_url(self.country,row["authority"],row["source_url"]):raise ValueError("Unexpected public office publisher")
                 if not re.fullmatch(r"[A-Z0-9_-]{1,80}",row["candidate_key"]) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,100}",row["document_id"]):raise ValueError("Opaque documentary reference required")
                 date.fromisoformat(row["document_date"])
