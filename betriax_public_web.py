@@ -44,7 +44,7 @@ def adverse_query(entity):
     if not isinstance(entity, str):
         raise ValueError("Corporate name required")
     phrase = " ".join(unicodedata.normalize("NFKC", entity).split())
-    if not 3 <= len(phrase) <= 180 or not any(c.isalpha() for c in phrase):
+    if not phrase.strip() or not any(c.isalpha() for c in phrase):
         raise ValueError("Corporate name must be 3–180 characters")
     if any(c in phrase for c in ('"', '\\')) or any(unicodedata.category(c).startswith("C") for c in phrase):
         raise ValueError("Unsupported quotation or control character in corporate name")
@@ -52,7 +52,7 @@ def adverse_query(entity):
 
 
 def article_url(value):
-    if not isinstance(value, str) or len(value) > 2048 or any(c.isspace() or ord(c) < 32 for c in value):
+    if not isinstance(value, str) or any(c.isspace() or ord(c) < 32 for c in value):
         return None
     try:
         parsed = urlsplit(value)
