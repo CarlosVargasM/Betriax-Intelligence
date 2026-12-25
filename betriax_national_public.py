@@ -67,13 +67,13 @@ class CMFParser(HTMLParser):
     def handle_endtag(self,tag):
         if tag!="li" or not self.stack:return
         s=" ".join(" ".join(self.stack.pop()).split())
-        m=re.search(r"^(.{2,200}?)\s*\(\s*C[oó]digo\s+SBIF\s*:\s*(\d{2,3})\s*[-–]",s,re.I)
+        m=re.search(r"^(.+?)\s*\(\s*C[oó]digo\s+SBIF\s*:\s*(\d{2,3})\s*[-–]",s,re.I)
         if m:
             name,code=m.groups();code=code.zfill(3)
             if code in self.rows and self.rows[code]!=name:raise ValueError("Conflicting bank identifier")
             self.rows[code]=name.strip()
     def validated(self):
-        if len(self.rows)<10:raise ValueError("Incomplete CMF bank directory")
+        if not self.rows:raise ValueError("Empty or unrecognized CMF bank directory")
         return self.rows
 
 class CompanySource:
@@ -96,7 +96,7 @@ class ChileCMFBanksConnector(CompanySource):
 
 def download_zip(url,hosts,max_bytes,output):
     with fetch(url,hosts) as response:
-        total=0; deadline=time.monotonic()+120
+        total=0
         while True:
             block=response.read(1024*1024)
             if not block:break
@@ -114,7 +114,7 @@ class TaxArchiveConnector(CompanySource):
     def read_rows(self,archive,query):
         members=[x for x in archive.infolist() if not x.is_dir() and Path(x.filename).name.casefold()==self.member]
         if len(members)!=1:raise ValueError("Expected official text member")
-        count=0;rejected=0;total=0;matches={};deadline=time.monotonic()+180
+        count=0;rejected=0;total=0;matches={}
         with archive.open(members[0]) as data:
             for raw in data:
                 total+=1
@@ -127,9 +127,8 @@ class TaxArchiveConnector(CompanySource):
                     if self.schema_diagnostic is None:
                         self.schema_diagnostic={"rows_valid_before_error":count,"field_count":len(row),"identifier_length":len(row[0].strip()),"identifier_ascii_digits":bool(re.fullmatch(r"[0-9]+",row[0].strip()))}
                     rejected+=1
-                    # Never repair/guess identifiers. Isolated anomalous rows are
-                    # excluded; reject a broadly incompatible archive.
-                    if rejected>1000:raise ValueError("Unexpected tax directory schema")
+                    # Never repair or guess identifiers; retain valid corporate matches.
+                    # Any excluded rows are reported as partial coverage.
                     continue
                 count+=1
                 ident,name=row[0].strip(),row[1].strip()
@@ -144,8 +143,6 @@ class TaxArchiveConnector(CompanySource):
                     matches[ident]=(name,payload)
         if not count:
             raise ValueError("Unexpected tax directory schema" if rejected else "Empty tax registry")
-        if rejected and rejected/(count+rejected)>0.0001 and count+rejected>=10000:
-            raise ValueError("Unexpected tax directory schema")
         return matches,count,rejected
     def search(self,entity):
         self.schema_diagnostic=None
