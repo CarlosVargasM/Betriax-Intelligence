@@ -3,7 +3,6 @@ import csv
 import io
 import re
 import tempfile
-import time
 import unicodedata
 import zipfile
 from datetime import datetime, timezone
@@ -94,21 +93,17 @@ class ChileCMFBanksConnector(CompanySource):
         for code,name,kind in matches:
             yield Evidence("CL","corporate",name,self.url,"CMF-SBIF-"+code,{"listed_name":name,"sbif_code":code,"query_match":kind,"identity_verified":False,"scope":"bank roster only; not sanctions or solvency evidence"},now())
 
-def download_zip(url,hosts,max_bytes,output):
+def download_zip(url,hosts,output):
     with fetch(url,hosts) as response:
-        total=0
         while True:
             block=response.read(1024*1024)
             if not block:break
-            total+=len(block)
             output.write(block)
     output.seek(0)
 
 class TaxArchiveConnector(CompanySource):
     """Only legal entity records; source content is never uploaded or kept after query."""
     identifier_pattern=r"\d{9,11}"
-    archive_limit=150_000_000
-    expanded_limit=1_500_000_000
     def __init__(self,path=None):
         self.path=path
     def read_rows(self,archive,query):
@@ -153,7 +148,7 @@ class TaxArchiveConnector(CompanySource):
                     stage="scan_archive";matches,count,rejected=self.read_rows(archive,entity)
             else:
                 with tempfile.TemporaryFile() as out:
-                    download_zip(self.url,self.hosts,self.archive_limit,out)
+                    download_zip(self.url,self.hosts,out)
                     stage="open_archive"
                     with zipfile.ZipFile(out) as archive:
                         stage="scan_archive";matches,count,rejected=self.read_rows(archive,entity)
@@ -161,7 +156,7 @@ class TaxArchiveConnector(CompanySource):
             self.error(exc)
             self.coverage_detail["failure_stage"]=stage
             if self.schema_diagnostic:self.coverage_detail["schema_diagnostic"]=self.schema_diagnostic
-            safe_reasons={"Unexpected official publisher URL","ZIP exceeds download limit","Expected bounded official text member","Unexpected tax directory schema","Invalid archive record length","Empty tax registry","Too many matching entities; refine query","Conflicting matching tax records","Registry scan time budget exceeded","Time budget for registry download exceeded"}
+            safe_reasons={"Unexpected official publisher URL","Expected official text member","Unexpected tax directory schema","Empty tax registry","Conflicting matching tax records"}
             if str(exc) in safe_reasons:self.coverage_detail["reason"]=str(exc)
             raise
         self.coverage_detail={"source_url":self.url,"status":"partial_malformed_rows" if rejected else ("matches" if matches else "no_match_in_registry_archive"),"scope":"legal entity tax identifiers only","rows_scanned":count,"rows_rejected":rejected,"archive_traversed":True,"mode":"supplied_snapshot" if self.path else "public_download"}
@@ -179,5 +174,4 @@ class PeruSUNATConnector(TaxArchiveConnector):
     country="PE";name="SUNAT Perú – padrón reducido del RUC";url=SUNAT_URL
     hosts={"www2.sunat.gob.pe","www.sunat.gob.pe"};member="padron_reducido_ruc.txt";encoding="latin-1";min_fields=4;prefix="SUNAT-RUC-"
     identifier_pattern=r"\d{11}"
-    archive_limit=700_000_000;expanded_limit=5_000_000_000
     def is_company(self,ident): return bool(re.fullmatch(r"20\d{9}",ident))
