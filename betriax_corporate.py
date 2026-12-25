@@ -28,7 +28,6 @@ class GleifConnector:
             while url:
                 if not url.startswith("https://api.gleif.org/"):raise ValueError("Unexpected pagination host")
                 pages+=1
-                if pages>10:raise ValueError("GLEIF pagination limit")
                 try:
                     with urlopen(Request(url,headers={"Accept":"application/vnd.api+json"}),timeout=30) as response:
                         data=json.load(response)
