@@ -53,8 +53,8 @@
 </section>
 <section id="achPanel" hidden>
 <h2>Matriz de contraste de hipótesis empresariales</h2><p>Compare dos explicaciones de una observación de auditoría. Registre referencias opacas de evidencia, no nombres ni datos personales. Las valoraciones son manuales y no constituyen una decisión de riesgo automática.</p>
-<label>Hipótesis A <input id="hypA" type="text" maxlength="120" value="Diferencia por error administrativo"></label>
-<label>Hipótesis B <input id="hypB" type="text" maxlength="120" value="Diferencia por otra causa documentable"></label>
+<label>Hipótesis A <input id="hypA" type="text" value="Diferencia por error administrativo"></label>
+<label>Hipótesis B <input id="hypB" type="text" value="Diferencia por otra causa documentable"></label>
 <div class="scroll"><table><thead><tr><th>Referencia de evidencia</th><th>Hipótesis A</th><th>Hipótesis B</th></tr></thead><tbody id="achRows"></tbody></table></div>
 <div class="actions"><button id="addAch" type="button" class="secondary">Agregar evidencia</button><button id="runAch" type="button">Contrastar</button><button id="clearAch" type="button" class="secondary">Limpiar</button></div><p id="achStatus" class="status" role="status"></p><div id="achOut"></div>
 </section>
@@ -157,9 +157,9 @@ const BetriaxLocal=(()=>{
   async function sha256(bytes){if(!globalThis.crypto?.subtle)throw Error('SHA-256 requiere un contexto seguro (HTTPS o archivo local compatible).');return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('')}
   function lineCompare(a,b){
     const rows=s=>s.length?s.replace(/\r\n?/g,'\n').split('\n'):[];
-    const x=rows(a),y=rows(b),limit=Math.max(x.length,y.length);if(limit>100000)return {available:false,reason:'Comparación de texto limitada a 100.000 líneas.'};
+    const x=rows(a),y=rows(b),limit=Math.max(x.length,y.length);
     let different=0;const first=[];
-    for(let i=0;i<limit;i++)if(x[i]!==y[i]){different++;if(first.length<100)first.push(i+1)}
+    for(let i=0;i<limit;i++)if(x[i]!==y[i]){different++;first.push(i+1)}
     return {available:true,lines_a:x.length,lines_b:y.length,position_differences:different,first_changed_line_positions:first,truncated:different>first.length,method:'Comparación exacta por posición de línea; una inserción puede desplazar todas las filas siguientes. No muestra el contenido.'};
   }
   async function inspectPng(bytes){
@@ -348,7 +348,7 @@ $('imageFile').onchange=clearImage;
 $('clearImage').onclick=()=>{$('imageFile').value='';clearImage()};
 $('runImage').onclick=async()=>{const g=++imageGeneration,p=$('imageOut');p.replaceChildren();try{const f=$('imageFile').files[0];if(!f||f.size>BetriaxLocal.MAX_DOCUMENT_BYTES)throw Error('Seleccione PNG o JPEG.');const r=await BetriaxLocal.inspectImage(new Uint8Array(await f.arrayBuffer()));if(g!==imageGeneration)return;const common=[['Formato',r.format],['Dimensiones',r.width+' × '+(r.height??'No declarada')],['Bytes',r.bytes],['SHA-256',r.sha256]];const details=r.format==='PNG'?[['Bloques',r.chunks],['CRC incorrectos',r.crc_errors],['Bytes posteriores a IEND',r.bytes_after_iend]]:[['Marcadores',r.segments],['Barridos',r.scans],['Progresivo',String(r.progressive)],['Bytes posteriores a EOI',r.bytes_after_eoi]];table(p,['Atributo','Resultado'],[...common,...details]);notes(p,r.findings||[]);notes(p,r.notes);exportButton(p,r,'Betriax-integridad-imagen.json');stat('imageStatus','Revisión completada.')}catch(e){if(g===imageGeneration)stat('imageStatus',e.message,true)}};
 const choices={unknown:'Sin evaluar',supports:'Compatible',contradicts:'Contradice',neutral:'Neutral'};
-function resetAchOutput(){$('achOut').replaceChildren();stat('achStatus','')}function addAch(){resetAchOutput();const b=$('achRows');if(b.children.length>=50)return;const tr=E('tr'),ref=E('input');ref.maxLength=40;ref.placeholder='EV-001';const td=E('td');td.append(ref);tr.append(td);for(let i=0;i<2;i++){const cell=E('td'),sel=E('select');for(const [value,label] of Object.entries(choices)){const opt=E('option',label);opt.value=value;sel.append(opt)}cell.append(sel);tr.append(cell)}b.append(tr);tr.oninput=resetAchOutput;tr.onchange=resetAchOutput}
+function resetAchOutput(){$('achOut').replaceChildren();stat('achStatus','')}function addAch(){resetAchOutput();const b=$('achRows');const tr=E('tr'),ref=E('input');ref.placeholder='EV-001';const td=E('td');td.append(ref);tr.append(td);for(let i=0;i<2;i++){const cell=E('td'),sel=E('select');for(const [value,label] of Object.entries(choices)){const opt=E('option',label);opt.value=value;sel.append(opt)}cell.append(sel);tr.append(cell)}b.append(tr);tr.oninput=resetAchOutput;tr.onchange=resetAchOutput}
 $('hypA').oninput=resetAchOutput;$('hypB').oninput=resetAchOutput;
 $('addAch').onclick=addAch;$('clearAch').onclick=()=>{$('achRows').replaceChildren();$('achOut').replaceChildren();stat('achStatus','');addAch()};
 $('runAch').onclick=()=>{const p=$('achOut');p.replaceChildren();try{const rows=[...$('achRows').children].map(tr=>({ref:tr.querySelector('input').value.trim(),assessments:[...tr.querySelectorAll('select')].map(s=>s.value)}));const r=BetriaxLocal.contrastHypotheses([$('hypA').value,$('hypB').value],rows);table(p,['Hipótesis','Compatible','Contradice','Neutral','Sin evaluar'],r.hypotheses.map(h=>[h.label,h.supports,h.contradicts,h.neutral,h.unknown]));notes(p,r.notes);exportButton(p,r,'Betriax-contraste-hipotesis.json');stat('achStatus','Matriz calculada.')}catch(e){stat('achStatus',e.message,true)}};
