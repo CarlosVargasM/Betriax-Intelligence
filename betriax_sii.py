@@ -18,11 +18,9 @@ class SIIRegistryConnector:
             with urlopen(self.url,timeout=90) as response:
                 while chunk:=response.read(1048576):
                     total+=len(chunk)
-                    if total>300*1024**2:raise ValueError("Download limit")
                     f.write(chunk)
             with zipfile.ZipFile(f) as z:
                 member=z.getinfo("PUB_NOMBRES_PJ.txt")
-                if member.file_size>2*1024**3:raise ValueError("Expanded limit")
                 with z.open(member) as raw:
                     rows=csv.DictReader(io.TextIOWrapper(raw,encoding="latin1"),delimiter="\t")
                     if not {"RUT","DV","RAZON_SOCIAL","COD_SUBTIPO","FECHA_INICIO_VIG","FECHA_TG_VIG"}.issubset(rows.fieldnames or []):raise ValueError("Unexpected SII schema")
