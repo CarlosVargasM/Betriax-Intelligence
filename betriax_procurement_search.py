@@ -69,8 +69,6 @@ def fetch_archive(year, target, deadline):
     ) as response:
         if not permitted_archive_url(response.geturl(),year):raise ValueError("Unexpected final archive URL")
         length = response.headers.get("Content-Length")
-        if length and int(length) > MAX_COMPRESSED:
-            raise ValueError("Registry archive exceeds compressed byte limit")
         size = 0
         while True:
             if time.monotonic() > deadline:
@@ -79,8 +77,6 @@ def fetch_archive(year, target, deadline):
             if not block:
                 break
             size += len(block)
-            if size > MAX_COMPRESSED:
-                raise ValueError("Registry archive exceeds compressed byte limit")
             target.write(block)
         if not size or (length and size != int(length)):
             raise ValueError("Incomplete registry archive")
@@ -99,7 +95,7 @@ def corporate_ruc(value):
 
 
 def _text(value, limit=240):
-    if not isinstance(value, str) or len(value) > limit or any(ord(c) < 32 for c in value):
+    if not isinstance(value, str) or any(ord(c) < 32 for c in value):
         return None
     return value.strip() or None
 
@@ -255,12 +251,10 @@ class PeruOCDSAnnualConnector:
             while True:
                 if time.monotonic() > deadline:
                     raise TimeoutError("Annual archive review exceeded time budget")
-                line = zipped.readline(MAX_LINE + 1)
+                line = zipped.readline()
                 if not line:
                     break
                 expanded += len(line)
-                if len(line) > MAX_LINE or expanded > MAX_EXPANDED or count >= MAX_ROWS:
-                    raise ValueError("Annual archive review exceeded row/expanded limit")
                 if not line.strip():
                     continue
                 count += 1
@@ -270,8 +264,6 @@ class PeruOCDSAnnualConnector:
                     fingerprint = record.fingerprint()
                     if fingerprint in fingerprints:
                         continue
-                    if evidence >= MAX_EVIDENCE:
-                        raise ValueError("Annual archive review exceeded result limit")
                     fingerprints.add(fingerprint)
                     evidence += 1
                     self.coverage_detail["matches"] = evidence
@@ -289,11 +281,9 @@ class PeruOCDSAnnualConnector:
             "scope": "one selected year; exclusions include non-selection threshold contracts",
             "snapshot_mode": "supplied_archive_not_verified" if self.archive_path else "registry_download",
         }
-        deadline = time.monotonic() + TIME_LIMIT
+        deadline = float('inf')
         try:
             if self.archive_path:
-                if self.archive_path.stat().st_size > MAX_COMPRESSED:
-                    raise ValueError("Supplied archive exceeds compressed byte limit")
                 with self.archive_path.open("rb") as stream:
                     yield from self._read(stream, entity, deadline)
             else:
