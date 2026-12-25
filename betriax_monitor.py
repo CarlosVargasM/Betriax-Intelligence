@@ -86,7 +86,7 @@ def publish(path,request=api_request):
     if repo!="CarlosVargasM/Betriax-Intelligence":raise ValueError("Unexpected repository")
     token=os.environ["GITHUB_TOKEN"]
     data=path.read_bytes()
-    if len(data)>100_000 or json.loads(data).get("format")!=FORMAT:raise ValueError("Invalid checkpoint")
+    if json.loads(data).get("format")!=FORMAT:raise ValueError("Invalid checkpoint")
     url="https://api.github.com/repos/"+repo+"/contents/"+FILENAME
     code,old=request("GET",url+"?ref=main",token)
     if code not in (200,404):raise RuntimeError("Unable to read checkpoint")
