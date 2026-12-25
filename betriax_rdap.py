@@ -18,14 +18,13 @@ class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
 def fetch_json(url):
     req=Request(url,headers={"Accept":"application/rdap+json, application/json","User-Agent":"Betriax corporate-domain metadata"})
-    with build_opener(NoRedirect()).open(req,timeout=20) as r:raw=r.read(MAX_BYTES+1)
-    if len(raw)>MAX_BYTES:raise ValueError("Exceeded bounded RDAP response")
+    with build_opener(NoRedirect()).open(req,timeout=20) as r:raw=r.read()
     data=json.loads(raw)
     if not isinstance(data,dict):raise ValueError("Invalid RDAP response")
     return data
 def select_base(data,tld):
     services=data.get("services")
-    if not isinstance(services,list) or len(services)>10000:raise ValueError("Invalid IANA bootstrap")
+    if not isinstance(services,list):raise ValueError("Invalid IANA bootstrap")
     candidates=[]
     for item in services:
         if not isinstance(item,list) or len(item)!=2 or not isinstance(item[0],list) or not isinstance(item[1],list):raise ValueError("Invalid IANA service")
@@ -42,7 +41,7 @@ def select_base(data,tld):
 def parse_record(data,domain):
     if data.get("objectClassName")!="domain" or validate_domain(data.get("ldhName"))!=domain:raise ValueError("Unexpected RDAP domain record")
     status=data.get("status",[]);events=data.get("events",[])
-    if not isinstance(status,list) or len(status)>100 or not isinstance(events,list) or len(events)>100:raise ValueError("Unexpected RDAP metadata")
+    if not isinstance(status,list) or not isinstance(events,list):raise ValueError("Unexpected RDAP metadata")
     dates=[]
     for e in events:
         if not isinstance(e,dict) or e.get("eventAction") not in ALLOWED_EVENTS:continue
