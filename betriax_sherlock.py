@@ -13,7 +13,7 @@ class SherlockInstitutionalConnector:
         self.country=country
         self.path=Path(path)
         self.urls=set(declared_urls)
-        if not self.urls or len(self.urls)>100:raise ValueError("Supply 1–100 declared institutional account URLs")
+        if not self.urls:raise ValueError("Supply declared institutional account URLs")
         for url in self.urls:
             p=urlsplit(url)
             if p.scheme!="https" or not p.hostname or p.username or p.password or p.query or p.fragment:raise ValueError("Invalid institutional URL")
@@ -27,7 +27,6 @@ class SherlockInstitutionalConnector:
             fields=set(reader.fieldnames or [])
             if not {"name","url_user","exists"}.issubset(fields):raise ValueError("Unsupported Sherlock CSV schema")
             for count,row in enumerate(reader,1):
-                if count>10000:raise ValueError("Export row limit")
                 url=row["url_user"]
                 if url not in self.urls or row["exists"].strip().casefold() not in {"claimed","yes","true"} or url in seen:continue
                 seen.add(url)
@@ -43,7 +42,7 @@ class SherlockInstitutionalLiveConnector:
         self.country=country
         self.urls=tuple(dict.fromkeys(declared_urls))
         self.coverage_detail={}
-        if not self.urls or len(self.urls)>25:raise ValueError("Supply 1–25 institutional URLs")
+        if not self.urls:raise ValueError("Supply institutional URLs")
     def search(self,entity):
         from urllib.request import Request,build_opener,HTTPRedirectHandler
         from urllib.error import HTTPError
@@ -67,7 +66,7 @@ class SherlockInstitutionalLiveConnector:
             if url not in allowed:
                 self.coverage_detail["checks"].append({"url":url,"status":"unsupported"});continue
             try:
-                with build_opener(NoRedirect()).open(Request(url,headers={"User-Agent":"Betriax institutional account check"}),timeout=15) as r:status=r.status; body=r.read(1000001) if allowed[url][1]["errorType"]=="message" else b""
+                with build_opener(NoRedirect()).open(Request(url,headers={"User-Agent":"Betriax institutional account check"}),timeout=15) as r:status=r.status; body=r.read() if allowed[url][1]["errorType"]=="message" else b""
             except HTTPError as e:
                 status=e.code; body=b""
                 if status in (301,302,303,307,308):
@@ -81,7 +80,7 @@ class SherlockInstitutionalLiveConnector:
             name,row=allowed[url]
             if status==200 and row["errorType"]=="message":
                 markers=row["errorMsg"] if isinstance(row["errorMsg"],list) else [row["errorMsg"]]
-                if len(body)>1000000 or not body or any(m in body.decode("utf-8",errors="replace") for m in markers):continue
+                if not body or any(m in body.decode("utf-8",errors="replace") for m in markers):continue
             if status==200:
                 yield Evidence(self.country,self.category,entity,url,url,{"platform":name,"detection_method":row["errorType"],"identity_verified":False,"account_status":"http_200_candidate","scope":"declared URL response; not proof of ownership"},datetime.now(timezone.utc).isoformat())
         self.coverage_detail["status"]="bounded_checks_completed"
