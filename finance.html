@@ -67,11 +67,11 @@ const BetriaxLocal=(()=>{
   const HEADERS=['date','reference','from_org','to_org','amount','currency'];
   const ORG=/^[^\u0000-\u001f\u007f]+$/u, REF=/^[^\u0000-\u001f\u007f]+$/u;
   function parseCSV(text){
-    if(typeof text!=='string'||new TextEncoder().encode(text).length>MAX_CSV_BYTES)throw Error('CSV fuera del límite de 2 MiB.');
+    if(typeof text!=='string')throw Error('CSV inválido.');
     if(text.startsWith('\uFEFF'))text=text.slice(1);
     const rows=[];let row=[],field='',state='plain',physical=1;
     const pushField=()=>{row.push(field);field='';state='plain';if(row.length>HEADERS.length)throw Error('Columnas excedentes cerca de línea '+physical+'.')};
-    const pushRow=()=>{pushField();if(row.length!==1||row[0]!==''){rows.push(row);if(rows.length>MAX_ROWS+1)throw Error('Máximo 10.000 registros.')}row=[]};
+    const pushRow=()=>{pushField();if(row.length!==1||row[0]!==''){rows.push(row);}row=[]};
     for(let i=0;i<text.length;i++){
       const ch=text[i];
       if(state==='quoted'){
@@ -163,7 +163,7 @@ const BetriaxLocal=(()=>{
     return {available:true,lines_a:x.length,lines_b:y.length,position_differences:different,first_changed_line_positions:first,truncated:different>first.length,method:'Comparación exacta por posición de línea; una inserción puede desplazar todas las filas siguientes. No muestra el contenido.'};
   }
   async function inspectPng(bytes){
-    if(!(bytes instanceof Uint8Array)||bytes.length>MAX_DOCUMENT_BYTES||bytes.length<33)throw Error('PNG incompleto o fuera de límite.');
+    if(!(bytes instanceof Uint8Array)||bytes.length<33)throw Error('PNG incompleto.');
     const sig=[137,80,78,71,13,10,26,10];if(!sig.every((b,i)=>bytes[i]===b))throw Error('Firma PNG inválida.');
     const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);let p=8,n=0,width=0,height=0,end=false,idat=false,crcErrors=0;const types={};
     let crcTable=Array.from({length:256},(_,i)=>{let c=i;for(let j=0;j<8;j++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0});
@@ -306,7 +306,7 @@ function inspectJpegStructure(bytes){
     return {hypotheses: hypotheses.map((label,i)=>({label,...counts[i]})),evidence:rows,notes:['Valoraciones manuales no ponderadas, no estimaciones de probabilidad.','No se determina identidad, causalidad, culpabilidad ni riesgo automáticamente.','Una hipótesis con menos contradicciones no queda demostrada.']};
   }
   async function compareDocuments(a,b){
-    if(!(a instanceof Uint8Array)||!(b instanceof Uint8Array)||a.length>MAX_DOCUMENT_BYTES||b.length>MAX_DOCUMENT_BYTES)throw Error('Cada archivo debe ser de hasta 10 MiB.');
+    if(!(a instanceof Uint8Array)||!(b instanceof Uint8Array))throw Error('Archivos inválidos.');
     const af=inspectFormat(a),bf=inspectFormat(b),[ah,bh]=await Promise.all([sha256(a),sha256(b)]);
     return {format:'betriax-local-document-v1',a:{bytes:a.length,sha256:ah,type:af.type,pdf_structure:structuralPdf(a,af.type)},b:{bytes:b.length,sha256:bh,type:bf.type,pdf_structure:structuralPdf(b,bf.type)},same_hash:ah===bh,text_comparison:af.text!==null&&bf.text!==null?lineCompare(af.text,bf.text):{available:false,reason:'Comparación por líneas no disponible para archivos binarios.'},notes:['La firma inicial no verifica la validez estructural del formato.','La huella permite comparar bytes; no prueba origen, autoría, autenticidad o alteración deliberada.','No se realiza OCR, extracción de contenido PDF/Office ni reconstrucción de texto eliminado.']};
   }
@@ -339,14 +339,14 @@ function showMode(mode){if(mode===true)mode='Fin';if(mode===false)mode='Doc';for
 $('tabFin').onclick=()=>showMode(true);$('tabDoc').onclick=()=>showMode(false);$('csvFile').onchange=resetFin;$('fileA').onchange=resetDoc;$('fileB').onchange=resetDoc;
 $('clearFin').onclick=()=>{$('csvFile').value='';resetFin()};$('clearDoc').onclick=()=>{$('fileA').value='';$('fileB').value='';resetDoc()};
 $('demoFin').onclick=()=>{resetFin();renderFinance(BetriaxLocal.analyzeTransactions(sampleCSV));stat('finStatus','Demostración con códigos empresariales ficticios.')};
-$('runFin').onclick=async()=>{const file=$('csvFile').files[0];if(!file)return;const generation=++finGeneration;$('finOut').replaceChildren();stat('finStatus','Procesando localmente…');try{if(file.size>BetriaxLocal.MAX_CSV_BYTES)throw Error('CSV fuera del límite de 2 MiB.');const arr=await file.arrayBuffer();const report=BetriaxLocal.analyzeTransactions(new TextDecoder('utf-8',{fatal:true}).decode(arr));if(generation!==finGeneration)return;renderFinance(report);stat('finStatus','Análisis local completado.')}catch(e){if(generation===finGeneration)stat('finStatus',e.message,true)}};
+$('runFin').onclick=async()=>{const file=$('csvFile').files[0];if(!file)return;const generation=++finGeneration;$('finOut').replaceChildren();stat('finStatus','Procesando localmente…');try{const arr=await file.arrayBuffer();const report=BetriaxLocal.analyzeTransactions(new TextDecoder('utf-8',{fatal:true}).decode(arr));if(generation!==finGeneration)return;renderFinance(report);stat('finStatus','Análisis local completado.')}catch(e){if(generation===finGeneration)stat('finStatus',e.message,true)}};
 $('demoDoc').onclick=async()=>{resetDoc();const generation=++docGeneration;try{const enc=new TextEncoder(),report=await BetriaxLocal.compareDocuments(enc.encode('Informe corporativo ficticio\nPeriodo: 2026\nMonto: 500\n'),enc.encode('Informe corporativo ficticio\nPeriodo: 2026\nMonto: 510\n'));if(generation!==docGeneration)return;renderDocs(report);stat('docStatus','Demostración con dos versiones ficticias.')}catch(e){if(generation===docGeneration)stat('docStatus',e.message,true)}};
 $('runDoc').onclick=async()=>{const a=$('fileA').files[0],b=$('fileB').files[0];if(!a||!b)return;const generation=++docGeneration;$('docOut').replaceChildren();stat('docStatus','Calculando huellas localmente…');try{if(a.size>BetriaxLocal.MAX_DOCUMENT_BYTES||b.size>BetriaxLocal.MAX_DOCUMENT_BYTES)throw Error('Cada archivo debe ser de hasta 10 MiB.');const report=await BetriaxLocal.compareDocuments(new Uint8Array(await a.arrayBuffer()),new Uint8Array(await b.arrayBuffer()));if(generation!==docGeneration)return;renderDocs(report);stat('docStatus','Comparación local completada.')}catch(e){if(generation===docGeneration)stat('docStatus',e.message,true)}};
 $('tabImage').onclick=()=>showMode('Image');$('tabAch').onclick=()=>showMode('Ach');
 let imageGeneration=0;function clearImage(){imageGeneration++;$('imageOut').replaceChildren();stat('imageStatus','')}
 $('imageFile').onchange=clearImage;
 $('clearImage').onclick=()=>{$('imageFile').value='';clearImage()};
-$('runImage').onclick=async()=>{const g=++imageGeneration,p=$('imageOut');p.replaceChildren();try{const f=$('imageFile').files[0];if(!f||f.size>BetriaxLocal.MAX_DOCUMENT_BYTES)throw Error('Seleccione PNG o JPEG.');const r=await BetriaxLocal.inspectImage(new Uint8Array(await f.arrayBuffer()));if(g!==imageGeneration)return;const common=[['Formato',r.format],['Dimensiones',r.width+' × '+(r.height??'No declarada')],['Bytes',r.bytes],['SHA-256',r.sha256]];const details=r.format==='PNG'?[['Bloques',r.chunks],['CRC incorrectos',r.crc_errors],['Bytes posteriores a IEND',r.bytes_after_iend]]:[['Marcadores',r.segments],['Barridos',r.scans],['Progresivo',String(r.progressive)],['Bytes posteriores a EOI',r.bytes_after_eoi]];table(p,['Atributo','Resultado'],[...common,...details]);notes(p,r.findings||[]);notes(p,r.notes);exportButton(p,r,'Betriax-integridad-imagen.json');stat('imageStatus','Revisión completada.')}catch(e){if(g===imageGeneration)stat('imageStatus',e.message,true)}};
+$('runImage').onclick=async()=>{const g=++imageGeneration,p=$('imageOut');p.replaceChildren();try{const f=$('imageFile').files[0];if(!f)throw Error('Seleccione PNG o JPEG.');const r=await BetriaxLocal.inspectImage(new Uint8Array(await f.arrayBuffer()));if(g!==imageGeneration)return;const common=[['Formato',r.format],['Dimensiones',r.width+' × '+(r.height??'No declarada')],['Bytes',r.bytes],['SHA-256',r.sha256]];const details=r.format==='PNG'?[['Bloques',r.chunks],['CRC incorrectos',r.crc_errors],['Bytes posteriores a IEND',r.bytes_after_iend]]:[['Marcadores',r.segments],['Barridos',r.scans],['Progresivo',String(r.progressive)],['Bytes posteriores a EOI',r.bytes_after_eoi]];table(p,['Atributo','Resultado'],[...common,...details]);notes(p,r.findings||[]);notes(p,r.notes);exportButton(p,r,'Betriax-integridad-imagen.json');stat('imageStatus','Revisión completada.')}catch(e){if(g===imageGeneration)stat('imageStatus',e.message,true)}};
 const choices={unknown:'Sin evaluar',supports:'Compatible',contradicts:'Contradice',neutral:'Neutral'};
 function resetAchOutput(){$('achOut').replaceChildren();stat('achStatus','')}function addAch(){resetAchOutput();const b=$('achRows');const tr=E('tr'),ref=E('input');ref.placeholder='EV-001';const td=E('td');td.append(ref);tr.append(td);for(let i=0;i<2;i++){const cell=E('td'),sel=E('select');for(const [value,label] of Object.entries(choices)){const opt=E('option',label);opt.value=value;sel.append(opt)}cell.append(sel);tr.append(cell)}b.append(tr);tr.oninput=resetAchOutput;tr.onchange=resetAchOutput}
 $('hypA').oninput=resetAchOutput;$('hypB').oninput=resetAchOutput;
