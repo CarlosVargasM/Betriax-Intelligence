@@ -136,7 +136,8 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
     if subject_type=="person":
         result["official_role_sources"]=role_source_plan(country)
         result["pep_source_routes"]=pep_source_plan(country)
-    if financial_records and (financial_scenario is None or financial_private_output is None):raise ValueError('Financial records require scenario and restricted output')
+    if financial_records and financial_scenario is None:raise ValueError('Financial records require scenario')
+    if any(r.get('confidential') is True for r in financial_records) and financial_private_output is None:raise ValueError('Explicitly confidential records require restricted output')
     if financial_scenario is not None:
         if subject_type != 'company':raise ValueError('Financial scenario requires company mode')
         from betriax_financial_intelligence import financial_review
