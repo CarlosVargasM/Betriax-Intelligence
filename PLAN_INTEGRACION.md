@@ -1,6 +1,6 @@
 # Plan de integración de Betriax Compliance
 
-**Objetivo:** motor propio de investigación y cumplimiento, basado en las capacidades pertinentes de OsintHunter, Sherlock y fuentes oficiales, ejecutado íntegramente en GitHub. Alcance territorial: **Chile, Perú y China**. No ampliar alcance sin autorización.
+**Objetivo:** motor propio de investigación y cumplimiento, basado en las capacidades pertinentes de OsintHunter, Sherlock y fuentes oficiales, con código en GitHub, pruebas de desarrollo en GitHub Actions y consultas de usuarios en el motor desplegado. Alcance territorial: **Chile, Perú y China**. No ampliar alcance sin autorización.
 
 ## 1. Etapas de desarrollo
 
@@ -54,7 +54,7 @@ Validar además cada fuente real por separado mediante consultas autorizadas. La
 3. No repetir pruebas superadas, salvo regresiones necesarias.
 4. No incorporar fuentes duplicadas.
 5. No ampliar alcance territorial.
-6. No utilizar servidores privados.
+6. GitHub conserva el código; no se exige GitHub Actions ni credenciales GitHub a los usuarios para consultar.
 7. No declarar operativa ninguna fuente sin verificar su funcionamiento real.
 8. Actualizar el estado de las 21 etapas en este mismo archivo conforme se validen sus entregables. Mantener numeración estable y evidencia de cambios en Git.
 
@@ -139,3 +139,6 @@ Toda fuente activa y modelo dependiente de datos externos debe comprobar novedad
 
 ### Revisión semanal condicionada (instrucción del usuario)
 Revisar todas las fuentes activas al menos semanalmente, incluidas las de publicación mensual o anual; conservar revisiones más frecuentes ya aprobadas. Comparar versión, fecha oficial, ETag/Last-Modified fiables o manifiesto; descargar únicamente novedades detectadas, validar hash/esquema, incorporar de forma idempotente y conservar versión anterior hasta confirmar éxito. Si no hay cambios, registrar y volver a comprobar la semana siguiente indefinidamente. Si no existen metadatos fiables, usar comprobación de contenido cuando sea necesaria y explicitar el costo. Reintentar fallos, alertar si pasan 30 días sin comprobación exitosa; distinguir antigüedad de publicación de antigüedad de revisión. Persistir estado entre ejecuciones. No reactivar fuentes aplazadas. Pendiente implementar y probar programación, persistencia y descarga condicional.
+
+
+La procedencia de información financiera no determina su confidencialidad. Los registros no confidenciales se incorporan al informe sin exigir salida privada; solo los registros expresamente confidenciales requieren protección específica.
