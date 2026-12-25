@@ -19,8 +19,7 @@ def latest():
         name=(stamp-timedelta(minutes=15*offset)).strftime("%Y%m%d%H%M%S")+".gkg.csv.zip"
         try:
             with urlopen(ROOT+name,timeout=60) as r:
-                data=r.read(50_000_001)
-            if len(data)>50_000_000: raise ValueError("Archive limit")
+                data=r.read()
             return name,data
         except HTTPError as exc:
             if exc.code!=404: raise
@@ -32,7 +31,6 @@ def scan(data, names):
     rows=0
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         info=z.infolist()[0]
-        if info.file_size>300_000_000: raise ValueError("Expanded archive limit")
         with z.open(info) as f:
             for line in f:
                 cols=line.decode("utf-8").rstrip("\r\n").split("\t")
