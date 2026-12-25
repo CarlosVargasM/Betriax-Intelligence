@@ -11,7 +11,7 @@ def norm(s):
     return " ".join(unicodedata.normalize("NFKC",s).casefold().split())
 def latest():
     with urlopen(ROOT+"lastupdate.txt",timeout=30) as r:
-        manifest=r.read(65536).decode()
+        manifest=r.read().decode()
     names=re.findall(r"\b(\d{14}\.gkg\.csv\.zip)\b",manifest)
     if not names: raise ValueError("Missing GKG archive")
     stamp=datetime.strptime(names[0][:14],"%Y%m%d%H%M%S")
