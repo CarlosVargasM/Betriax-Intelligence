@@ -17,7 +17,7 @@ def get_json(url):
 
 def company_query(entity):
     name=" ".join(entity.split())
-    if not 3<=len(name)<=180 or any(c in name for c in '\\"') or any(ord(c)<32 for c in name):
+    if not name.strip() or any(c in name for c in '\\"') or any(ord(c)<32 for c in name):
         raise ValueError("Invalid corporate name")
     return name
 
