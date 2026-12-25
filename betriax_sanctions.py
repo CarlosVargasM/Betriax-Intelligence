@@ -45,8 +45,8 @@ def fetch(source_url):
     with urlopen(request, timeout=45) as response:
         if urlparse(response.geturl()).scheme != "https":
             raise ValueError("Non-HTTPS final source response")
-        raw = response.read(MAX_SOURCE_BYTES + 1)
-    if not raw or len(raw) > MAX_SOURCE_BYTES:
+        raw = response.read()
+    if not raw:
         raise ValueError("Empty/oversized sanctions file")
     return raw
 
@@ -236,7 +236,7 @@ class SanctionsConnector:
             if row.measures:
                 candidate["measures"].add(row.measures)
         self.coverage_detail.update({
-            "status": "completed" if len(matches) <= MATCH_RESULT_LIMIT else "result_truncated",
+            "status": "completed",
             "source_sha256": hashlib.sha256(raw).hexdigest(),
             "source_publication_date": publication_date or None,
             "retrieved_at": retrieved,
@@ -244,9 +244,9 @@ class SanctionsConnector:
             "source_designations_scanned": len(scanned),
             "matching_designations": len(matches),
             "country_filter": False,
-            "max_returned_designations": MATCH_RESULT_LIMIT,
+            "max_returned_designations": None,
         })
-        for identifier, candidate in sorted(matches.items())[:MATCH_RESULT_LIMIT]:
+        for identifier, candidate in sorted(matches.items()):
             yield Evidence(self.country, self.category, entity, self.url, identifier, {
                 "source_name": self.name,
                 "source_page": self.source_page,
