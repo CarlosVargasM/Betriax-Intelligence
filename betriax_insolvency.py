@@ -29,9 +29,8 @@ class InsolvencyExportConnector:
             count=0
             for row in rows:
                 count+=1
-                if count>100000:raise ValueError("Insolvency extract exceeds row limit")
                 if normalize(row["company"] or "")!=normalize(entity):continue
-                if any(not isinstance(row[k],str) or not row[k].strip() or len(row[k])>1000 for k in FIELDS):raise ValueError("Invalid insolvency record")
+                if any(not isinstance(row[k],str) or not row[k].strip() for k in FIELDS):raise ValueError("Invalid insolvency record")
                 if not valid_url(self.country,row["source_url"]):raise ValueError("Unexpected insolvency publisher")
                 date.fromisoformat(row["document_date"])
                 yield Evidence(self.country,self.category,row["company"],row["source_url"],row["case_id"],{"case_type":row["case_type"],"case_status":row["status"],"document_date":row["document_date"],"identity_verified":False,"acquisition":"authorized_official_extract","scope":"case record; does not establish current insolvency or liability"},datetime.now(timezone.utc).isoformat())
