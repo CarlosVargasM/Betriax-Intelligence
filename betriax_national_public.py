@@ -53,8 +53,7 @@ def fetch(url,hosts):
 
 def html_page(url,hosts):
     with fetch(url,hosts) as response:
-        body=response.read(5_000_001)
-        if len(body)>5_000_000:raise ValueError("HTML too large")
+        body=response.read()
         text=body.decode(response.headers.get_content_charset() or "utf-8")
         return text
 
@@ -142,7 +141,6 @@ class TaxArchiveConnector(CompanySource):
                 # Only match name or explicitly provided corporate identifier. Never retain personal records.
                 kind="identifier_candidate" if query.strip()==ident else match(query,name)
                 if kind:
-                    if len(matches)>=100 and ident not in matches:raise ValueError("Too many matching entities; refine query")
                     payload={"registered_name":name,"corporate_tax_id":ident,"query_match":kind,"identity_verified":False,
                              "scope":"taxpayer registry archive; not incorporation, ownership, clearance or solvency"}
                     if self.country=="PE":payload.update({"taxpayer_status":row[2].strip(),"domicile_condition":row[3].strip()})
