@@ -6,7 +6,7 @@ from urllib.request import Request,urlopen
 from urllib.error import HTTPError
 import zipfile
 
-def refresh(root, key, url, limit=4*1024**3):
+def refresh(root, key, url, limit=None):
     if not key.isidentifier():raise ValueError("Invalid source key")
     directory=Path(root)/key
     directory.mkdir(parents=True,exist_ok=True,mode=0o700)
@@ -32,14 +32,13 @@ def refresh(root, key, url, limit=4*1024**3):
             tmp=Path(f.name);h=hashlib.sha256();n=0
             while chunk:=r.read(1048576):
                 n+=len(chunk)
-                if n>limit:raise ValueError("Download limit")
+                if limit is not None and n>limit:raise ValueError("Download limit")
                 h.update(chunk);f.write(chunk)
             etag=r.headers.get("ETag");modified=r.headers.get("Last-Modified")
         if not n:raise ValueError("Empty file")
         if url.lower().endswith((".zip",".xlsx")):
             with zipfile.ZipFile(tmp) as z:
                 if not z.namelist():raise ValueError("Empty archive")
-                if sum(m.file_size for m in z.infolist())>20*1024**3:raise ValueError("Expanded limit")
                 if z.testzip():raise ValueError("Corrupt archive")
         elif url.lower().endswith(".pdf"):
             with tmp.open("rb") as f:
