@@ -12,8 +12,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 def get_json(url):
     with build_opener(NoRedirect()).open(Request(url,headers={"Accept":"application/json","User-Agent":"Betriax-public-company/1.0"}),timeout=20) as res:
-        raw=res.read(2_000_001)
-    if len(raw)>2_000_000: raise ValueError("Response exceeds limit")
+        raw=res.read()
     return json.loads(raw)
 
 def company_query(entity):
@@ -33,7 +32,7 @@ class GithubOrganizationConnector:
             data=get_json(url)
             if not isinstance(data,dict) or not isinstance(data.get("items"),list) or not isinstance(data.get("total_count"),int):raise ValueError("Invalid search response")
             self.coverage_detail.update(total_candidates=data["total_count"],bounded=True,incomplete=bool(data.get("incomplete_results")) or data["total_count"]>10)
-            for row in data["items"][:10]:
+            for row in data["items"]:
                 handle=row.get("login","")
                 if row.get("type")!="Organization" or not re.fullmatch(r"[A-Za-z0-9-]{1,39}",handle):continue
                 org=get_json("https://api.github.com/orgs/"+quote(handle,safe=""))
@@ -54,7 +53,7 @@ class GitlabGroupConnector:
             name=company_query(entity)
             data=get_json("https://gitlab.com/api/v4/groups?"+urlencode({"search":name,"visibility":"public","top_level_only":"true","per_page":20}))
             if not isinstance(data,list):raise ValueError("Invalid groups response")
-            for row in data[:20]:
+            for row in data:
                 handle=row.get("path","");display=row.get("name","")
                 if row.get("visibility")!="public" or not isinstance(display,str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}",handle):continue
                 if row.get("full_path")!=handle or normalize(name) not in {normalize(display),normalize(handle)}:continue
