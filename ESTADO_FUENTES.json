@@ -1,8 +1,8 @@
 {
   "format": "betriax-monitor-v1",
-  "updated_at": "2026-12-25T18:18:19.559691+00:00",
-  "commit": "f905408cf148b971016da8109979d3ab25c3c83a",
-  "run_id": "51827198193",
+  "updated_at": "2026-12-25T22:28:34.872051+00:00",
+  "commit": "f45d1ccf96aade72645e31a9bd5c4fe32a5723a9",
+  "run_id": "51857479581",
   "sources": {
     "sunat": {
       "stage": 4,
@@ -18,7 +18,7 @@
     "sbs": {
       "stage": 4,
       "country": "PE",
-      "checked_at": "2026-12-25T18:18:02.744295+00:00",
+      "checked_at": "2026-12-25T22:28:19.627686+00:00",
       "status": "pending",
       "records": 0,
       "source_status": "error"
@@ -26,7 +26,7 @@
     "gitlab": {
       "stage": 10,
       "country": "CL",
-      "checked_at": "2026-12-25T18:18:17.672688+00:00",
+      "checked_at": "2026-12-25T22:28:34.871681+00:00",
       "status": "pending",
       "records": 0,
       "source_status": "error",
@@ -35,7 +35,7 @@
     "gdelt": {
       "stage": 12,
       "country": "PE",
-      "checked_at": "2026-12-25T18:18:19.559392+00:00",
+      "checked_at": "2026-12-25T22:28:31.757732+00:00",
       "status": "pending",
       "records": 0,
       "source_status": "error"
