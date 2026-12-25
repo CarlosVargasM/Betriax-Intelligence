@@ -46,5 +46,5 @@ class OpenSanctionsConnector:
             rows_scanned=scanned, matching_designations=len(matches), overlapping_records_skipped=overlapping,
             scope="local supplied export; overlaps with official lists possible")
         retrieved = datetime.now(timezone.utc).isoformat()
-        for identifier, detail in sorted(matches.items())[:100]:
+        for identifier, detail in sorted(matches.items()):
             yield Evidence(self.country,self.category,entity,self.url,identifier,detail,retrieved)
