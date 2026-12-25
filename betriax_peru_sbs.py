@@ -134,9 +134,7 @@ def _fetch_listing():
             final = urlparse(response.geturl())
             if final.scheme != "https" or final.hostname != "www.sbs.gob.pe":
                 raise ValueError("Unexpected SBS response host")
-        body = response.read(MAX_BYTES + 1)
-        if len(body) > MAX_BYTES:
-            raise ValueError("SBS response too large")
+        body = response.read()
         charset = response.headers.get_content_charset() or "utf-8"
     parser = _SBSList()
     parser.feed(body.decode(charset, errors="replace"))
