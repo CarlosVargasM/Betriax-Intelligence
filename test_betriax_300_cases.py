@@ -102,7 +102,7 @@ def run_suite(output=None):
                 w=csv.writer(f);w.writerow(["company","case_id","court","status"])
                 for s in subjects:
                     if s["country"]==c and s["kind"]=="empresa" and s["i"]<=45 and s["i"]%4==0:w.writerow([s["name"],s["id"]+"-CASE","Tribunal simulado","En trámite"])
-            with patch("betriax_corporate.urlopen",side_effect=request_gleif),patch("betriax_ownership.urlopen",side_effect=request_parent),patch("betriax_procurement.urlopen",side_effect=request_purchase),patch("betriax_public_web.urlopen",side_effect=request_news),patch.dict(os.environ,{"CHILECOMPRA_TICKET":"SIMULATED"}):
+            with patch("betriax_corporate.urlopen",side_effect=request_gleif),patch("betriax_ownership.urlopen",side_effect=request_parent),patch("betriax_procurement.urlopen",side_effect=request_purchase),patch("betriax_public_web.urlopen",side_effect=request_news),patch("betriax_public_web.time.sleep"),patch.dict(os.environ,{"CHILECOMPRA_TICKET":"SIMULATED"}):
                 for s in [x for x in subjects if x["country"]==c]:
                     name=s["name"];i=s["i"];company=s["kind"]=="empresa"
                     integrated=investigate(name,c,s["id"] if c=="CL" and company else None,

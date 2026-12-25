@@ -47,8 +47,10 @@ class WebTests(TestCase):
         status, body = self.request("/api/health")
         self.assertEqual(json.loads(body)["service"], "betriax-integrated")
         status, body = self.request("/")
-        self.assertIn(b"BETRIAX / COMPLIANCE INTELLIGENCE", body)
-        self.assertIn(b"betriax-github-investigation.yml", body)
+        self.assertIn(b"<title>Betriax Compliance</title>", body)
+        # Investigations go to the same-origin engine, never through GitHub Actions or a user token.
+        self.assertNotIn(b"betriax-github-investigation.yml", body)
+        self.assertNotIn(b"github_pat", body)
 
     def test_company_integrated_three_countries(self):
         for country in ("CL", "PE", "CN"):

@@ -1,159 +1,120 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-const source=fs.readFileSync('index.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+// Interface contract: the page talks only to the same-origin engine (/api/investigate),
+// GLEIF and, for saved reports, Google Drive. It never asks the user for a GitHub token.
+const page=fs.readFileSync('index.html','utf8');
+const source=[...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');
+const pageIds=[...page.replace(/<script>[\s\S]*?<\/script>/g,'').matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 const ID='11111111-1111-4111-8111-111111111111';
-const API='https://api.github.com/repos/CarlosVargasM/Betriax-Intelligence';
-const TOKEN='github_pat_FAKE_TEST_ONLY';
-const escapeHtml=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\"','&quot;');
-class Element {
-  constructor(tag='div'){this.nodeType=1;this.tag=tag;this.children=[];this.textContent='';this.value='';this.checked=false;this.hidden=false;this.disabled=false}
-  append(...nodes){for(const n of nodes){n.parent=this;this.children.push(n)}}
-  replaceChildren(){this.children=[]}
-  remove(){this.parent.children=this.parent.children.filter(n=>n!==this)}
-  get text(){return this.textContent+' '+this.children.map(n=>n.text).join(' ')}
-  querySelectorAll(tag){return this.children.flatMap(n=>[...(n.tag===tag?[n]:[]),...n.querySelectorAll(tag)])}
-  cloneNode(deep){const c=new Element(this.tag);for(const key of ['textContent','className','href','target','rel','open','colSpan'])c[key]=this[key];if(deep)c.append(...this.children.map(n=>n.cloneNode(true)));return c}
-  get outerHTML(){const attrs=['className','href','target','rel','colSpan'].filter(k=>this[k]).map(k=>' '+(k==='className'?'class':k.toLowerCase())+'="'+escapeHtml(this[k])+'"').join('')+(this.open?' open':'');return '<'+this.tag+attrs+'>'+escapeHtml(this.textContent)+this.children.map(n=>n.outerHTML).join('')+'</'+this.tag+'>'}
-
+const escapeHtml=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+class Element{
+  constructor(tag='div'){this.nodeType=1;this.tag=tag;this.tagName=tag.toUpperCase();this.children=[];this.attributes={};this.style={};this.ownText='';this.className='';this.value='';this.checked=false;this.hidden=false;this.disabled=false}
+  get textContent(){return this.ownText+this.children.map(n=>n.textContent).join('')}
+  set textContent(v){this.ownText=String(v);this.children=[]}
+  get classList(){const n=this,all=()=>n.className.split(/\s+/).filter(Boolean),set=v=>{n.className=[...new Set(v)].join(' ')};return{contains:c=>all().includes(c),add:(...c)=>set([...all(),...c]),remove:(...c)=>set(all().filter(x=>!c.includes(x))),toggle(c,on=!all().includes(c)){on?this.add(c):this.remove(c);return on}}}
+  get value(){return this.ownValue||(this.tag==='select'&&this.children[0]?this.children[0].value:'')}
+  set value(v){this.ownValue=String(v)}
+  setAttribute(k,v){this.attributes[k]=String(v)}
+  getAttribute(k){return this.attributes[k]??null}
+  addEventListener(){} setPointerCapture(){} getBoundingClientRect(){return{width:800,height:480}}
+  append(...nodes){for(const raw of nodes){const n=raw instanceof Element?raw:Object.assign(new Element('#text'),{ownText:String(raw)});n.remove();n.parent=this;this.children.push(n)}}
+  insertBefore(n,ref){n.remove();n.parent=this;this.children.splice(this.children.indexOf(ref),0,n)}
+  replaceChildren(...nodes){this.ownText='';this.children=[];this.append(...nodes)}
+  remove(){if(this.parent)this.parent.children=this.parent.children.filter(n=>n!==this);this.parent=null}
+  matches(q){return q[0]==='.'?this.classList.contains(q.slice(1)):this.tag===q}
+  querySelectorAll(q){return this.children.flatMap(n=>[...(n.matches(q)?[n]:[]),...n.querySelectorAll(q)])}
+  querySelector(q){return this.querySelectorAll(q)[0]??null}
+  cloneNode(deep){const c=new Element(this.tag);for(const k of ['ownText','className','href','target','rel','open','colSpan','hidden'])c[k]=this[k];c.attributes={...this.attributes};if(deep)c.append(...this.children.map(n=>n.cloneNode(true)));return c}
+  get text(){return this.ownText+' '+this.children.map(n=>n.text).join(' ')}
+  get outerHTML(){const attrs=['className','href','target','rel','colSpan'].filter(k=>this[k]).map(k=>' '+(k==='className'?'class':k.toLowerCase())+'="'+escapeHtml(this[k])+'"').join('')+Object.entries(this.attributes).map(([k,v])=>' '+k+'="'+escapeHtml(v)+'"').join('')+(this.open?' open':'')+(this.hidden?' hidden':'');return '<'+this.tag+attrs+'>'+escapeHtml(this.ownText)+this.children.map(n=>n.outerHTML).join('')+'</'+this.tag+'>'}
 }
 const evidence={country:'CL',category:'corporate',entity:'Empresa ficticia',source_url:'https://example.invalid/test',record_id:'SIM-1',payload:{lei:'SIMLEI',legal_name:'Empresa ficticia',nested:{active:true},status:'ACTIVE'},retrieved_at:'2026-12-21T00:00:00Z'};
 const result={country:'CL',subject_type:'company',entity:'Empresa ficticia',interpretation:'Resultado ficticio',coverage:[{category:'corporate',source:'Simulada',status:'queried',unique_records:1},{category:'beneficial_ownership',source:'Registros simulados',status:'queried',unique_records:0,detail:{resolution:'ambiguous_registry_candidates',parent_checks:{direct:'source_unavailable'}}},{category:'judicial',status:'not_connected'},{category:'procurement',source:'Sin acceso',status:'error',error_type:'Timeout'}],evidence:[evidence]};
-const syntheticReport={format:'betriax-actions-report-v1',mode:'synthetic',synthetic:true,report_id:ID,run_id:'123',validation:{matched:300,subjects:300,mismatches:0},result};
-const makeRes=(status,data)=>({ok:status>=200&&status<300,status,json:async()=>data});
-function session({dispatchStatus=204,failRun=false,readyFirst=false,wrongId=false,reportMode='synthetic',startupQuery=''}={}){
- const ids=Object.fromEntries(['out','connection','search','mode','country','syntheticId','syntheticLabel','entity','entityLabel','domain','domainLabel','procurementYear','procurementYearLabel','news','newsLabel','consent','consentLabel','token','submit','stop','reportFile','reportLookup','reportId','lookupSubmit','gleifSearch','gleifCountry','gleifEntity','gleifSubmit','gleifOut','appStyle','reportStyle'].map(k=>[k,new Element()])); ids.country.value='CL';ids.mode.value='synthetic';ids.news.checked=true;ids.gleifCountry.value='CL';
- const downloads=[],printed=[],body=new Element('body'),objects=new Map();let seq=0;
- ids.appStyle.textContent='body{font-family:sans-serif}';ids.reportStyle.textContent='.report-paper{color:#333}';
- class LocalURL extends URL {}
- LocalURL.createObjectURL=blob=>{const key='blob:test/'+(++seq);objects.set(key,blob);return key};
- LocalURL.revokeObjectURL=key=>objects.delete(key);
- const createElement=t=>{const n=new Element(t);n.click=()=>downloads.push({name:n.download,blob:objects.get(n.href)});return n};
- const calls=[];let reads=0,report={...syntheticReport,mode:reportMode,synthetic:reportMode==='synthetic',report_id:wrongId?'22222222-2222-4222-8222-222222222222':ID};
- const fetch=async(url,opts={})=>{
-  calls.push({url:String(url),opts});
-  if(url===API+'/actions/workflows/betriax-github-investigation.yml/dispatches')return makeRes(dispatchStatus,{});
-  if(url===API+'/contents/reports/'+ID+'.json?ref=betriax-reports'){
-    reads++;return (readyFirst||reads>1)&&!failRun?makeRes(200,report):makeRes(404,{});
-  }
-  if(url===API+'/actions/workflows/betriax-github-investigation.yml/runs?event=workflow_dispatch&branch=main&per_page=30')return makeRes(200,{workflow_runs:[{display_title:'Betriax '+ID,status:failRun?'completed':'in_progress',conclusion:failRun?'failure':null,id:123}]});
-  if(String(url).startsWith('https://api.gleif.org/'))return makeRes(200,{data:[{id:'LEIX',attributes:{entity:{status:'ACTIVE',legalName:{name:'Empresa ficticia'}}}}]});
-  throw Error('Unexpected request '+url);
- };
- vm.runInNewContext(source,{document:{getElementById:id=>ids[id],createElement,body},window:{print:()=>printed.push(ids.out.querySelectorAll('details').every(d=>d.open))},fetch,URL:LocalURL,Blob,URLSearchParams,location:{search:startupQuery},AbortSignal,JSON,Set,Map,crypto:{randomUUID:()=>ID},setTimeout:fn=>fn(),TextDecoder,TextEncoder,DataView,Uint8Array,atob});
- return {ids,calls,downloads,printed,objects};
+const synthetic={format:'betriax-actions-report-v1',mode:'synthetic',synthetic:true,report_id:ID,run_id:'123',validation:{matched:300,subjects:300,mismatches:0},result};
+const filtered={format:'betriax-actions-report-v1',mode:'filtered',synthetic:false,report_id:ID,result:{results:[result,{...result,country:'PE',subject_type:'person',entity:'Persona ficticia'}]}};
+const reply=(status,data)=>({ok:status>=200&&status<300,status,json:async()=>data});
+function session({engine=()=>reply(200,filtered),query=''}={}){
+  const ids=Object.fromEntries(pageIds.map(k=>[k,new Element()]));
+  Object.assign(ids.country,{value:'ALL'});Object.assign(ids.mode,{value:'public_company'});ids.subjectType.value='ALL';ids.sourceFilter.value='ALL';ids.news.checked=true;ids.gleifCountry.value='CL';
+  ids.appStyle.textContent='body{font-family:sans-serif}';ids.reportStyle.textContent='.report-paper{color:#333}';
+  const calls=[],downloads=[],printed=[],objects=new Map(),body=new Element('body');let seq=0;
+  class LocalURL extends URL{}
+  LocalURL.createObjectURL=blob=>{const key='blob:test/'+(++seq);objects.set(key,blob);return key};LocalURL.revokeObjectURL=key=>objects.delete(key);
+  const createElement=t=>{const n=new Element(t);n.click=()=>downloads.push({name:n.download,blob:objects.get(n.href)});return n};
+  const fetch=async(url,opts={})=>{calls.push({url:String(url),opts});
+    if(url==='/api/investigate')return engine(opts);
+    if(String(url).startsWith('https://api.gleif.org/')){const second=String(url).includes('page%5Bnumber%5D=2');return reply(200,{data:[{id:second?'LEI2':'LEI1',attributes:{entity:{status:'ACTIVE',legalName:{name:'Empresa ficticia'}}}}],links:second?{}:{next:'https://api.gleif.org/api/v1/lei-records?page%5Bnumber%5D=2'}})}
+    throw Error('Unexpected request '+url)};
+  const context={document:{getElementById:id=>ids[id],createElement,createElementNS:(ns,t)=>new Element(t),createTextNode:t=>Object.assign(new Element('#text'),{ownText:String(t)}),body},history:{replaceState(){}},fetch,URL:LocalURL,Blob,URLSearchParams,location:{search:query,href:'https://betriax.test/'+query},AbortController,setTimeout:fn=>{fn()},TextDecoder,TextEncoder,DataView,Uint8Array};
+  context.window={print:()=>printed.push(ids.out.querySelectorAll('details').every(d=>d.open))};
+  vm.runInNewContext(source,context);
+  return {ids,calls,downloads,printed,objects,context};
 }
-const preventDefault=()=>{};
-{
- const {ids,calls}=session();
- assert.equal(ids.syntheticId.children.length,100);
- assert.equal(ids.syntheticId.value,'SIM-CL-E001');
- ids.country.value='PE';ids.country.onchange();
- assert.equal(ids.syntheticId.children.length,100);assert.equal(ids.syntheticId.value,'SIM-PE-E001');
- ids.country.value='CL';ids.country.onchange();ids.token.value=TOKEN;
- await ids.search.onsubmit({preventDefault});
- assert.equal(ids.token.value,'');assert.equal(ids.reportId.value,ID);
- assert.match(ids.out.text,/INFORME SIMULADO/);assert.match(ids.out.text,/300\/300/);
- assert.match(ids.out.text,/Código LEI/);assert.match(ids.out.text,/Consultada · sin registros/);assert.match(ids.out.text,/Candidatos registrales ambiguos/);assert.match(ids.out.text,/Fuente no conectada/);
- assert.doesNotMatch(ids.out.text,/\{"lei"/);
- assert.equal(calls.length,4);assert.ok(calls.every(x=>x.url.startsWith(API)));
- const body=JSON.parse(calls[0].opts.body);
- assert.deepEqual(body,{ref:'main',inputs:{mode:'synthetic',synthetic_id:'SIM-CL-E001',country:'CL',entity:'',confirm_public:'false',include_news:'false',report_id:ID,publish_report:'true'}});
- assert.ok(calls.every(x=>x.opts.headers.Authorization==='Bearer '+TOKEN&&x.opts.redirect==='error'));
- assert.ok(calls.every(x=>!x.url.includes(TOKEN)&&!(x.opts.body||'').includes(TOKEN)));
- assert.ok(!ids.out.text.includes(TOKEN));
+const event={preventDefault(){}};
+const settle=()=>new Promise(r=>setImmediate(r));
+let scenarios=0;
+{ // no user credentials or GitHub Actions as an engine
+  assert.doesNotMatch(page,/github_pat|api\.github\.com|workflow_dispatch|id="token"/);scenarios++;
 }
-{
- const {ids,calls}=session({readyFirst:true,reportMode:'public_company'});
- ids.mode.value='public_company';ids.mode.onchange();ids.entity.value='Empresa real pública';ids.token.value=TOKEN;ids.news.checked=true;
- assert.equal(ids.entityLabel.hidden,false);assert.equal(ids.consent.checked,false);assert.equal(ids.procurementYearLabel.hidden,true);ids.country.value='PE';ids.country.onchange();assert.equal(ids.procurementYearLabel.hidden,false);ids.procurementYear.value='2003';
- await ids.search.onsubmit({preventDefault});assert.match(ids.out.text,/Confirmación necesaria/);assert.equal(calls.length,0);
- ids.consent.checked=true;ids.domain.value='example.org';ids.token.value=TOKEN;await ids.search.onsubmit({preventDefault});
- const inputs=JSON.parse(calls[0].opts.body).inputs;
- assert.equal(inputs.confirm_public,'true');assert.equal(inputs.publish_report,'true');assert.equal(inputs.include_news,'true');assert.equal(inputs.entity,'Empresa real pública');assert.equal(inputs.corporate_domain,'example.org');assert.equal(inputs.procurement_year,'2003');assert.match(ids.out.text,/INFORME DE EMPRESA/);
+{ // integral investigation through the same-origin engine
+  const {ids,calls}=session();ids.entity.value='  Empresa ficticia ';ids.procurementYear.value='2003';
+  await ids.search.onsubmit(event);
+  assert.equal(calls.length,1);assert.equal(calls[0].url,'/api/investigate');assert.equal(calls[0].opts.method,'POST');assert.equal(calls[0].opts.headers.Authorization,undefined);
+  assert.deepEqual(JSON.parse(calls[0].opts.body),{entity:'Empresa ficticia',country:'ALL',subject_type:'ALL',source_filter:'ALL',include_news:true,corporate_domain:'',procurement_year:'2003'});
+  assert.match(ids.out.text,/2 combinaciones de país/);assert.match(ids.out.text,/Persona ficticia/);assert.match(ids.connection.textContent,/finalizada/);
+  assert.equal(ids.submit.disabled,false);assert.equal(ids.stop.hidden,true);scenarios++;
 }
-{
- const {ids,calls}=session({dispatchStatus:403});
- ids.token.value=TOKEN;await ids.search.onsubmit({preventDefault});assert.match(ids.out.text,/GitHub rechazó la autorización/);assert.equal(calls.length,1);assert.equal(ids.submit.disabled,false);
+{ // empty query is not sent; engine failures and cancellation are reported and release the form
+  const a=session();await a.ids.search.onsubmit(event);assert.equal(a.calls.length,0);assert.match(a.ids.out.text,/Consulta inválida/);
+  const b=session({engine:()=>reply(500,{})});b.ids.entity.value='X';await b.ids.search.onsubmit(event);assert.match(b.ids.out.text,/Motor HTTP 500/);assert.equal(b.ids.submit.disabled,false);
+  const c=session({engine:o=>new Promise((_,no)=>o.signal.addEventListener('abort',()=>no(Object.assign(Error('x'),{name:'AbortError'}))))});c.ids.entity.value='X';const run=c.ids.search.onsubmit(event);c.ids.stop.onclick();await run;assert.match(c.ids.out.text,/Espera detenida/);
+  const d=session({engine:()=>reply(200,{bad:true})});d.ids.entity.value='X';await d.ids.search.onsubmit(event);assert.match(d.ids.out.text,/Formato de informe Betriax inválido/);scenarios+=4;
 }
-{
- const {ids,calls}=session({failRun:true});ids.token.value=TOKEN;await ids.search.onsubmit({preventDefault});assert.match(ids.out.text,/terminó con estado: failure/);assert.equal(calls.length,3);
+{ // saved reports: canonical reference, opened from Drive only after the user's own authorization
+  const a=session({query:'?report='+ID});await settle();assert.match(a.ids.out.text,/Betriax-Data/);assert.equal(a.calls.length,0);
+  const b=session({query:'?report=invalid'});await settle();assert.match(b.ids.out.text,/Referencia inválida/);assert.equal(b.calls.length,0);scenarios+=2;
 }
-{
- const {ids,calls}=session({readyFirst:true,wrongId:true});ids.token.value=TOKEN;await ids.search.onsubmit({preventDefault});assert.match(ids.out.text,/identificador del informe no coincide/);
+{ // GLEIF follows every page
+  const {ids,calls}=session();ids.gleifEntity.value='Empresa ficticia';await ids.gleifSearch.onsubmit(event);
+  assert.equal(calls.length,2);assert.match(ids.gleifOut.text,/2 registros únicos; paginación completada/);assert.match(ids.gleifOut.text,/Código LEI/);scenarios++;
 }
-{
- const {ids,calls}=session({readyFirst:true});
- ids.reportId.value=ID;await ids.reportLookup.onsubmit({preventDefault});assert.match(ids.out.text,/INFORME SIMULADO/);
- assert.equal(calls.length,1);assert.equal(calls[0].opts.headers.Authorization,undefined);
+{ // report content, graph, timeline and checklist
+  const {ids,calls,context}=session();
+  context.loadActionsReport({...synthetic,result:{...result,review_checklist:{items:[{review:'Sanciones internacionales',coverage:'incomplete',sources:2,evidence_references:['abc']}]}}});
+  for(const text of [/INFORME SIMULADO/,/300\/300/,/Código LEI/,/Consultada · sin registros/,/Candidatos registrales ambiguos/,/Fuente no conectada/,/Grafo de evidencias/,/Cronología de evidencias/,/Recuperación de evidencia/,/Revisión de cumplimiento por categoría/,/Verificar candidatos/])assert.match(ids.out.text,text);
+  assert.doesNotMatch(ids.out.text,/\{"lei"/);assert.equal(calls.length,0);scenarios++;
 }
-{
- const {ids,calls}=session();ids.reportFile.files=[{size:200,text:async()=>JSON.stringify(syntheticReport)}];
- await ids.reportFile.onchange();assert.match(ids.out.text,/INFORME SIMULADO/);assert.match(ids.out.text,/300\/300/);assert.equal(calls.length,0);
- ids.reportFile.files=[{size:20,text:async()=>JSON.stringify({bad:true})}];await ids.reportFile.onchange();assert.match(ids.out.text,/Formato de informe Betriax inválido/);
+{ // graph, timeline and network keep every record: no 24/60/100 ceilings
+  const {ids,context}=session();
+  const many=Array.from({length:150},(_,i)=>({...evidence,category:'procurement',record_id:'P-'+i,payload:{record_type:'award',supplier_name:'Proveedor '+i,buyer:'Comprador '+i,date:'2026-01-01'}}));
+  context.loadActionsReport({...synthetic,result:{...result,evidence:many}});
+  assert.equal(ids.out.querySelectorAll('.graph-record').length,150);
+  assert.match(ids.out.text,/150 de 150 relaciones · 300 nodos/);
+  assert.equal(ids.out.querySelector('.graph-timeline').children.length,301);
+  assert.doesNotMatch(ids.out.text,/Vista limitada|Red inicial de/);scenarios++;
 }
-{
- const {ids,calls}=session();ids.gleifEntity.value='Empresa ficticia';ids.token.value=TOKEN;
- await ids.gleifSearch.onsubmit({preventDefault});assert.match(ids.gleifOut.text,/No consultadas en el modo GLEIF directo/);assert.match(ids.gleifOut.text,/Código LEI/);
- assert.equal(calls.length,1);assert.ok(calls[0].url.startsWith('https://api.gleif.org/'));assert.ok(!JSON.stringify(calls).includes(TOKEN));
+{ // safe local exports
+  const {ids,calls,downloads,printed,objects,context}=session();
+  context.loadActionsReport({...synthetic,result:{...result,entity:'<img src=x onerror=alert(1)>',evidence:[{...evidence,payload:{title:'</style><script>alert(1)</script>'}}]}});
+  const buttons=Object.fromEntries(ids.out.children[0].querySelectorAll('button').map(b=>[b.textContent,b])),paper=ids.out.children[1];
+  assert.deepEqual(Object.keys(buttons),['Imprimir / guardar PDF','Descargar HTML','Descargar CSV','Descargar Excel']);
+  const details=paper.querySelectorAll('details');assert.ok(details.length&&details.every(d=>!d.open));
+  buttons['Imprimir / guardar PDF'].onclick();assert.deepEqual(printed,[true]);assert.ok(details.every(d=>!d.open));
+  buttons['Descargar HTML'].onclick();assert.equal(downloads[0].name,'Betriax-simulado-'+ID+'.html');
+  const html=await downloads[0].blob.text();assert.match(html,/Content-Security-Policy/);assert.match(html,/&lt;img src=x onerror=alert\(1\)&gt;/);assert.match(html,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);assert.doesNotMatch(html,/<script>|<img |Descargar HTML/);assert.match(html,/https:\/\/example.invalid\/test/);
+  buttons['Descargar CSV'].onclick();assert.equal(downloads[1].name,'Betriax-simulado-'+ID+'.csv');assert.match(await downloads[1].blob.text(),/tipo_fila.*consulta.*pais[\s\S]*"cobertura"/);
+  assert.equal(calls.length,0);assert.equal(objects.size,0);scenarios++;
 }
-{
- const {ids,calls}=session({readyFirst:true,startupQuery:'?report='+ID});await new Promise(r=>setImmediate(r));
- assert.match(ids.out.text,/INFORME SIMULADO/);assert.equal(calls.length,1);assert.equal(calls[0].opts.headers.Authorization,undefined);
+{ // spreadsheet formulas are neutralized and Excel keeps unassigned evidence
+  const {ids,downloads,context}=session();
+  context.loadActionsReport({...synthetic,result:{...result,entity:'=1+1',evidence:[{...evidence,entity:'  @SUM(1;2) <test> & ñ 🚀'}],unassigned_evidence:[{...evidence,record_id:'UNASSIGNED'}]}});
+  const buttons=ids.out.children[0].querySelectorAll('button');
+  buttons.find(b=>b.textContent==='Descargar CSV').onclick();const csv=await downloads[0].blob.text();assert.match(csv,/"'=1\+1"/);assert.match(csv,/"'  @SUM\(1;2\)/);
+  buttons.find(b=>b.textContent==='Descargar Excel').onclick();assert.equal(downloads[1].name,'Betriax-simulado-'+ID+'.xlsx');
+  const buffer=Buffer.from(await downloads[1].blob.arrayBuffer());assert.equal(buffer.readUInt32LE(0),0x04034b50);
+  for(const text of ['t="inlineStr"','&lt;test&gt; &amp; ñ 🚀','UNASSIGNED'])assert.ok(buffer.includes(Buffer.from(text)),text);
+  assert.ok(!buffer.includes(Buffer.from('<f>')));
+  if(process.env.BETRIAX_XLSX_TEST_OUTPUT)fs.writeFileSync(process.env.BETRIAX_XLSX_TEST_OUTPUT,buffer);scenarios++;
 }
-{
- const {ids,calls}=session({readyFirst:true,startupQuery:'?report=invalid'});await new Promise(r=>setImmediate(r));
- assert.match(ids.out.text,/Referencia inválida/);assert.equal(calls.length,0);
-}
-{
- const {ids,calls,downloads,printed,objects}=session();
- const malicious={...syntheticReport,result:{...result,entity:'<img src=x onerror=alert(1)>',evidence:[{...evidence,payload:{title:'</style><script>alert(1)</script>'}}]}};
- ids.reportFile.files=[{size:200,text:async()=>JSON.stringify(malicious)}];await ids.reportFile.onchange();
- const toolbar=ids.out.children[0],paper=ids.out.children[1],buttons=toolbar.querySelectorAll('button');
- assert.equal(buttons.length,5);assert.match(paper.text,/BETRIAX · INFORME CONSOLIDADO/);
- assert.match(paper.text,new RegExp(ID));assert.match(paper.text,/Interpretación del motor/);
- const details=paper.querySelectorAll('details');assert.ok(details.length);assert.ok(details.every(d=>!d.open));
- buttons[0].onclick();assert.deepEqual(printed,[true]);assert.ok(details.every(d=>!d.open));
- buttons[1].onclick();assert.equal(downloads[0].name,'Betriax-simulado-'+ID+'.html');
- const html=await downloads[0].blob.text();assert.match(html,/Content-Security-Policy/);assert.match(html,/&lt;img src=x onerror=alert\(1\)&gt;/);
- assert.match(html,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);assert.doesNotMatch(html,/<script>|<img |github_pat_FAKE_TEST_ONLY|Descargar HTML/);
- assert.match(html,/<details open>/);assert.match(html,/https:\/\/example.invalid\/test/);
- buttons[2].onclick();assert.equal(downloads[1].name,'Betriax-simulado-'+ID+'.json');
- assert.deepEqual(JSON.parse(await downloads[1].blob.text()),malicious);buttons[3].onclick();assert.equal(downloads[2].name,'Betriax-simulado-'+ID+'.csv');assert.match(await downloads[2].blob.text(),/tipo_fila.*consulta.*pais/);assert.match(await downloads[2].blob.text(),/"cobertura"/);assert.equal(calls.length,0);assert.equal(objects.size,0);
-}
-{
- const {ids,downloads}=session();
- const risky={...syntheticReport,result:{...result,entity:'=1+1',evidence:[{...evidence,entity:'  @SUM(1;2)'}]}};
- ids.reportFile.files=[{size:200,text:async()=>JSON.stringify(risky)}];await ids.reportFile.onchange();
- ids.out.children[0].querySelectorAll('button')[3].onclick();
- const csv=await downloads[0].blob.text();assert.match(csv,/"'=1\+1"/);assert.match(csv,/"'  @SUM\(1;2\)"/);
-}
-console.log('UI: 12 escenarios aprobados (dispatch y polling, empresa con consentimiento, 403, run fallido, identidad de informe, recuperación sin token, importación, GLEIF independiente, exportaciones HTML/JSON seguras y locales, impresión de detalles)');
-
-{
- const {ids,calls}=session();ids.reportFile.files=[{size:1000,text:async()=>JSON.stringify(syntheticReport)}];await ids.reportFile.onchange();
- assert.match(ids.out.text,/Grafo de evidencias/);assert.match(ids.out.text,/Cronología de evidencias/);assert.match(ids.out.text,/Recuperación de evidencia/);assert.match(ids.out.text,/SIM-1/);assert.equal(calls.length,0);
-}
-{
- const {ids,calls}=session();const review={...syntheticReport,result:{...result,review_checklist:{items:[{review:'Sanciones internacionales',coverage:'incomplete',sources:2,evidence_references:['abc'],errors:1}]}}};
- ids.reportFile.files=[{size:1000,text:async()=>JSON.stringify(review)}];await ids.reportFile.onchange();
- assert.match(ids.out.text,/Revisión de cumplimiento por categoría/);assert.match(ids.out.text,/Incompleta/);assert.match(ids.out.text,/Verificar candidatos/);assert.equal(calls.length,0);
-}
-console.log("Grafo, cronología y revisión: 9 verificaciones correctas.");
-
-{
- const {ids,calls,downloads}=session();
- const custom={...syntheticReport,result:{...result,entity:'=1+1',evidence:[{...evidence,entity:'<test> & ñ 🚀'}],unassigned_evidence:[{...evidence,record_id:'UNASSIGNED'}]}};
- ids.reportFile.files=[{size:1000,text:async()=>JSON.stringify(custom)}];await ids.reportFile.onchange();
- ids.out.children[0].querySelectorAll('button')[4].onclick();
- assert.equal(downloads[0].name,'Betriax-simulado-'+ID+'.xlsx');
- const buffer=Buffer.from(await downloads[0].blob.arrayBuffer());
- assert.equal(buffer.readUInt32LE(0),0x04034b50);
- assert.ok(buffer.includes(Buffer.from('t="inlineStr"')));
- assert.ok(buffer.includes(Buffer.from('&lt;test&gt; &amp; ñ 🚀')));
- assert.ok(buffer.includes(Buffer.from('UNASSIGNED')));
- assert.ok(!buffer.includes(Buffer.from('<f>')));
- assert.equal(calls.length,0);
- if(process.env.BETRIAX_XLSX_TEST_OUTPUT)fs.writeFileSync(process.env.BETRIAX_XLSX_TEST_OUTPUT,buffer);
-}
-console.log("Exportación XLSX local aprobada.");
+console.log('UI: '+scenarios+' escenarios aprobados.');

@@ -17,8 +17,6 @@ from betriax_core import COUNTRIES, Evidence
 ENDPOINT = "https://dns.google/resolve"
 DOCUMENTATION = "https://developers.google.com/speed/public-dns/docs/doh/json"
 QUERY_TYPES = (("NS", 2), ("MX", 15))
-MAX_BYTES = 65536
-MAX_ANSWERS = 100
 LABEL = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\Z")
 NONPUBLIC_TLDS = {"alt", "arpa", "corp", "example", "home", "internal", "invalid",
                   "lan", "local", "localhost", "onion", "private", "test"}

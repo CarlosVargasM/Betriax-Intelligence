@@ -10,7 +10,6 @@ from betriax_actions import api_request
 
 REPO="letox4/OsintHunter";REVISION="9b66033d14da803be0d3260ad1b60e9e22b73679"
 TARGET="INVENTARIO_ARBOL_OSINTHUNTER.json"
-MAX_BYTES=8*1024*1024
 SHA=re.compile(r"^[a-f0-9]{40}$")
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None

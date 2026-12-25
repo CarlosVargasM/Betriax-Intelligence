@@ -107,7 +107,6 @@ const detailValues={no_registry_candidate:'No se encontró candidato registral',
 function valueNode(value,depth=0){if(value===null||value===undefined||value==='')return el('span','No informado','muted');if(Array.isArray(value)){if(!value.length)return el('span','Sin registros','muted');const list=el('ul');for(const item of value){const li=el('li');li.append(valueNode(item,depth+1));list.append(li)}return list}if(typeof value==='object'){const t=el('table',undefined,'data-table');for(const [key,val] of Object.entries(value)){const tr=el('tr'),td=el('td');tr.append(el('th',label(key)));td.append(valueNode(val,depth+1));tr.append(td);t.append(tr)}return t}if(typeof value==='boolean')return el('span',value?'Sí':'No');if(typeof value==='string'&&/^https:\/\//i.test(value)){const n=el('span');link(n,value,value);if(n.children.length)return n}return el('span',detailValues[value]||String(value))}
 function evidence(item,target){const s=el('article',undefined,'record');s.append(el('h3',item.entity||'Evidencia'),el('small','Referencia: '+item.record_id+' · Recuperado: '+(item.retrieved_at||'No informado')));if(item.payload&&typeof item.payload==='object')s.append(valueNode(item.payload));const ref=el('p',undefined,'source-reference');link(ref,item.source_url,item.source_url);if(ref.children.length)s.append(ref);target.append(s)}
 // Derived from already-retrieved public corporate evidence, never from additional lookups.
-const GRAPH_LIMIT=Infinity, TIMELINE_LIMIT=Infinity;
 function corporateEvidenceRows(r){
  const unique=new Map();
  for(const item of r.evidence){
@@ -196,7 +195,6 @@ function renderSpatialWorkspace(r,rows,target){
  visible.forEach((name,i)=>{const angle=2*Math.PI*i/visible.length;positions.set(name,[360+245*Math.cos(angle),160+112*Math.sin(angle)])});
  for(const e of edges){const a=positions.get(e.rel[0]),b=positions.get(e.rel[2]);if(!a||!b)continue;const line=svg('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#7999bd','stroke-width':2,tabindex:0,role:'button','aria-label':e.rel.join(' ')},graph);line.onclick=()=>show(e.item);line.onkeydown=ev=>{if(ev.key==='Enter')show(e.item)};svg('title',{},line).textContent=e.rel.join(' ')}
  for(const [name,[x,y]] of positions){const g=svg('g',{tabindex:0,role:'button','aria-label':name},graph);svg('circle',{cx:x,cy:y,r:12,fill:'#25659a',stroke:'#9bd6ff'},g);svg('text',{x,y:y+25,'text-anchor':'middle','font-size':10,fill:'currentColor'},g).textContent=name.slice(0,25);svg('title',{},g).textContent=name;const select=()=>{const related=edges.filter(e=>e.rel[0]===name||e.rel[2]===name);detail.replaceChildren(el('h3',name));for(const e of related){const b=el('button',e.rel.join(' · '),'secondary');b.type='button';b.onclick=()=>show(e.item);detail.append(b)}};g.onclick=select;g.onkeydown=ev=>{if(ev.key==='Enter')select()}}
- if(names.length>visible.length)network.append(el('small','Red inicial de 24 entidades; todas las relaciones se conservan en el listado.'));
  }
  
  if(!network.children.length)network.append(el('p','Sin relaciones explícitas recuperadas.'));
@@ -207,23 +205,21 @@ function renderEvidenceGraph(r,rows,target){
  const byCategory=new Map();
  for(const item of rows){if(!byCategory.has(item.category))byCategory.set(item.category,[]);byCategory.get(item.category).push(item)}
  if(!rows.length){section.append(el('p','No hay registros atribuidos para construir el grafo. Revise el detalle de cobertura.','muted'));return}
- const branches=el('div',undefined,'graph-branches');let remaining=GRAPH_LIMIT;
+ const branches=el('div',undefined,'graph-branches');
  for(const [category,items] of byCategory){
   const branch=el('details',undefined,'graph-branch');
   branch.append(el('summary',(categoryNames[category]||category)+' · '+items.length+' registros'));
   const list=el('div',undefined,'graph-records');
-  for(const item of items.slice(0,remaining)){
+  for(const item of items){
    const card=el('article',undefined,'graph-record');
    card.append(el('h3',shortGraphText(item.entity)),el('small','Registro: '+item.record_id),sourceReference(item));
    const relation=graphRecordRelation(item);
    if(relation){const row=el('div',undefined,'graph-relation');row.append(el('span',relation[0],'relation-node'),el('span',relation[1]+' →','relation-edge'),el('span',relation[2],'relation-node'));card.append(row,el('small','Relación informada por el registro; identificación del titular consultado sin verificar.'))}
-   list.append(card);remaining--;
+   list.append(card);
   }
-  if(items.length>list.children.length)list.append(el('small',(items.length-list.children.length)+' registros adicionales en el JSON original.','muted'));
   branch.append(list);branches.append(branch);
  }
  tree.append(branches);section.append(tree);
- if(rows.length>GRAPH_LIMIT)section.append(el('p','Vista limitada a '+GRAPH_LIMIT+' registros; el JSON original conserva los restantes.','muted'));
 }
 function isoTimelineDate(value){
  if(typeof value!=='string')return null;
@@ -264,12 +260,11 @@ function renderEvidenceTimeline(rows,target){
  if(!events.length){section.append(el('p','No se dispone de fechas ISO verificables en los registros recuperados.','muted'));return}
  const sc=el('div',undefined,'scroll'),t=el('table',undefined,'graph-timeline');
  tableRow(t,['Fecha (UTC o fecha de origen)','Tipo de evento','Categoría / entidad','Registro de fuente'],true);
- for(const event of events.slice(0,TIMELINE_LIMIT)){
+ for(const event of events){
   const ref=el('div',undefined,'timeline-ref');ref.append(el('small',event.item.record_id),sourceReference(event.item));
   tableRow(t,[event.display,event.kind,(categoryNames[event.item.category]||event.item.category)+' · '+shortGraphText(event.item.entity),ref]);
  }
  sc.append(t);section.append(sc);
- if(events.length>TIMELINE_LIMIT)section.append(el('p','Vista de '+TIMELINE_LIMIT+' de '+events.length+' eventos. Los datos originales están en el JSON.','muted'));
 }
 
 function coverageSignal(c){if(!['queried','derived'].includes(c.status)||!(Number(c.unique_records)>0)||c.adverse_findings===true)return 'red';return c.identity_verified===true&&c.adverse_findings===false&&c.review_complete===true?'green':'yellow'}

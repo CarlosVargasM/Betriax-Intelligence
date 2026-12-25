@@ -25,7 +25,7 @@
 <section id="finPanel">
 <h2>Flujos financieros de organizaciones</h2>
 <p>Compruebe importes, referencias y patrones de relaciones a partir de un CSV con los campos requeridos.</p>
-<details><summary>Esquema del CSV</summary><p>Encabezado obligatorio: <code>date,reference,from_org,to_org,amount,currency</code>. Fechas ISO (AAAA-MM-DD), importes positivos con punto decimal y hasta dos decimales, moneda de tres letras. Organización: código <code>ORG-</code> seguido de caracteres alfanuméricos o guiones. Referencia: código opaco de máximo 40 caracteres. Máximo 10.000 registros, 2 MiB. No admite columnas adicionales.</p></details>
+<details><summary>Esquema del CSV</summary><p>Encabezado obligatorio: <code>date,reference,from_org,to_org,amount,currency</code>. Fechas ISO (AAAA-MM-DD), importes positivos con punto decimal y hasta dos decimales, moneda de tres letras. Organización y referencia: cualquier nombre o código no vacío, sin caracteres de control. Sin límite de registros ni de tamaño. No admite columnas adicionales.</p></details>
 
 <label>Archivo CSV <input type="file" id="csvFile" accept=".csv,text/csv"></label>
 <div class="actions"><button id="runFin" type="button" disabled>Analizar CSV</button><button id="demoFin" type="button" class="secondary">Probar con datos ficticios</button><button id="clearFin" type="button" class="secondary">Limpiar</button></div>
@@ -46,7 +46,7 @@
 <section id="imagePanel" hidden>
 <h2>Integridad estructural de imágenes PNG y JPEG</h2><p>Revise la firma, dimensiones, bloques o marcadores y huella SHA-256 de una imagen aportada. No se visualiza ni transmite su contenido.</p>
 
-<label>Imagen PNG o JPEG (máx. 10 MiB)<input type="file" id="imageFile" accept=".png,.jpg,.jpeg,image/png,image/jpeg"></label>
+<label>Imagen PNG o JPEG<input type="file" id="imageFile" accept=".png,.jpg,.jpeg,image/png,image/jpeg"></label>
 <div class="actions"><button id="runImage" type="button">Revisar estructura</button><button id="clearImage" class="secondary" type="button">Limpiar</button></div>
 <p id="imageStatus" class="status" role="status"></p><div id="imageOut"></div>
 <p class="notice">La estructura válida no acredita autenticidad. Los datos posteriores a IEND/EOI o anomalías requieren revisión y no demuestran manipulación maliciosa. No se extraen metadatos personales.</p>
@@ -63,7 +63,6 @@
 <script id="analysis-core">
 'use strict';
 const BetriaxLocal=(()=>{
-  const MAX_CSV_BYTES=Infinity, MAX_DOCUMENT_BYTES=Infinity, MAX_ROWS=Infinity;
   const HEADERS=['date','reference','from_org','to_org','amount','currency'];
   const ORG=/^[^\u0000-\u001f\u007f]+$/u, REF=/^[^\u0000-\u001f\u007f]+$/u;
   function parseCSV(text){
@@ -310,7 +309,7 @@ function inspectJpegStructure(bytes){
     const af=inspectFormat(a),bf=inspectFormat(b),[ah,bh]=await Promise.all([sha256(a),sha256(b)]);
     return {format:'betriax-local-document-v1',a:{bytes:a.length,sha256:ah,type:af.type,pdf_structure:structuralPdf(a,af.type)},b:{bytes:b.length,sha256:bh,type:bf.type,pdf_structure:structuralPdf(b,bf.type)},same_hash:ah===bh,text_comparison:af.text!==null&&bf.text!==null?lineCompare(af.text,bf.text):{available:false,reason:'Comparación por líneas no disponible para archivos binarios.'},notes:['La firma inicial no verifica la validez estructural del formato.','La huella permite comparar bytes; no prueba origen, autoría, autenticidad o alteración deliberada.','No se realiza OCR, extracción de contenido PDF/Office ni reconstrucción de texto eliminado.']};
   }
-  return Object.freeze({inspectPng,inspectImage,inspectPdfStructure,inspectJpegStructure,contrastHypotheses,MAX_CSV_BYTES,MAX_DOCUMENT_BYTES,parseCSV,analyzeTransactions,inspectFormat,lineCompare,compareDocuments});
+  return Object.freeze({inspectPng,inspectImage,inspectPdfStructure,inspectJpegStructure,contrastHypotheses,parseCSV,analyzeTransactions,inspectFormat,lineCompare,compareDocuments});
 })();
 </script>
 <script id="analysis-ui">
@@ -341,7 +340,7 @@ $('clearFin').onclick=()=>{$('csvFile').value='';resetFin()};$('clearDoc').oncli
 $('demoFin').onclick=()=>{resetFin();renderFinance(BetriaxLocal.analyzeTransactions(sampleCSV));stat('finStatus','Demostración con códigos empresariales ficticios.')};
 $('runFin').onclick=async()=>{const file=$('csvFile').files[0];if(!file)return;const generation=++finGeneration;$('finOut').replaceChildren();stat('finStatus','Procesando localmente…');try{const arr=await file.arrayBuffer();const report=BetriaxLocal.analyzeTransactions(new TextDecoder('utf-8',{fatal:true}).decode(arr));if(generation!==finGeneration)return;renderFinance(report);stat('finStatus','Análisis local completado.')}catch(e){if(generation===finGeneration)stat('finStatus',e.message,true)}};
 $('demoDoc').onclick=async()=>{resetDoc();const generation=++docGeneration;try{const enc=new TextEncoder(),report=await BetriaxLocal.compareDocuments(enc.encode('Informe corporativo ficticio\nPeriodo: 2026\nMonto: 500\n'),enc.encode('Informe corporativo ficticio\nPeriodo: 2026\nMonto: 510\n'));if(generation!==docGeneration)return;renderDocs(report);stat('docStatus','Demostración con dos versiones ficticias.')}catch(e){if(generation===docGeneration)stat('docStatus',e.message,true)}};
-$('runDoc').onclick=async()=>{const a=$('fileA').files[0],b=$('fileB').files[0];if(!a||!b)return;const generation=++docGeneration;$('docOut').replaceChildren();stat('docStatus','Calculando huellas localmente…');try{if(a.size>BetriaxLocal.MAX_DOCUMENT_BYTES||b.size>BetriaxLocal.MAX_DOCUMENT_BYTES)throw Error('Cada archivo debe ser de hasta 10 MiB.');const report=await BetriaxLocal.compareDocuments(new Uint8Array(await a.arrayBuffer()),new Uint8Array(await b.arrayBuffer()));if(generation!==docGeneration)return;renderDocs(report);stat('docStatus','Comparación local completada.')}catch(e){if(generation===docGeneration)stat('docStatus',e.message,true)}};
+$('runDoc').onclick=async()=>{const a=$('fileA').files[0],b=$('fileB').files[0];if(!a||!b)return;const generation=++docGeneration;$('docOut').replaceChildren();stat('docStatus','Calculando huellas localmente…');try{const report=await BetriaxLocal.compareDocuments(new Uint8Array(await a.arrayBuffer()),new Uint8Array(await b.arrayBuffer()));if(generation!==docGeneration)return;renderDocs(report);stat('docStatus','Comparación local completada.')}catch(e){if(generation===docGeneration)stat('docStatus',e.message,true)}};
 $('tabImage').onclick=()=>showMode('Image');$('tabAch').onclick=()=>showMode('Ach');
 let imageGeneration=0;function clearImage(){imageGeneration++;$('imageOut').replaceChildren();stat('imageStatus','')}
 $('imageFile').onchange=clearImage;

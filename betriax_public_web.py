@@ -45,7 +45,7 @@ def adverse_query(entity):
         raise ValueError("Corporate name required")
     phrase = " ".join(unicodedata.normalize("NFKC", entity).split())
     if not phrase.strip() or not any(c.isalpha() for c in phrase):
-        raise ValueError("Corporate name must be 3–180 characters")
+        raise ValueError("Corporate name must contain at least one letter")
     if any(c in phrase for c in ('"', '\\')) or any(unicodedata.category(c).startswith("C") for c in phrase):
         raise ValueError("Unsupported quotation or control character in corporate name")
     return '"' + phrase + '" (' + " OR ".join(ADVERSE_TERMS) + ")"
