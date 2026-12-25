@@ -24,13 +24,13 @@ def run_investigation(data, sources):
     entity, country = data.get("entity"), data.get("country")
     kind = data.get("subject_type", "company")
     news = data.get("include_news", kind == "company")
-    if not isinstance(entity, str) or not 1 <= len(entity.strip()) <= 180:
+    if not isinstance(entity, str) or not entity.strip():
         raise ValueError("Nombre inválido")
     if not isinstance(country, str) or country not in COUNTRIES or kind not in ("company", "person") or not isinstance(news, bool):
         raise ValueError("País, tipo o noticias inválidos")
     for key in ("supplier_rut", "subject_id"):
         item = data.get(key)
-        if item is not None and (not isinstance(item, str) or not 1 <= len(item.strip()) <= 100):
+        if item is not None and (not isinstance(item, str) or not item.strip()):
             raise ValueError("Identificador inválido")
     if (kind == "person" and data.get("supplier_rut") is not None) or (kind == "company" and data.get("subject_id") is not None):
         raise ValueError("Identificador incompatible con el tipo")
