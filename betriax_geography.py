@@ -23,7 +23,7 @@ def _text(value, limit):
     if any(ord(c) < 32 or ord(c) == 127 for c in value):
         return None
     value = value.strip()
-    return value if 0 < len(value) <= limit else None
+    return value if len(value) > 0 else None
 
 
 def _location(address):
