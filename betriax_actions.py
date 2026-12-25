@@ -17,7 +17,6 @@ REPORT_FORMAT = "betriax-actions-report-v1"
 REPORT_BRANCH = "betriax-reports"
 REPORT_REPOSITORY = "CarlosVargasM/Betriax-Intelligence"
 API_ROOT = "https://api.github.com/repos/" + REPORT_REPOSITORY
-MAX_REPORT_SIZE = 900_000
 
 
 def validate_report_id(report_id):
@@ -156,8 +155,6 @@ def publish_report_file(report_file, *, report_id, mode, confirm_public, token, 
     if not token:
         raise ValueError("GitHub Actions no proporcionó credenciales de publicación")
     report_file = Path(report_file)
-    if report_file.stat().st_size > MAX_REPORT_SIZE:
-        raise ValueError("El informe excede el límite de publicación de 900 KB; consulte el artefacto")
     report_bytes = report_file.read_bytes()
     try:
         report = json.loads(report_bytes)
