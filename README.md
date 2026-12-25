@@ -84,36 +84,19 @@ Los argumentos aceptados corresponden al motor integrado. ChileCompra requiere e
 ticket configurado en el entorno y un RUT de proveedor aportado y verificado.
 No se aceptan rutas de archivos desde el formulario web. El servicio escucha solamente
 en loopback, no registra consultas y no está diseñado para exposición pública.
-GitHub Pages no ejecuta Python: inicia el motor mediante GitHub Actions.
-El servidor local es exclusivamente una opción de desarrollo; no constituye
-un despliegue de backend público ni es necesario para la operación en GitHub.
+GitHub Pages no ejecuta Python. Las consultas de usuarios deben utilizar el motor desplegado; GitHub Actions se reserva para pruebas de desarrollo.
 
 Pruebas: `python3 -m unittest discover -p 'test_betriax_*.py' -v` incluye
 peticiones HTTP al servidor con fuentes simuladas y regresión del motor.
 
 
-## Ejecución íntegramente en GitHub (sin servidor privado)
+## Ejecución de consultas
 
-1. Abra [Betriax Compliance](https://carlosvargasm.github.io/Betriax-Intelligence/).
-2. La interfaz ya no solicita un token personal de GitHub. La conexión directa al motor está pendiente de implementación y validación.
+La interfaz web utiliza el motor desplegado para consultas de usuarios, sin solicitar un token personal de GitHub. La conectividad efectiva del despliegue debe verificarse. GitHub conserva el código y GitHub Actions ejecuta pruebas de desarrollo, no consultas de usuarios.
 
-3. Seleccione un caso ficticio o una empresa pública. El motor realiza la
-   consulta asíncronamente en GitHub Actions, con un identificador único.
-   El navegador consulta el informe publicado y presenta resultados y fuentes.
-4. El flujo manual original sigue disponible como respaldo:
-   [Investigación integrada](https://github.com/CarlosVargasM/Betriax-Intelligence/actions/workflows/betriax-github-investigation.yml).
-   El artefacto ZIP contiene un JSON que puede abrirse desde la interfaz.
+### Tratamiento de información
 
-### Protección de información
-
-El repositorio y la rama `betriax-reports` son públicos. Los informes publicados
-pueden permanecer en el historial Git aunque se eliminen de la rama actual.
-No ingrese información reservada ni personas reales. Una consulta de empresa
-pública con publicación del resultado requiere confirmación explícita del operador.
-Las demostraciones utilizan solo datos ficticios. No se configura ninguna
-credencial del navegador en el código del sitio ni se guarda en almacenamiento
-persistente; se transmite solo a la API oficial de GitHub. El flujo no requiere
-servidor privado. Las credenciales de GitHub no se deben compartir con terceros.
+La información pública no se clasifica como confidencial por su origen. Los resultados se entregan al usuario sin publicación automática en ramas públicas. Las credenciales y la información expresamente confidencial conservan sus protecciones correspondientes.
 
 Las fuentes que dependen de exportaciones autorizadas o credenciales propias
 permanecen sin conexión si estas no están disponibles. La información de GLEIF
