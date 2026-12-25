@@ -91,7 +91,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(415, {"error": "Se requiere JSON"})
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if not 1 <= length <= 8192:
+            if length < 1:
                 raise ValueError("Tamaño inválido")
             data = json.loads(self.rfile.read(length))
             result = run_investigation(data, self.server.sources)
