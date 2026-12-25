@@ -12,14 +12,14 @@ def private_directory(path):
     return p
 
 def import_document(directory,filename,origin,source,authorization_reference=None):
-    root=private_directory(directory)
+    root=Path(directory).resolve() if origin=="public_disclosure" else private_directory(directory)
     if Path(filename).name!=filename:raise ValueError("Filename only")
     if origin not in {"company_due_diligence","commercial_provider","bank","public_disclosure"}:raise ValueError("Origin")
     if origin!="public_disclosure" and not authorization_reference:raise PermissionError("Authorization required")
     fd=os.open(root/filename,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
     with os.fdopen(fd,"rb") as f:
         s=os.fstat(f.fileno())
-        if not stat.S_ISREG(s.st_mode) or s.st_uid!=os.getuid() or s.st_mode & 0o077:raise PermissionError("Owner-only regular file required")
+        if not stat.S_ISREG(s.st_mode) or (origin!="public_disclosure" and (s.st_uid!=os.getuid() or s.st_mode & 0o077)):raise PermissionError("Owner-only regular file required")
         data=f.read()
     suffix=Path(filename).suffix.lower()
     if suffix==".json": rows=json.loads(data)
@@ -49,7 +49,7 @@ def import_document(directory,filename,origin,source,authorization_reference=Non
     return records
 
 def public_summary(review):
-    return {"status":"financial_review_available","restricted_observations":sum(r["confidential"] for r in review["financial_observations"]),"scope":"Values and comparisons withheld; authorized local report only"}
+    return {"status":"financial_review_available","financial_observations":[r for r in review["financial_observations"] if not r["confidential"]],"restricted_observations":sum(r["confidential"] for r in review["financial_observations"]),"scope":"Public disclosures included; confidential observations withheld"}
 
 def save_private_report(directory,filename,report):
     root=private_directory(directory)
