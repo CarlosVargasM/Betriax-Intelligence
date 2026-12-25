@@ -20,8 +20,7 @@ def import_document(directory,filename,origin,source,authorization_reference=Non
     with os.fdopen(fd,"rb") as f:
         s=os.fstat(f.fileno())
         if not stat.S_ISREG(s.st_mode) or s.st_uid!=os.getuid() or s.st_mode & 0o077:raise PermissionError("Owner-only regular file required")
-        data=f.read(10_000_001)
-    if len(data)>10_000_000:raise ValueError("Document too large")
+        data=f.read()
     suffix=Path(filename).suffix.lower()
     if suffix==".json": rows=json.loads(data)
     elif suffix==".csv":rows=list(csv.DictReader(io.StringIO(data.decode("utf-8-sig"))))
@@ -33,7 +32,6 @@ def import_document(directory,filename,origin,source,authorization_reference=Non
         wb=load_workbook(io.BytesIO(data),read_only=True,data_only=False,keep_links=False)
         try:
             sheet=wb.active
-            if sheet.max_row>10001 or sheet.max_column>30:raise ValueError("Workbook limits")
             it=sheet.iter_rows(values_only=True)
             headers=next(it)
             if len(set(headers))!=len(headers) or not {"metric","period","currency","value"}.issubset(headers):raise ValueError("Invalid headers")
@@ -43,7 +41,7 @@ def import_document(directory,filename,origin,source,authorization_reference=Non
                 if any(v is not None for v in values):rows.append(dict(zip(headers,values)))
         finally:wb.close()
     else:raise ValueError("Supported structured formats: CSV, JSON, XLSX")
-    if not isinstance(rows,list) or len(rows)>10000:raise ValueError("Invalid rows")
+    if not isinstance(rows,list):raise ValueError("Invalid rows")
     digest=sha256(data).hexdigest()
     records=[]
     for row in rows:
