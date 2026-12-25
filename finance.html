@@ -65,7 +65,7 @@
 const BetriaxLocal=(()=>{
   const MAX_CSV_BYTES=Infinity, MAX_DOCUMENT_BYTES=Infinity, MAX_ROWS=Infinity;
   const HEADERS=['date','reference','from_org','to_org','amount','currency'];
-  const ORG=/^ORG-[A-Z0-9][A-Z0-9-]{0,23}$/, REF=/^[A-Z0-9][A-Z0-9_-]{0,39}$/;
+  const ORG=/^[^\u0000-\u001f\u007f]+$/u, REF=/^[^\u0000-\u001f\u007f]+$/u;
   function parseCSV(text){
     if(typeof text!=='string'||new TextEncoder().encode(text).length>MAX_CSV_BYTES)throw Error('CSV fuera del límite de 2 MiB.');
     if(text.startsWith('\uFEFF'))text=text.slice(1);
@@ -82,7 +82,7 @@ const BetriaxLocal=(()=>{
       else if(state==='closed')throw Error('CSV mal formado cerca de línea '+physical+'.');
       else if(ch==='"'){if(field!=='')throw Error('Comillas inesperadas cerca de línea '+physical+'.');state='quoted'}
       else field+=ch;
-      if(field.length>256)throw Error('Campo demasiado largo en CSV.');
+
     }
     if(state==='quoted')throw Error('Comillas sin cerrar.');
     if(field!==''||row.length||state==='closed')pushRow();
@@ -93,9 +93,9 @@ const BetriaxLocal=(()=>{
       if(r.length!==HEADERS.length)fail();
       const [date,reference,from,to,amount,currency]=r;
       const dt=new Date(date+'T00:00:00Z');
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(dt.valueOf())||dt.toISOString().slice(0,10)!==date||!REF.test(reference)||!ORG.test(from)||!ORG.test(to)||!/^[A-Z]{3}$/.test(currency)||!/^\d{1,10}(?:\.\d{1,2})?$/.test(amount))fail();
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(dt.valueOf())||dt.toISOString().slice(0,10)!==date||!REF.test(reference)||!ORG.test(from)||!ORG.test(to)||!/^[A-Z]{3}$/.test(currency)||!/^\d+(?:\.\d{1,2})?$/.test(amount))fail();
       const [whole,fraction='']=amount.split('.'),minor=Number(whole)*100+Number(fraction.padEnd(2,'0'));
-      if(!Number.isSafeInteger(minor)||minor<=0||minor>100000000000)fail();
+      if(!Number.isSafeInteger(minor)||minor<=0)fail();
       return {date,reference,from,to,minor,currency,record:n}
     });
   }
@@ -134,11 +134,11 @@ const BetriaxLocal=(()=>{
     outer:for(const e of edges.values()){
       const {from:a,to:b,currency:c}=e;if(a===b||b<a)continue;
       for(const d of adj.get(JSON.stringify([c,b]))||[]){
-        if(++explored>100000){cycleScanComplete=false;break outer}
+        ++explored;
         if(d===a||d===b||d<a)continue;
         const bc=edges.get(JSON.stringify([c,b,d])),da=edges.get(JSON.stringify([c,d,a]));
         if(da){
-          if(cycles.length===100){cycleScanComplete=false;break outer}
+          
           cycles.push({currency:c,organizations:[a,b,d,a],records:[...e.records,...bc.records,...da.records]});
         }
       }
@@ -183,7 +183,7 @@ const BetriaxLocal=(()=>{
 /* BEGIN GENERATED INTEGRITY MODULE */
 /* Browser-local, bounded structural checks. No decoding, network, or extraction. */
 function inspectPdfStructure(bytes){
-  if(!(bytes instanceof Uint8Array)||bytes.length>10*1024*1024||bytes.length<9)throw Error('Seleccione un PDF de hasta 10 MiB.');
+  if(!(bytes instanceof Uint8Array)||bytes.length<9)throw Error('Seleccione un PDF válido.');
   // Only inspect narrowly bounded header, tail and referenced xref location.
   // Avoid exporting any source bytes, text, object metadata or identifiers.
   const ascii=(a,b)=>{let s='';for(let i=a;i<Math.min(bytes.length,b);i++)s+=String.fromCharCode(bytes[i]);return s};
@@ -229,7 +229,7 @@ function inspectPdfStructure(bytes){
 }
 
 function inspectJpegStructure(bytes){
-  if(!(bytes instanceof Uint8Array)||bytes.length>10*1024*1024||bytes.length<4)throw Error('Seleccione un JPEG de hasta 10 MiB.');
+  if(!(bytes instanceof Uint8Array)||bytes.length<4)throw Error('Seleccione un JPEG válido.');
   if(bytes[0]!==0xff||bytes[1]!==0xd8)throw Error('Firma SOI JPEG no reconocida.');
   const sof=new Set([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf]);
   let p=2,segments=1,scans=0,restarts=0,frames=0,entropy=false,width=null,height=null,components=null,progressive=false,ended=false;
@@ -299,8 +299,8 @@ function inspectJpegStructure(bytes){
   async function inspectImage(bytes){if(bytesMatch(bytes,0,[0xff,0xd8])){const result=inspectJpegStructure(bytes);return {...result,sha256:await sha256(bytes)}}return inspectPng(bytes)}
   function structuralPdf(bytes,type){if(!type.startsWith("PDF"))return null;try{return inspectPdfStructure(bytes)}catch(e){return {format:"PDF",findings:[e.message],notes:["No se pudo revisar completamente la estructura aparente."]}}}
   function contrastHypotheses(hypotheses,rows){
-    if(!Array.isArray(hypotheses)||hypotheses.length!==2||hypotheses.some(h=>typeof h!=='string'||!h.trim()||h.length>120)||hypotheses[0].trim()===hypotheses[1].trim())throw Error('Ingrese dos hipótesis distintas.');
-    if(!Array.isArray(rows)||rows.length<1||rows.length>50)throw Error('Ingrese de 1 a 50 evidencias.');
+    if(!Array.isArray(hypotheses)||hypotheses.length!==2||hypotheses.some(h=>typeof h!=='string'||!h.trim())||hypotheses[0].trim()===hypotheses[1].trim())throw Error('Ingrese dos hipótesis distintas.');
+    if(!Array.isArray(rows)||rows.length<1)throw Error('Ingrese al menos una evidencia.');
     const allowed=['supports','contradicts','neutral','unknown'],seen=new Set(),counts=hypotheses.map(()=>({supports:0,contradicts:0,neutral:0,unknown:0}));
     for(const row of rows){if(!/^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(row.ref)||seen.has(row.ref)||!Array.isArray(row.assessments)||row.assessments.length!==2||row.assessments.some(v=>!allowed.includes(v)))throw Error('Referencia duplicada o valoración inválida.');seen.add(row.ref);row.assessments.forEach((v,i)=>counts[i][v]++)}
     return {hypotheses: hypotheses.map((label,i)=>({label,...counts[i]})),evidence:rows,notes:['Valoraciones manuales no ponderadas, no estimaciones de probabilidad.','No se determina identidad, causalidad, culpabilidad ni riesgo automáticamente.','Una hipótesis con menos contradicciones no queda demostrada.']};
