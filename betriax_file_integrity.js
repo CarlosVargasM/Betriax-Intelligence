@@ -1,6 +1,6 @@
 /* Browser-local, bounded structural checks. No decoding, network, or extraction. */
 function inspectPdfStructure(bytes){
-  if(!(bytes instanceof Uint8Array)||bytes.length>10*1024*1024||bytes.length<9)throw Error('Seleccione un PDF de hasta 10 MiB.');
+  if(!(bytes instanceof Uint8Array)||bytes.length<9)throw Error('Seleccione un PDF válido.');
   // Only inspect narrowly bounded header, tail and referenced xref location.
   // Avoid exporting any source bytes, text, object metadata or identifiers.
   const ascii=(a,b)=>{let s='';for(let i=a;i<Math.min(bytes.length,b);i++)s+=String.fromCharCode(bytes[i]);return s};
@@ -46,7 +46,7 @@ function inspectPdfStructure(bytes){
 }
 
 function inspectJpegStructure(bytes){
-  if(!(bytes instanceof Uint8Array)||bytes.length>10*1024*1024||bytes.length<4)throw Error('Seleccione un JPEG de hasta 10 MiB.');
+  if(!(bytes instanceof Uint8Array)||bytes.length<4)throw Error('Seleccione un JPEG válido.');
   if(bytes[0]!==0xff||bytes[1]!==0xd8)throw Error('Firma SOI JPEG no reconocida.');
   const sof=new Set([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf]);
   let p=2,segments=1,scans=0,restarts=0,frames=0,entropy=false,width=null,height=null,components=null,progressive=false,ended=false;
