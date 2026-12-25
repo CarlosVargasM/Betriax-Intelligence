@@ -58,8 +58,8 @@ def fetch_canada(url):
     })
     with build_opener(OfficialRedirect()).open(request, timeout=40) as response:
         validate_url(response.geturl())
-        raw = response.read(MAX_BYTES + 1)
-    if not raw or len(raw) > MAX_BYTES:
+        raw = response.read()
+    if not raw:
         raise ValueError("Empty/oversized Canadian sanctions XML")
     return raw
 
@@ -71,7 +71,7 @@ def _record_id(fields):
     return "CA-GAC-" + digest
 
 def parse_canada(raw, *, min_rows=MIN_ROWS):
-    if not isinstance(raw, bytes) or not raw or len(raw) > MAX_BYTES:
+    if not isinstance(raw, bytes) or not raw:
         raise ValueError("Invalid Canadian sanctions XML size")
     # The current official XML is UTF-8. Reject declarations before parsing.
     content = raw.decode("utf-8-sig")
@@ -80,7 +80,7 @@ def parse_canada(raw, *, min_rows=MIN_ROWS):
     root = ET.fromstring(content)
     if root.tag != "data-set":
         raise ValueError("Unexpected Canadian sanctions XML root")
-    if not min_rows <= len(root) <= MAX_ROWS:
+    if len(root) < min_rows:
         raise ValueError("Unexpected Canadian sanctions XML record count")
     counts = {"source_rows": len(root), "organization_rows": 0,
               "person_rows_excluded": 0, "vessel_rows_excluded": 0,
@@ -162,11 +162,10 @@ class CanadaSanctionsConnector:
             "source_sha256": hashlib.sha256(raw).hexdigest(),
             "source_publication_date": None, "retrieved_at": retrieved,
             "matching_designations": len(matches),
-            "status": ("result_truncated" if len(matches) > MATCH_LIMIT else
-                       "partial_ambiguous_records" if counts["ambiguous_rows_excluded"] else "completed"),
-            "max_returned_designations": MATCH_LIMIT, "country_filter": False,
+            "status": ("partial_ambiguous_records" if counts["ambiguous_rows_excluded"] else "completed"),
+            "max_returned_designations": None, "country_filter": False,
         })
-        for identifier, row, matched in sorted(matches)[:MATCH_LIMIT]:
+        for identifier, row, matched in sorted(matches):
             yield Evidence(self.country, self.category, entity, CA_SOURCE, identifier, {
                 "source_name": self.name, "source_page": CA_PAGE,
                 "source_record_id": identifier, "source_record_id_is_derived": True,
