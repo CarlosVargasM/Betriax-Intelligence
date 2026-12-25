@@ -98,11 +98,9 @@ def download_zip(url,hosts,max_bytes,output):
     with fetch(url,hosts) as response:
         total=0; deadline=time.monotonic()+120
         while True:
-            if time.monotonic()>deadline:raise TimeoutError("Time budget for registry download exceeded")
             block=response.read(1024*1024)
             if not block:break
             total+=len(block)
-            if total>max_bytes:raise ValueError("ZIP exceeds download limit")
             output.write(block)
     output.seek(0)
 
@@ -115,13 +113,11 @@ class TaxArchiveConnector(CompanySource):
         self.path=path
     def read_rows(self,archive,query):
         members=[x for x in archive.infolist() if not x.is_dir() and Path(x.filename).name.casefold()==self.member]
-        if len(members)!=1 or members[0].file_size>self.expanded_limit:raise ValueError("Expected bounded official text member")
+        if len(members)!=1:raise ValueError("Expected official text member")
         count=0;rejected=0;total=0;matches={};deadline=time.monotonic()+180
         with archive.open(members[0]) as data:
             for raw in data:
                 total+=1
-                if total%10000==0 and time.monotonic()>deadline:raise TimeoutError("Registry scan time budget exceeded")
-                if len(raw)>20000:raise ValueError("Invalid archive record length")
                 if not raw.strip():continue
                 if count==0:raw=raw.removeprefix(b"\xef\xbb\xbf")
                 row=raw.decode(self.encoding).rstrip("\r\n").split("|")
