@@ -57,6 +57,10 @@ let scenarios=0;
 { // no user credentials or GitHub Actions as an engine
   assert.doesNotMatch(page,/github_pat|api\.github\.com|workflow_dispatch|id="token"/);scenarios++;
 }
+{ // the web engine runs with publish_report=False, so the page must not claim that it saves reports
+  assert.match(fs.readFileSync('betriax_cloud.py','utf8'),/publish_report=False/);
+  assert.doesNotMatch(page,/informes nuevos se guardan/i);assert.match(page,/no se guardan: descargue el informe/);scenarios++;
+}
 { // integral investigation through the same-origin engine
   const {ids,calls}=session();ids.entity.value='  Empresa ficticia ';ids.procurementYear.value='2003';
   await ids.search.onsubmit(event);
