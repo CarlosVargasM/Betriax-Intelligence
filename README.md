@@ -133,3 +133,6 @@ El informe consolidado permite descargar HTML y JSON y exportar PDF mediante imp
 ### Módulos visuales y análisis local
 
 El informe incorpora grafo de referencias y cronología. Los módulos locales de finanzas y comparación de documentos están en finance.html; requieren archivos autorizados, no los envían al servidor ni al repositorio. El motor consulta organizaciones públicas de GitHub y grupos de GitLab sin concluir identidad corporativa; no equivale a ejecutar el catálogo integral Sherlock. cobertura.html documenta los límites por fuente y familia funcional.
+
+
+La información financiera pública o no confidencial se importa y se incorpora al informe sin clasificación automática por origen ni obligación de salida privada. La confidencialidad explícita se conserva cuando corresponda.
