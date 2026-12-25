@@ -21,10 +21,8 @@ class ChileProcurementArchive:
             with urlopen(self.url,timeout=90) as r:
                 while chunk:=r.read(1024*1024):
                     total+=len(chunk)
-                    if total>250*1024**2:raise ValueError("Download limit")
                     f.write(chunk)
             with zipfile.ZipFile(f) as z:
-                if sum(m.file_size for m in z.infolist())>2*1024**3:raise ValueError("Expanded limit")
                 for m in z.infolist():
                     if not m.filename.lower().endswith(".csv"):continue
                     with z.open(m) as raw:
