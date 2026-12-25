@@ -32,3 +32,12 @@ class OpenSanctionsTests(unittest.TestCase):
             connector = OpenSanctionsConnector("CL",path)
             self.assertEqual(len(list(connector.search("Example Ltd"))),1)
             self.assertEqual(connector.coverage_detail["overlapping_records_skipped"],1)
+
+    def test_more_than_100_matches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"sample.jsonl"
+            base={"schema":"Company","properties":{"name":["Synthetic Ltd"],"topics":["sanction"]}}
+            path.write_text("\n".join(json.dumps(dict(base,id=str(i))) for i in range(101)))
+            connector=OpenSanctionsConnector("CL",path)
+            self.assertEqual(len(list(connector.search("Synthetic Ltd"))),101)
+            self.assertEqual(connector.coverage_detail["status"],"completed")
