@@ -20,7 +20,6 @@ class SherlockInstitutionalConnector:
         self.coverage_detail={}
     def search(self,entity):
         self.coverage_detail={"scope":"declared institutional URLs in supplied Sherlock export only","identity_verified":False,"live_validated":False}
-        if self.path.stat().st_size>10_000_000:raise ValueError("Export too large")
         seen=set()
         with self.path.open(encoding="utf-8-sig",newline="") as f:
             reader=csv.DictReader(f)

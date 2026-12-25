@@ -20,10 +20,7 @@ CA_SOURCE = "https://www.international.gc.ca/world-monde/assets/office_docs/inte
 CA_PAGE = "https://www.international.gc.ca/world-monde/international_relations-relations_internationales/sanctions/consolidated-consolide.aspx?lang=eng"
 CA_CATALOGUE = "https://open.canada.ca/data/en/dataset/ab076f2e-94b1-4039-bb3d-58002deb826d"
 CA_HOSTS = {"www.international.gc.ca", "international.gc.ca"}
-MAX_BYTES = 8 * 1024 * 1024
 MIN_ROWS = 1000
-MAX_ROWS = 100000
-MATCH_LIMIT = 100
 FIELDS = {
     "name": "EntityOrShip-EntiteOuNavire",
     "last": "LastName-NomDeFamille",

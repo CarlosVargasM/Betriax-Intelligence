@@ -12,7 +12,6 @@ from urllib.request import Request, urlopen
 from betriax_core import Evidence
 
 SBS_URL = "https://www.sbs.gob.pe/app/pp/empresasweb/Paginas/EmpCaptarDep.aspx"
-MAX_BYTES = 4_000_000
 # The list has a separate COOPAC section with a different, members-only scope.
 # Do not treat those entities as authorized to collect deposits from the public.
 _GROUPS = {

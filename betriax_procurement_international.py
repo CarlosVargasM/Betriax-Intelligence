@@ -17,7 +17,6 @@ from betriax_core import Evidence, normalize
 PE_API = "https://contratacionesabiertas.oece.gob.pe/api/v1/records"
 PE_HOSTS = {"contratacionesabiertas.oece.gob.pe", "contratacionesabiertas.osce.gob.pe"}
 CN_HOSTS = {"www.ccgp.gov.cn", "ccgp.gov.cn"}
-MAX_BYTES = 20 * 1024 * 1024
 
 def validate_url(url, hosts, prefix=None):
     p = urlsplit(url)

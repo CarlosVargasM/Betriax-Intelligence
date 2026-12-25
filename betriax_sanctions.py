@@ -23,8 +23,6 @@ SOURCES = (
     ("ONU Consejo de Seguridad", UN, "un", "https://main.un.org/securitycouncil/en/content/un-sc-consolidated-list"),
     ("Reino Unido FCDO", UK, "uk", "https://www.gov.uk/government/publications/the-uk-sanctions-list"),
 )
-MAX_SOURCE_BYTES = 128 * 1024 * 1024
-MATCH_RESULT_LIMIT = 100
 
 
 @dataclass

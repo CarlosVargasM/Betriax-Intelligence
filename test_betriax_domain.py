@@ -97,7 +97,10 @@ class DomainTests(unittest.TestCase):
                 _parse_reply(reply, DOMAIN, "NS", 2)
         self.assertEqual(_parse_reply(response(2, tc=True), DOMAIN, "NS", 2)[1]["status"], "truncated")
         self.assertEqual(_parse_reply(response(2, status=2), DOMAIN, "NS", 2)[1]["status"], "dns_error")
-        self.assertEqual(_parse_reply(response(2, [rr(2, "ns.example.net")] * 101), DOMAIN, "NS", 2)[1]["status"], "answer_limit_or_invalid")
+        # Every returned record is kept: the former 100-answer ceiling was removed.
+        records, detail = _parse_reply(response(2, [rr(2, f"ns{i}.example.net") for i in range(101)]), DOMAIN, "NS", 2)
+        self.assertEqual(detail["status"], "records")
+        self.assertEqual(len(records), 101)
 
     def test_scope_only_ns_mx(self):
         for kind in ("A", "AAAA", "TXT", "ANY"):
@@ -105,7 +108,7 @@ class DomainTests(unittest.TestCase):
                 _query_url(DOMAIN, kind)
 
     @patch("betriax_domain.build_opener")
-    def test_bounded_response(self, opener):
+    def test_large_malformed_response_rejected_without_truncation(self, opener):
         response_obj = Mock()
         response_obj.__enter__ = Mock(return_value=response_obj)
         response_obj.__exit__ = Mock(return_value=None)
@@ -113,7 +116,7 @@ class DomainTests(unittest.TestCase):
         opener.return_value.open.return_value = response_obj
         with self.assertRaises(ValueError):
             _fetch_json(_query_url(DOMAIN, "NS"))
-        response_obj.read.assert_called_once_with(65537)
+        response_obj.read.assert_called_once_with()
         self.assertEqual(opener.return_value.open.call_args.kwargs["timeout"], 12)
 
 

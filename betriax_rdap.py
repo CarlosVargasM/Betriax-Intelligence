@@ -13,7 +13,6 @@ from betriax_core import Evidence,COUNTRIES
 BOOTSTRAP="https://data.iana.org/rdap/dns.json"
 ALLOWED_EVENTS={"registration","expiration","last changed","last update of RDAP database","transfer","reregistration","reinstantiation"}
 ALLOWED_STATUS={"active","inactive","locked","ok","pending create","pending delete","pending renew","pending transfer","pending update","client delete prohibited","client renew prohibited","client transfer prohibited","client update prohibited","server delete prohibited","server renew prohibited","server transfer prohibited","server update prohibited","client hold","server hold","redemption period","renew period","transfer period","auto renew period","add period","associated","validated","proxy","private","removed","obscured"}
-MAX_BYTES=2*1024*1024
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
 def fetch_json(url):

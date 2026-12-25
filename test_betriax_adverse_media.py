@@ -17,6 +17,12 @@ def response(rows):
 
 
 class AdverseMediaTests(unittest.TestCase):
+    def setUp(self):
+        # Provider pacing is real; simulated responses must not wait for it.
+        patcher = patch("betriax_public_web.time.sleep")
+        self.sleep = patcher.start()
+        self.addCleanup(patcher.stop)
+
     @patch("betriax_public_web.urlopen")
     def test_query_and_evidence(self, fetch):
         fetch.return_value = response([row(), row(url="https://publisher.example.org/article#repeat")])
@@ -39,7 +45,7 @@ class AdverseMediaTests(unittest.TestCase):
         self.assertEqual(parts.hostname, "api.gdeltproject.org")
         query = parse_qs(parts.query)
         self.assertNotIn("timespan", query) # official default: last three months
-        self.assertEqual(query["maxrecords"], ["100"])
+        self.assertEqual(query["maxrecords"], ["250"])  # provider maximum
         self.assertIn('"Empresa Ficticia" (fraud OR corruption OR', query["query"][0])
 
     @patch("betriax_public_web.urlopen")
@@ -68,6 +74,9 @@ class AdverseMediaTests(unittest.TestCase):
         item = next(c for c in result["coverage"] if c["category"] == "news")
         self.assertEqual(item["status"], "error")
         self.assertEqual(item["detail"]["http_status"], 429)
+        self.assertEqual(fetch.call_count, 3)
+        self.assertEqual(item["detail"]["rate_limit_retries"], 2)
+        self.assertGreater(max(c.args[0] for c in self.sleep.call_args_list), 200)
 
     @patch("betriax_public_web.urlopen")
     def test_unsafe_rows_and_partial_evidence(self, fetch):
@@ -87,7 +96,7 @@ class AdverseMediaTests(unittest.TestCase):
         self.assertEqual(next(c for c in result["coverage"] if c["category"] == "news")["status"], "not_connected")
 
     def test_no_operator_injection(self):
-        for invalid in ('Company" OR fraud OR "', 'Compañía\\', 'AB', 'Empresa\x00'):
+        for invalid in ('Company" OR fraud OR "', 'Compañía\\', '123', 'Empresa\x00'):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 adverse_query(invalid)
 

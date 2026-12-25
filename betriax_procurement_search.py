@@ -29,12 +29,6 @@ DOWNLOAD = CATALOG + "/download"
 LICENSE = "https://creativecommons.org/licenses/by/4.0/"
 HOST = "data.open-contracting.org"
 CDN = "fastly.data.open-contracting.org"
-MAX_COMPRESSED = 192 * 1024 * 1024
-MAX_EXPANDED = 2 * 1024 * 1024 * 1024
-MAX_LINE = 12 * 1024 * 1024
-MAX_ROWS = 500_000
-MAX_EVIDENCE = 500
-TIME_LIMIT = 180
 OCID = re.compile(r"ocds-dgv273-[A-Za-z0-9_-]{1,160}\Z")
 SAFE_ID = re.compile(r"[A-Za-z0-9_.:/-]{1,160}\Z")
 

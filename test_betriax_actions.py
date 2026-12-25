@@ -24,11 +24,14 @@ class ActionsTests(TestCase):
                 self.assertEqual(r["validation"]["selection"], case)
                 self.assertTrue(r["result"]["evidence"])
 
-    def test_reject_unconfirmed_public(self):
-        with patch("betriax_actions.investigate") as investigate:
+    def test_consent_is_required_to_publish_not_to_query(self):
+        with patch("betriax_actions.investigate", return_value={"coverage": [], "evidence": []}) as investigate:
             with self.assertRaises(ValueError):
-                build_report("public_company", entity="Ficticia")
+                build_report("public_company", entity="Ficticia", publish_report=True,
+                             report_id="12345678-1234-4abc-abcd-0123456789ab")
             investigate.assert_not_called()
+            build_report("public_company", entity="Ficticia")
+            investigate.assert_called_once()
 
     def test_company_calls_existing_engine(self):
         with patch("betriax_actions.investigate", return_value={"coverage": [], "evidence": []}) as engine:

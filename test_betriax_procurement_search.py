@@ -87,12 +87,16 @@ class ProcurementSearchTests(unittest.TestCase):
         self.assertTrue(coverage(result)["partial_evidence_retained"])
         self.assertEqual("partial", coverage(result)["detail"]["status"])
 
-    def test_expanded_limit(self):
-        with patch("betriax_procurement_search.MAX_EXPANDED", 10):
-            result = self.run_query(release())
-        self.assertEqual([], result["evidence"])
-        self.assertEqual("error", coverage(result)["status"])
-        self.assertTrue(coverage(result)["detail"]["incomplete"])
+    def test_every_matching_release_is_kept(self):
+        # More matches than the former 500-evidence ceiling.
+        rows = []
+        for i in range(300):
+            row = release()
+            row["ocid"] = f"{row['ocid']}-{i}"
+            rows.append(row)
+        result = self.run_query(*rows)
+        self.assertEqual(600, len(result["evidence"]))
+        self.assertNotEqual("error", coverage(result)["status"])
 
     def test_structural_ruc_and_year(self):
         self.assertEqual(RUC, corporate_ruc("PE-RUC-" + RUC))

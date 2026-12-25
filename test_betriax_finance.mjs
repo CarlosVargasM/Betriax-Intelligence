@@ -9,7 +9,10 @@ const input='date,reference,from_org,to_org,amount,currency\n2026-01-01,A,ORG-A,
 const r=api.analyzeTransactions(input);
 assert.equal(r.counts.records,5);assert.equal(r.counts.duplicate_groups,1);assert.equal(r.counts.three_node_cycles,1);assert.equal(r.counts.reciprocal_pairs,0);assert.equal(r.counts.currencies,2);
 assert.throws(()=>api.analyzeTransactions(input.replace('2026-01-01','2026-02-30')));
-assert.throws(()=>api.analyzeTransactions(input.replace('ORG-A','PERSON NAME')));
+{const named=api.analyzeTransactions(input.replaceAll('ORG-A','Empresa Ficticia S.A.'));assert.equal(named.counts.records,5);assert.ok(named.currencies[0].organizations.some(o=>o.organization==='Empresa Ficticia S.A.'))}
+assert.throws(()=>api.analyzeTransactions(input.replace('ORG-A','ORG\u0007A')));
+{const many='date,reference,from_org,to_org,amount,currency\n'+Array.from({length:10001},(_,i)=>'2026-01-01,R'+i+',A'+i+',B'+i+',1,CLP').join('\n');assert.equal(api.analyzeTransactions(many).counts.records,10001)}
+assert.doesNotMatch(html,/10\.000 registros|2 MiB|10 MiB/);
 const enc=new TextEncoder(), a=enc.encode('a\nb'), b=enc.encode('a\nc');
 const diff=await api.compareDocuments(a,b);assert.equal(diff.same_hash,false);assert.equal(diff.text_comparison.position_differences,1);
 assert.equal((await api.compareDocuments(a,a)).same_hash,true);
