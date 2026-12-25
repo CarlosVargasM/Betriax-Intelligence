@@ -35,16 +35,12 @@ class NoRedirect(HTTPRedirectHandler):
 def download(url, hosts, prefix=None):
     validate_url(url, hosts, prefix)
     with build_opener(NoRedirect()).open(Request(url, headers={"User-Agent":"Betriax compliance public-record reader/1.0"}), timeout=25) as r:
-        data = r.read(MAX_BYTES + 1)
-        if len(data) > MAX_BYTES:
-            raise ValueError("Source exceeds permitted size")
+        data = r.read()
         return data, r.headers.get_content_charset() or "utf-8"
 
 def read_file(path):
     with open(path, "rb") as stream:
-        data = stream.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise ValueError("File exceeds permitted size")
+        data = stream.read()
     return data
 
 def now():
@@ -86,7 +82,6 @@ class PeruOCDSConnector:
     def __init__(self, path=None, ocids=(), supplier_id=None):
         if not path and not ocids: raise ValueError("Supply OCDS package or explicit OCIDs")
         self.path, self.ocids, self.supplier_id = path, tuple(dict.fromkeys(ocids)), supplier_id
-        if len(self.ocids) > 25: raise ValueError("At most 25 OCIDs per query")
         if any(not re.fullmatch(r"ocds-dgv273-[A-Za-z0-9_-]+", x) for x in self.ocids):
             raise ValueError("Expected official SEACE OCID")
 
@@ -211,7 +206,6 @@ class ChinaCCGPConnector:
     def __init__(self, paths=None, notices=()):
         self.paths=dict(paths or {});self.notices=tuple(dict.fromkeys(notices))
         if not self.paths and not self.notices:raise ValueError("Supply CCGP award notices")
-        if len(set(self.paths)|set(self.notices))>25:raise ValueError("At most 25 notices per query")
         for url in set(self.paths)|set(self.notices):validate_url(url,CN_HOSTS,"/cggg/")
     def search(self,entity):
         for url in dict.fromkeys([*self.paths,*self.notices]):
