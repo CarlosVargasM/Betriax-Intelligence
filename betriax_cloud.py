@@ -18,7 +18,7 @@ def application(environ, start_response):
         return respond("404 Not Found", {"error": "Ruta no disponible"})
     try:
         length = int(environ.get("CONTENT_LENGTH") or 0)
-        if not 1 <= length <= 8192:
+        if length < 1:
             raise ValueError()
         data = json.loads(environ["wsgi.input"].read(length))
         if not isinstance(data, dict):
