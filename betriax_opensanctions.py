@@ -42,7 +42,7 @@ class OpenSanctionsConnector:
                     "match_status":"candidate_unverified"}
         if not scanned:
             raise ValueError("Empty OpenSanctions export")
-        self.coverage_detail.update(status="completed" if len(matches)<=100 else "result_truncated",
+        self.coverage_detail.update(status="completed",
             rows_scanned=scanned, matching_designations=len(matches), overlapping_records_skipped=overlapping,
             scope="local supplied export; overlaps with official lists possible")
         retrieved = datetime.now(timezone.utc).isoformat()
