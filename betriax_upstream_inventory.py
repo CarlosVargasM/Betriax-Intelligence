@@ -18,8 +18,7 @@ def get_json(path):
     if not re.fullmatch(r"/git/(?:commits/[a-f0-9]{40}|trees/[a-f0-9]{40}\?recursive=1)",path):raise ValueError("Unexpected Git metadata URL")
     url="https://api.github.com/repos/"+REPO+path
     with build_opener(NoRedirect()).open(Request(url,headers={"Accept":"application/vnd.github+json","User-Agent":"Betriax static inventory"}),timeout=35) as res:
-        raw=res.read(MAX_BYTES+1)
-    if len(raw)>MAX_BYTES:raise ValueError("Tree exceeds limit")
+        raw=res.read()
     data=json.loads(raw)
     if not isinstance(data,dict):raise ValueError("Invalid metadata")
     return data
@@ -34,7 +33,7 @@ def inventory(fetch=get_json):
     for row in tree["tree"]:
         if row.get("type")!="blob":continue
         path=row.get("path","")
-        if not isinstance(path,str) or len(path)>500 or any(ord(c)<32 for c in path) or path in seen or not SHA.fullmatch(row.get("sha","")):raise ValueError("Invalid file metadata")
+        if not isinstance(path,str) or any(ord(c)<32 for c in path) or path in seen or not SHA.fullmatch(row.get("sha","")):raise ValueError("Invalid file metadata")
         seen.add(path)
         low=path.lower()
         if low.startswith(("plugins/","app/modules/")) or any(x in low for x in ("sherlock","maigret","whatsmyname","sites.json","sites.yaml","sites.yml","catalog")):
@@ -46,7 +45,7 @@ def inventory(fetch=get_json):
 def publish(file,request=api_request):
     if os.environ.get("GITHUB_REPOSITORY")!="CarlosVargasM/Betriax-Intelligence":raise ValueError("Wrong destination")
     raw=file.read_bytes()
-    if len(raw)>1_000_000 or json.loads(raw).get("format")!="betriax-upstream-tree-v1":raise ValueError("Invalid inventory")
+    if json.loads(raw).get("format")!="betriax-upstream-tree-v1":raise ValueError("Invalid inventory")
     token=os.environ["GITHUB_TOKEN"];url="https://api.github.com/repos/CarlosVargasM/Betriax-Intelligence/contents/"+TARGET
     code,old=request("GET",url+"?ref=main",token)
     if code not in (200,404):raise RuntimeError("Could not inspect destination")
