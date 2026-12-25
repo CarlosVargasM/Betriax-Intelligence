@@ -24,7 +24,7 @@ def application(environ, start_response):
         if not isinstance(data, dict):
             raise ValueError()
         entity = data.get("entity")
-        if not isinstance(entity, str) or not 1 <= len(entity.strip()) <= 180:
+        if not isinstance(entity, str) or not entity.strip():
             raise ValueError()
         news = data.get("include_news", False)
         if not isinstance(news, bool):
