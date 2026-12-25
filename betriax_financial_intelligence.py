@@ -48,10 +48,10 @@ def financial_inputs(records):
         for key in ("source","period","metric","currency","document_reference","verification"):
             if not isinstance(r.get(key),str) or not r[key].strip():raise ValueError("Missing "+key)
         if r["verification"] not in {"declared","document_reviewed","independently_verified"}:raise ValueError("Invalid verification")
-        if r["origin"]!="public_disclosure" and not r.get("authorization_reference"):raise ValueError("Authorization reference required")
+        if r.get("confidential",False) and not r.get("authorization_reference"):raise ValueError("Authorization reference required")
         value=r.get("value")
         if isinstance(value,bool) or not isinstance(value,(int,float)) or not isfinite(value):raise ValueError("Invalid financial value")
-        output.append({k:r[k] for k in ("origin","source","period","metric","currency","document_reference","verification","value")}|{"confidential":r["origin"]!="public_disclosure"})
+        output.append({k:r[k] for k in ("origin","source","period","metric","currency","document_reference","verification","value")}|{"confidential":r.get("confidential",False) is True})
     return output
 
 def financial_review(country,sector,parameters,records=(),reported_usd=None):
