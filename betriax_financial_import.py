@@ -25,9 +25,6 @@ def import_document(directory,filename,origin,source,authorization_reference=Non
     if suffix==".json": rows=json.loads(data)
     elif suffix==".csv":rows=list(csv.DictReader(io.StringIO(data.decode("utf-8-sig"))))
     elif suffix==".xlsx":
-        import zipfile
-        with zipfile.ZipFile(io.BytesIO(data)) as z:
-            if sum(i.file_size for i in z.infolist())>50_000_000:raise ValueError("Expanded workbook too large")
         from openpyxl import load_workbook
         wb=load_workbook(io.BytesIO(data),read_only=True,data_only=False,keep_links=False)
         try:
