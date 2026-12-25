@@ -82,20 +82,24 @@ def build_report(mode="synthetic", synthetic_id="SIM-CL-E001", country="CL",
     elif mode == "filtered":
         if publish_report:
             raise ValueError("Publicación no permitida")
-        result = investigate_filtered(entity.strip(), country, subject_type=subject_type, source=source_filter, include_news=include_news or source_filter=="news", include_regulator=True, include_sanctions=True, include_registry=True, include_presence=True)
+        opts = {"corporate_domain": corporate_domain.strip()} if corporate_domain and corporate_domain.strip() else {}
+        if procurement_year:
+            if not str(procurement_year).isascii() or not str(procurement_year).isdigit():raise ValueError("Año de contratación inválido")
+            opts["procurement_year"] = int(procurement_year)
+        result = investigate_filtered(entity.strip(), country, subject_type=subject_type, source=source_filter, include_news=include_news or source_filter=="news", include_regulator=True, include_sanctions=True, include_registry=True, include_presence=True, **opts)
         result["coverage"] = [c for item in result["results"] for c in item["coverage"]]
     elif mode == "private_person":
         if publish_report:
             raise ValueError("La publicación pública de informes personales no está permitida")
-        if country not in COUNTRIES or not isinstance(entity, str) or not 1 <= len(entity.strip()) <= 180:
+        if country not in COUNTRIES or not isinstance(entity, str) or not entity.strip():
             raise ValueError("País o nombre inválidos")
         if corporate_domain or procurement_year:
             raise ValueError("Filtros corporativos no aplicables")
         result = investigate(entity.strip(), country, subject_type="person", include_news=include_news, include_sanctions=True)
     elif mode in {"public_company", "private_company"}:
-        if mode == "public_company" and confirm_public is not True:
-            raise ValueError("La consulta pública requiere confirmación expresa")
-        if country not in COUNTRIES or not isinstance(entity, str) or not 1 <= len(entity.strip()) <= 180:
+        if publish_report and mode == "public_company" and confirm_public is not True:
+            raise ValueError("La publicación pública requiere confirmación expresa")
+        if country not in COUNTRIES or not isinstance(entity, str) or not entity.strip():
             raise ValueError("País o razón social inválidos")
         # Public repo: no real-person query, private files, arbitrary source URLs,
         # personal identifiers, or data imported from local documents.
