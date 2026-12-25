@@ -36,8 +36,7 @@ from urllib.error import HTTPError
 GDELT_DOC_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
 GDELT_DOCUMENTATION = "https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/"
 ADVERSE_TERMS = ('fraud', 'corruption', '"money laundering"', 'bribery', 'sanctions')
-MAX_NEWS_ROWS = 100
-MAX_NEWS_BYTES = 2_000_000
+MAX_NEWS_ROWS = 250
 
 
 def adverse_query(entity):
@@ -73,7 +72,7 @@ def article_url(value):
 
 
 def bounded_text(value, limit):
-    return value.strip()[:limit] if isinstance(value, str) and value.strip() else None
+    return value.strip() if isinstance(value, str) and value.strip() else None
 
 
 def observed_date(value):
@@ -95,7 +94,7 @@ def gdelt_read(request, detail):
             time.sleep(max(0, _gdelt_next-time.monotonic()))
             try:
                 with urlopen(request, timeout=30) as response:
-                    return response.read(MAX_NEWS_BYTES + 1)
+                    return response.read()
             except HTTPError as exc:
                 if exc.code != 429 or attempt == 2:
                     raise
@@ -146,9 +145,6 @@ class CorporateAdverseMedia:
         try:
             data = gdelt_read(Request(url, headers={"User-Agent": "Betriax public corporate news review/1.0",
                                               "Accept": "application/json"}), detail)
-            if len(data) > MAX_NEWS_BYTES:
-                detail["response_kind"] = "oversize"
-                raise ValueError("GDELT response exceeds byte limit")
             try:
                 decoded = json.loads(data)
             except (json.JSONDecodeError, UnicodeDecodeError):
@@ -170,7 +166,7 @@ class CorporateAdverseMedia:
                       skipped_unsafe_or_incomplete=0, duplicate_links=0)
         seen = set()
         retrieved = datetime.now(timezone.utc).isoformat()
-        for article in articles[:MAX_NEWS_ROWS]:
+        for article in articles:
             if not isinstance(article, dict):
                 detail["skipped_unsafe_or_incomplete"] += 1
                 continue
@@ -198,7 +194,7 @@ class CorporateAdverseMedia:
                 "scope": "Coincidencia de consulta; los términos pueden corresponder a terceros o a información favorable/exculpatoria.",
             }, retrieved)
         detail["accepted_records"] = len(seen)
-        if detail["skipped_unsafe_or_incomplete"] or len(articles) > MAX_NEWS_ROWS:
+        if detail["skipped_unsafe_or_incomplete"]:
             detail["access"] = "partial_response"
             raise ValueError("GDELT returned incomplete or unexpected article rows")
         detail["result"] = "candidate_links" if seen else "no_candidates_in_bounded_search"
