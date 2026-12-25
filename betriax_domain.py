@@ -60,9 +60,7 @@ def _fetch_json(url):
     req = Request(url, headers={"Accept": "application/dns-json",
                                 "User-Agent": "Betriax-public-corporate-dns/1.0"})
     with build_opener(_NoRedirect()).open(req, timeout=12) as response:
-        raw = response.read(MAX_BYTES + 1)
-    if len(raw) > MAX_BYTES:
-        raise ValueError("DNS JSON exceeds configured limit")
+        raw = response.read()
     return json.loads(raw)
 
 
@@ -85,8 +83,8 @@ def _parse_reply(reply, domain, kind, rrtype):
     if rcode not in (0, 3):
         return [], {"status": "dns_error", "dns_rcode": rcode}
     answer = reply.get("Answer", [])
-    if not isinstance(answer, list) or len(answer) > MAX_ANSWERS:
-        return [], {"status": "answer_limit_or_invalid", "dns_rcode": rcode}
+    if not isinstance(answer, list):
+        return [], {"status": "invalid_answer", "dns_rcode": rcode}
     dnssec = reply.get("AD")
     if dnssec is not None and type(dnssec) is not bool:
         raise ValueError("Invalid DNSSEC flag")
