@@ -1,0 +1,52 @@
+name: Betriax limit regression
+on:
+  push:
+    paths:
+      - '.github/workflows/betriax-limit-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install openpyxl
+      - run: python -m unittest test_betriax_opensanctions.OpenSanctionsTests.test_more_than_100_matches
+      - run: |
+          python - <<'PY'
+          from tempfile import TemporaryDirectory
+          from pathlib import Path
+          from openpyxl import Workbook
+          from betriax_financial_import import import_document
+          with TemporaryDirectory() as d:
+              p=Path(d)/"large.xlsx"
+              w=Workbook(write_only=True)
+              s=w.create_sheet()
+              s.append(["metric","period","currency","value"]+[f"extra{i}" for i in range(31)])
+              for i in range(10001):
+                  s.append(["revenue","2025","USD",i]+["x"*200]*31)
+              w.save(p)
+              import zipfile
+              with zipfile.ZipFile(p) as z:
+                  expanded=sum(i.file_size for i in z.infolist())
+              assert expanded>50_000_000
+              assert len(import_document(d,p.name,"public_disclosure","synthetic"))==10001
+              print("Expanded bytes",expanded,"rows",10001,"columns",35)
+          PY
+      - run: node test_betriax_finance.mjs
+      - run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+          import assert from 'node:assert/strict';
+          import {webcrypto} from 'node:crypto';
+          const html=fs.readFileSync('finance.html','utf8');
+          const code=html.match(/<script id="analysis-core">([\s\S]*?)<\/script>/)[1];
+          const api=vm.runInNewContext(code+'\nBetriaxLocal',{TextEncoder,TextDecoder,Uint8Array,crypto:webcrypto});
+          const csv='date,reference,from_org,to_org,amount,currency\n'+Array.from({length:10001},(_,i)=>'2026-01-01,R'+i+',ORG-A,ORG-B,1,CLP').join('\n');
+          assert.equal(api.analyzeTransactions(csv).counts.records,10001);
+          assert.equal((await api.compareDocuments(new Uint8Array(11*1024*1024),new Uint8Array(11*1024*1024))).same_hash,true);
+          assert(!/allowFin|allowDoc|allowImage|organizations\.slice\(0,500\)|rows\.slice\(0,100\)/.test(html));
+          console.log('Finance core: 10001 records, 11 MiB documents; interface gates absent');
+          JS
