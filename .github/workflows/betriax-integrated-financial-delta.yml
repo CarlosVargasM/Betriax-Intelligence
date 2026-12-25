@@ -42,7 +42,7 @@ jobs:
               w.active.append(["revenue","2025","USD",987654321])
               w.save(p)
               p.chmod(0o600)
-              records=import_document(d,p.name,"bank","synthetic test only","synthetic authorization")
+              records=import_document(d,p.name,"bank","synthetic test only","synthetic authorization",confidential=True)
               report=investigate(os.environ["ENTITY"],os.environ["COUNTRY"],include_news=False,financial_scenario={"sector":"services","parameters":{}},financial_records=records,financial_private_output=(d,"restricted.json"))
               assert report["financial_intelligence"]["restricted_observations"]==1
               assert report["review_checklist"]["items"][-1]["coverage"]=="restricted_review_required"
