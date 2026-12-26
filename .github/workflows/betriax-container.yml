@@ -23,6 +23,14 @@ jobs:
           grep -q '"status": "ready"' health.json
           curl -fs localhost:8080/ | grep -q engineUrl
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' localhost:8080/api/investigate)" = 400
-          curl -fsi -X OPTIONS -H 'Origin: https://carlosvargasm.github.io' localhost:8080/api/investigate | grep -qi 'access-control-allow-origin: https://carlosvargasm.github.io'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: https://example.invalid' localhost:8080/api/investigate)" = 404
+          curl -fsi localhost:8080/ | grep -qi 'x-frame-options: deny'
+      - name: As a Cloud Run service it refuses anyone without identity
+        shell: bash
+        run: |
+          docker run -d --name cloud -p 8081:8080 -e K_SERVICE=betriax -e BETRIAX_IAP_AUDIENCE=/projects/0/locations/x/services/betriax betriax
+          for i in $(seq 30); do curl -fs localhost:8081/api/health && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{"entity":"SIM"}' localhost:8081/api/investigate)" = 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Goog-IAP-JWT-Assertion: a.b.c' -d '{"entity":"SIM"}' localhost:8081/api/investigate)" = 403
       - if: failure()
-        run: docker logs betriax 2>&1 | tail -5 | while read -r l; do echo "::error::$l"; done
+        run: (docker logs betriax; docker logs cloud) 2>&1 | tail -5 | while read -r l; do echo "::error::$l"; done

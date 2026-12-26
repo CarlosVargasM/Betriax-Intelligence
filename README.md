@@ -88,28 +88,14 @@ La página envía las consultas al motor y nunca pide un token de GitHub. GitHub
 
 | Dónde se abre la página | Qué consulta |
 |---|---|
-| `python3 betriax_web.py` o el contenedor (`Dockerfile`, Cloud Run) | Todas las fuentes del motor |
+| `python3 betriax_web.py` o el contenedor (`Dockerfile`) | Todas las fuentes del motor |
 | Página estática sin motor (GitHub Pages) | Solo el registro LEI de GLEIF; el informe declara las demás fuentes como no consultadas |
 
-Para que la página publicada use un motor desplegado, escriba su dirección HTTPS en el campo oculto `engineUrl` de
-`index.html`. El motor acepta llamadas desde los orígenes de `BETRIAX_ALLOWED_ORIGINS` (por defecto, la página del
-proyecto en GitHub Pages). La política de seguridad de la página admite direcciones `*.run.app`.
+El contenedor sirve también la página: quien lo use abre su dirección y no hace falta configurar nada más. Por defecto
+no acepta llamadas de otras páginas; `BETRIAX_ALLOWED_ORIGINS` permite añadirlas.
 
-#### Desplegar el motor en Cloud Run
-
-Requiere un proyecto de Google Cloud con facturación activa. Desde la carpeta del repositorio:
-
-```
-gcloud run deploy betriax --source . --region southamerica-west1 --memory 4Gi --cpu 2 --timeout 300 --concurrency 4 --max-instances 1 --allow-unauthenticated
-```
-
-- El comando termina mostrando la dirección del servicio. `<dirección>/api/health` debe responder `"status": "ready"`.
-- Escriba esa dirección en `engineUrl` de `index.html` y publique el cambio.
-- `--max-instances 1` limita el gasto. `--allow-unauthenticated` permite que la página llame al motor, así que cualquiera
-  que conozca la dirección también puede hacerlo.
-- Sin uso, el servicio se detiene y pierde la copia local de las listas: la consulta siguiente vuelve a descargarlas y tarda
-  más. `--min-instances 1` lo evita, con un coste permanente.
-- `gcloud run services delete betriax --region southamerica-west1` lo retira.
+El despliegue privado en Google Cloud, sus costes y las alternativas gratuitas están en
+[docs/DESPLIEGUE.md](docs/DESPLIEGUE.md). En Cloud Run el motor rechaza toda consulta sin una identidad autorizada.
 
 Cada fuente termina en una de estas situaciones, que la página, el CSV y el Excel distinguen:
 
