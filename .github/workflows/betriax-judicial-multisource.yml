@@ -1,0 +1,28 @@
+name: Betriax judicial multisource regression
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'betriax_judicial*.py'
+      - 'betriax_integrated.py'
+      - 'betriax_insolvency.py'
+      - 'test_betriax_judicial_multisource.py'
+      - '.github/workflows/betriax-judicial-multisource.yml'
+  pull_request:
+    paths:
+      - 'betriax_judicial*.py'
+      - 'betriax_integrated.py'
+      - 'betriax_insolvency.py'
+      - 'test_betriax_judicial_multisource.py'
+      - '.github/workflows/betriax-judicial-multisource.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest test_betriax_judicial_multisource test_betriax_core test_betriax_integrated test_betriax_pep_insolvency test_betriax_monitor test_betriax_review -v

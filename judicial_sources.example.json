@@ -1,0 +1,24 @@
+{
+  "CL": [
+    {"id": "superir", "kind": "csv", "family": "insolvency", "enabled": false,
+     "origin": "https://www.boletinconcursal.cl/boletin/procedimientos",
+     "source_url": "https://www.boletinconcursal.cl/boletin/procedimientos",
+     "path": "/ruta/autorizada/superir-normalizado.csv.gz", "official": true,
+     "scope": "publicaciones concursales, no certifica vigencia"}
+  ],
+  "PE": [
+    {"id": "juris_pj", "kind": "peru_juris_mcp", "enabled": false,
+     "command": ["/ruta/instalada/python", "/ruta/instalada/juris-pj-mcp/server.py"]},
+    {"id": "ifco", "kind": "csv", "family": "insolvency", "enabled": false,
+     "origin": "https://www.gob.pe/10366-obtener-informacion-de-deudores-acogidos-a-los-procedimientos-concursales-ifco",
+     "source_url": "https://www.gob.pe/10366-obtener-informacion-de-deudores-acogidos-a-los-procedimientos-concursales-ifco",
+     "path": "/ruta/autorizada/ifco-normalizado.csv", "official": true}
+  ],
+  "CN": [
+    {"id": "cncases", "kind": "cncases", "enabled": false,
+     "base_url": "https://caseopen.org", "source_updated_at": null},
+    {"id": "china_bankruptcy", "kind": "csv", "family": "insolvency", "enabled": false,
+     "source_url": "https://pccz.court.gov.cn/", "origin": "https://pccz.court.gov.cn/",
+     "path": "/ruta/autorizada/china-bankruptcy-normalizado.csv", "official": true}
+  ]
+}

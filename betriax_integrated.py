@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import sqlite3
 from betriax_core import Engine, COUNTRIES
 from betriax_geography import enrich_geography
 from betriax_review import build_review
@@ -18,6 +19,8 @@ from betriax_peru_sbs import PeruSBSConnector
 from betriax_ownership import OwnershipConnector
 from betriax_procurement import ChileCompraConnector
 from betriax_judicial import JudicialExportConnector
+from betriax_judicial_sources import configured_connectors, routes
+from betriax_judicial_merge import consolidate, retain_history
 from betriax_registry_import import RegistryExportConnector
 from betriax_public_web import PublicNews, CorporateAdverseMedia
 from betriax_national_public import ChileCMFBanksConnector, PeruSUNATConnector
@@ -60,6 +63,8 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
             connectors.append(RegistryExportConnector(country, **registry_export))
         if judicial_export is not None:
             connectors.append(JudicialExportConnector(country, judicial_export))
+        if source_filter in ("ALL", "judicial", "insolvency"):
+            connectors.extend(configured_connectors(country))
         if insolvency_export is not None:
             connectors.append(InsolvencyExportConnector(country,insolvency_export))
         if country == "CL" and supplier_rut and os.environ.get("CHILECOMPRA_TICKET"):
@@ -122,7 +127,7 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
         if source_filter not in aliases:
             raise ValueError("Invalid source filter")
         term = aliases[source_filter]
-        connectors = [c for c in connectors if term in (type(c).__name__ + " " + str(c.name) + " " + str(c.category)).lower()]
+        connectors = [c for c in connectors if term in (type(c).__name__ + " " + str(c.name) + " " + str(c.category) + " " + getattr(c, "family", "")).lower()]
     result=Engine(connectors).investigate(entity, country, subject_type=subject_type, subject_id=subject_id)
     if subject_type == "company":
         enrich_geography(result)
@@ -131,6 +136,14 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
                 item["detail"] = judicial_search_route(country, entity)
         result["national_registry_routes"] = registry_lookup_plan(country, entity)
         result["insolvency_source"]=insolvency_route(country)
+        if source_filter in ("ALL", "judicial", "insolvency"):
+            result["judicial_sources"] = routes(country)
+            summary = consolidate(result)
+            try:
+                summary["history"] = retain_history(summary, entity, country)
+            except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
+                summary["history"] = {"status": "source_error", "error_type": type(exc).__name__}
+            result["judicial_consolidation"] = summary
     if subject_type=="company" and country in {"PE","CN"}:
         result["procurement_scope"]={
             "status":"bounded_annual_source" if procurement_year is not None else ("bounded_source" if procurement_export is not None or procurement_ocids or procurement_notices else "source_required"),
@@ -220,3 +233,4 @@ if __name__ == "__main__":
           procurement_ocids=args.procurement_ocid,procurement_notices=args.procurement_notice,
           procurement_supplier_id=args.procurement_supplier_id,include_news=args.include_news,
           include_regulator=args.include_regulator, include_sanctions=args.include_sanctions, include_registry=args.include_registry,corporate_domain=args.corporate_domain,public_office_export=args.public_office_export,insolvency_export=args.insolvency_export,procurement_year=args.procurement_year), ensure_ascii=False, indent=2))
+

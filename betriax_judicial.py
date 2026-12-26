@@ -16,6 +16,7 @@ class JudicialExportConnector:
         self.url = COURTS[country]
         self.name = "Official judicial records " + country
         self.path = path
+        self.coverage_detail = {"provider_id": "judicial_export", "origin": self.url, "scope": "authorized snapshot", "exhaustive": False}
 
     def search(self, entity):
         with open(self.path, encoding="utf-8-sig", newline="") as f:
@@ -28,9 +29,10 @@ class JudicialExportConnector:
                     continue
                 if not row["case_id"].strip():
                     continue
-                yield Evidence(self.country, self.category, row["company"], self.url, row["case_id"], {"court": row["court"], "status": row["status"], "acquisition": "official_export", "identity_verified": False}, datetime.now(timezone.utc).isoformat())
+                yield Evidence(self.country, self.category, row["company"], self.url, row["case_id"], {"court": row["court"], "case_id": row["case_id"], "status": row["status"], "acquisition": "official_export", "provider_id": "judicial_export", "official": True, "origin": self.url, "source_updated_at": row.get("source_updated_at"), "identity_verified": False}, datetime.now(timezone.utc).isoformat())
 
 def judicial_search_route(country, entity):
     if not entity.strip():
         raise ValueError("Empty company")
     return {"country": country, "entity": entity, "url": COURTS[country], "status": "interactive_search_required"}
+

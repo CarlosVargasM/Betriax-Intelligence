@@ -143,3 +143,15 @@ El informe incorpora grafo de referencias y cronología. Los módulos locales de
 
 
 La información financiera pública o no confidencial se importa y se incorpora al informe sin clasificación automática por origen ni obligación de salida privada. La confidencialidad explícita se conserva cuando corresponda.
+
+
+### Inteligencia judicial multifuente (Chile, Perú y China)
+
+El filtro judicial y las investigaciones empresariales integradas usan los
+conectores habilitados mediante `BETRIAX_JUDICIAL_SOURCES` y, cuando se configure,
+la API autorizada de Causalert. Conservan cobertura por proveedor, consolidan
+referencias y movimientos sin sobrescribir la evidencia, discriminan fecha de
+actualización, y permiten historial local y revalidación periódica. Véase el
+[manual de integración](docs/JUDICIAL_MULTIFUENTE.md) y la
+[plantilla de fuentes](judicial_sources.example.json). La presencia en el
+catálogo no certifica conectividad real.
