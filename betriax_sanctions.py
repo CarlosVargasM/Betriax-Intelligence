@@ -3,6 +3,7 @@ No API token, no query terms sent to source hosts, no sanctions conclusions from
 """
 import csv
 import hashlib
+import threading
 import io
 import re
 from dataclasses import dataclass
@@ -12,6 +13,7 @@ from urllib.request import Request, urlopen
 from urllib.parse import urlparse
 from xml.etree import ElementTree as ET
 
+from betriax_cache import cached, downloaded_at
 from betriax_core import Evidence, normalize
 
 OFAC = "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/"
@@ -47,6 +49,10 @@ def fetch(source_url):
     if not raw:
         raise ValueError("Empty/oversized sanctions file")
     return raw
+
+
+def fetch_cached(source_url):
+    return cached(source_url, lambda stream: stream.write(fetch(source_url))).read_bytes()
 
 
 def xml_root(raw):
@@ -181,11 +187,24 @@ def parse_uk(raw):
 PARSERS = {"ofac": parse_ofac, "un": parse_un, "uk": parse_uk}
 
 
+_parsed = {}
+_parse_lock = threading.Lock()
+
+
+def parsed(url, parser, raw):
+    """Interpret each version of a list once; every country and subject type reads the same rows."""
+    digest = hashlib.sha256(raw).digest()
+    with _parse_lock:
+        if _parsed.get(url, (None,))[0] != digest:
+            _parsed[url] = digest, PARSERS[parser](raw)
+        return _parsed[url][1]
+
+
 class SanctionsConnector:
     category = "sanctions"
     subject_types = {"company", "person"}
 
-    def __init__(self, country, name, url, parser, source_page, *, subject_type, loader=fetch):
+    def __init__(self, country, name, url, parser, source_page, *, subject_type, loader=fetch_cached):
         self.country = country
         self.name = name
         self.url = url
@@ -210,8 +229,8 @@ class SanctionsConnector:
         }
         try:
             raw = self.loader(self.url)
-            retrieved = datetime.now(timezone.utc).isoformat()
-            rows, publication_date = PARSERS[self.parser](raw)
+            retrieved = (self.loader is fetch_cached and downloaded_at(self.url)) or datetime.now(timezone.utc).isoformat()
+            rows, publication_date = parsed(self.url, self.parser, raw)
         except HTTPError as exc:
             self.coverage_detail["http_status"] = exc.code
             raise

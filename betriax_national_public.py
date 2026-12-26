@@ -1,8 +1,8 @@
-"""Bounded official public company datasets. Raw downloads stay in temporary files."""
+"""Official public company datasets. Downloads stay in the local copy of betriax_cache."""
 import csv
 import io
+import json
 import re
-import tempfile
 import unicodedata
 import zipfile
 from datetime import datetime, timezone
@@ -12,21 +12,38 @@ from urllib.parse import urlparse, urljoin
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError
 from pathlib import Path
+from betriax_cache import cached, downloaded_at
 from betriax_core import Evidence
 
 CMF_URL = "https://www.cmfchile.cl/cmf/principal/Entidades-Fiscalizadas/Bancos-e-Instituciones-Financieras/Bancos/"
 SUNAT_URL = "https://www2.sunat.gob.pe/padron_reducido_ruc.zip"
 def now(): return datetime.now(timezone.utc).isoformat()
 
-def words(s):
+def tokens(s):
     bare="".join(c for c in unicodedata.normalize("NFKD",s.casefold()) if not unicodedata.combining(c))
-    return tuple(re.findall(r"\w+",bare))
+    return re.findall(r"\w+",bare)
+
+def words(s):
+    """Words without accents; initials written with or without periods are the same word (S.A.A. = SAA)."""
+    return tuple(w.replace(" ","") for w in re.findall(r"\b\w(?: \w\b)+|\w+"," ".join(tokens(s))))
+
+# One byte per character, so the archives can be filtered before decoding each row.
+_FOLD=bytes((lambda c:ord(c) if len(c)==1 and ord(c)<256 else i)("".join(x for x in unicodedata.normalize("NFKD",chr(i).casefold()) if not unicodedata.combining(x))) for i in range(256))
+def fold(raw): return raw.translate(_FOLD)
+def hint(query):
+    """Longest word of the query: a row without it cannot match."""
+    return max(tokens(query),key=len,default="").encode("latin-1","ignore")
 
 def match(query, name):
-    q,n=words(query),words(name)
-    if not q or q in {("banco",),("bank",),("sociedad",),("empresa",),("chile",),("peru",)}:
+    if " ".join(tokens(query)) in {"banco","bank","sociedad","empresa","chile","peru"}:
         return None
-    if q==n: return "normalized_label_exact"
+    # As written, and with the initials joined.
+    kinds={compare(tuple(tokens(query)),tuple(tokens(name))),compare(words(query),words(name))}
+    return next((k for k in ("normalized_label_exact","normalized_label_candidate") if k in kinds),None)
+
+def compare(q,n):
+    if not q:return None
+    if q==n:return "normalized_label_exact"
     if len(q)<len(n) and (len(q)>1 or len(q[0])>=5) and any(n[i:i+len(q)]==q for i in range(len(n)-len(q)+1)):
         return "normalized_label_candidate"
     return None
@@ -102,56 +119,72 @@ def download_zip(url,hosts,output):
     output.seek(0)
 
 class TaxArchiveConnector(CompanySource):
-    """Only legal entity records; source content is never uploaded or kept after query."""
+    """Only legal entity records of the public archive; it is never uploaded."""
     identifier_pattern=r"\d{9,11}"
+    company_prefix=b""
     def __init__(self,path=None):
         self.path=path
-    def read_rows(self,archive,query):
+    def companies(self,archive):
+        """Every valid legal entity of the archive; self.count and self.rejected describe the whole reading."""
         members=[x for x in archive.infolist() if not x.is_dir() and Path(x.filename).name.casefold()==self.member]
         if len(members)!=1:raise ValueError("Expected official text member")
-        count=0;rejected=0;total=0;matches={}
+        self.count=self.rejected=0
+        valid=re.compile(self.identifier_pattern.encode()+rb"(?:\|[^|]*){%d,}\Z"%(self.min_fields-1),re.ASCII|re.DOTALL).match
         with archive.open(members[0]) as data:
             for raw in data:
-                total+=1
+                if self.count and valid(raw) and not raw.startswith(self.company_prefix):
+                    self.count+=1;continue
                 if not raw.strip():continue
-                if count==0:raw=raw.removeprefix(b"\xef\xbb\xbf")
+                if self.count==0:raw=raw.removeprefix(b"\xef\xbb\xbf")
                 row=raw.decode(self.encoding).rstrip("\r\n").split("|")
                 if row[0].strip().casefold() in {"ruc","rnc","rnc/cedula","rnc/cédula"}:continue
                 if len(row)<self.min_fields or not re.fullmatch(self.identifier_pattern,row[0].strip(),re.ASCII):
                     # Log structure only, never taxpayer names or identifiers.
                     if self.schema_diagnostic is None:
-                        self.schema_diagnostic={"rows_valid_before_error":count,"field_count":len(row),"identifier_length":len(row[0].strip()),"identifier_ascii_digits":bool(re.fullmatch(r"[0-9]+",row[0].strip()))}
-                    rejected+=1
-                    # Never repair or guess identifiers; retain valid corporate matches.
-                    # Any excluded rows are reported as partial coverage.
+                        self.schema_diagnostic={"rows_valid_before_error":self.count,"field_count":len(row),"identifier_length":len(row[0].strip()),"identifier_ascii_digits":bool(re.fullmatch(r"[0-9]+",row[0].strip()))}
+                    # Never repair or guess identifiers; excluded rows are reported as partial coverage.
+                    self.rejected+=1
                     continue
-                count+=1
-                ident,name=row[0].strip(),row[1].strip()
-                if not self.is_company(ident) or not name:continue
-                # Only match name or explicitly provided corporate identifier. Never retain personal records.
-                kind="identifier_candidate" if query.strip()==ident else match(query,name)
-                if kind:
-                    payload={"registered_name":name,"corporate_tax_id":ident,"query_match":kind,"identity_verified":False,
-                             "scope":"taxpayer registry archive; not incorporation, ownership, clearance or solvency"}
-                    if self.country=="PE":payload.update({"taxpayer_status":row[2].strip(),"domicile_condition":row[3].strip()})
-                    if ident in matches and matches[ident]!=(name,payload):raise ValueError("Conflicting matching tax records")
-                    matches[ident]=(name,payload)
-        if not count:
-            raise ValueError("Unexpected tax directory schema" if rejected else "Empty tax registry")
-        return matches,count,rejected
+                self.count+=1
+                fields=[x.strip() for x in row[:4]]
+                # Personal records are never retained.
+                if self.is_company(fields[0]) and fields[1]:yield fields
+        if not self.count:
+            raise ValueError("Unexpected tax directory schema" if self.rejected else "Empty tax registry")
+    def write_index(self,out):
+        """Legal entities of the public archive, checked once per download; the last line keeps the totals."""
+        with zipfile.ZipFile(cached(self.url,lambda raw:download_zip(self.url,self.hosts,raw))) as archive:
+            for fields in self.companies(archive):out.write("|".join(fields).encode(self.encoding)+b"\n")
+        out.write(b"#"+json.dumps([self.count,self.rejected,self.schema_diagnostic]).encode())
+    def read_index(self,query):
+        path=cached(self.url+"#companies",self.write_index)
+        key=hint(query)
+        with open(path,"rb") as data:
+            for raw in data:
+                if raw.startswith(b"#"):self.count,self.rejected,self.schema_diagnostic=json.loads(raw[1:])
+                elif key in fold(raw):yield raw.decode(self.encoding).rstrip("\n").split("|")
+    def read_rows(self,rows,query):
+        matches={}
+        for ident,name,*state in rows:
+            # Only match name or explicitly provided corporate identifier.
+            kind="identifier_candidate" if query.strip()==ident else match(query,name)
+            if kind:
+                payload={"registered_name":name,"corporate_tax_id":ident,"query_match":kind,"identity_verified":False,
+                         "scope":"taxpayer registry archive; not incorporation, ownership, clearance or solvency"}
+                if self.country=="PE":payload.update({"taxpayer_status":state[0],"domicile_condition":state[1]})
+                if ident in matches and matches[ident]!=(name,payload):raise ValueError("Conflicting matching tax records")
+                matches[ident]=(name,payload)
+        return matches
     def search(self,entity):
         self.schema_diagnostic=None
         stage="open_archive" if self.path else "download"
         try:
             if self.path:
                 with zipfile.ZipFile(self.path) as archive:
-                    stage="scan_archive";matches,count,rejected=self.read_rows(archive,entity)
+                    stage="scan_archive";matches=self.read_rows(self.companies(archive),entity)
             else:
-                with tempfile.TemporaryFile() as out:
-                    download_zip(self.url,self.hosts,out)
-                    stage="open_archive"
-                    with zipfile.ZipFile(out) as archive:
-                        stage="scan_archive";matches,count,rejected=self.read_rows(archive,entity)
+                matches=self.read_rows(self.read_index(entity),entity)
+            count,rejected=self.count,self.rejected
         except Exception as exc:
             self.error(exc)
             self.coverage_detail["failure_stage"]=stage
@@ -159,7 +192,7 @@ class TaxArchiveConnector(CompanySource):
             safe_reasons={"Unexpected official publisher URL","Expected official text member","Unexpected tax directory schema","Empty tax registry","Conflicting matching tax records"}
             if str(exc) in safe_reasons:self.coverage_detail["reason"]=str(exc)
             raise
-        self.coverage_detail={"source_url":self.url,"status":"partial_malformed_rows" if rejected else ("matches" if matches else "no_match_in_registry_archive"),"scope":"legal entity tax identifiers only","rows_scanned":count,"rows_rejected":rejected,"archive_traversed":True,"mode":"supplied_snapshot" if self.path else "public_download"}
+        self.coverage_detail={"source_url":self.url,"status":"partial_malformed_rows" if rejected else ("matches" if matches else "no_match_in_registry_archive"),"scope":"legal entity tax identifiers only","rows_scanned":count,"rows_rejected":rejected,"archive_traversed":True,"mode":"supplied_snapshot" if self.path else "public_download","downloaded_at":None if self.path else downloaded_at(self.url)}
         if rejected:
             self.coverage_detail["schema_diagnostic"]=self.schema_diagnostic
             self.coverage_detail["interpretation"]="Valid corporate matches retained; malformed rows excluded; search is incomplete."
@@ -173,5 +206,5 @@ class TaxArchiveConnector(CompanySource):
 class PeruSUNATConnector(TaxArchiveConnector):
     country="PE";name="SUNAT Perú – padrón reducido del RUC";url=SUNAT_URL
     hosts={"www2.sunat.gob.pe","www.sunat.gob.pe"};member="padron_reducido_ruc.txt";encoding="latin-1";min_fields=4;prefix="SUNAT-RUC-"
-    identifier_pattern=r"\d{11}"
+    identifier_pattern=r"\d{11}";company_prefix=b"20"
     def is_company(self,ident): return bool(re.fullmatch(r"20\d{9}",ident))

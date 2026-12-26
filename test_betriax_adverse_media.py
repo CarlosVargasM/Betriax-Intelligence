@@ -22,6 +22,9 @@ class AdverseMediaTests(unittest.TestCase):
         patcher = patch("betriax_public_web.time.sleep")
         self.sleep = patcher.start()
         self.addCleanup(patcher.stop)
+        for clean in (patch.dict("betriax_public_web._gdelt_recent", clear=True), patch("betriax_public_web._gdelt_limited", (0.0, None))):
+            clean.start()
+            self.addCleanup(clean.stop)
 
     @patch("betriax_public_web.urlopen")
     def test_query_and_evidence(self, fetch):
@@ -76,7 +79,8 @@ class AdverseMediaTests(unittest.TestCase):
         self.assertEqual(item["detail"]["http_status"], 429)
         self.assertEqual(fetch.call_count, 3)
         self.assertEqual(item["detail"]["rate_limit_retries"], 2)
-        self.assertGreater(max(c.args[0] for c in self.sleep.call_args_list), 200)
+        self.assertLess(sum(c.args[0] for c in self.sleep.call_args_list), 60)
+        self.assertEqual(item["outcome"], "rate_limited")
 
     @patch("betriax_public_web.urlopen")
     def test_unsafe_rows_and_partial_evidence(self, fetch):

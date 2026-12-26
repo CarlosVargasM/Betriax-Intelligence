@@ -61,6 +61,14 @@ class WebTests(TestCase):
                 self.assertTrue(any(c["status"] == "not_connected" for c in r["coverage"]))
                 self.assertFalse(any(c["status"] == "error" for c in r["coverage"]))
 
+    def test_form_of_the_page(self):
+        report = {"format": "betriax-actions-report-v1"}
+        with patch("betriax_cloud.build_report", return_value=report) as engine:
+            status, body = self.request("/api/investigate", {"entity": "Ficticia", "country": "ALL", "subject_type": "ALL", "source_filter": "ALL", "include_news": True, "corporate_domain": "", "procurement_year": ""})
+        self.assertEqual((status, json.loads(body)), (200, report))
+        self.assertEqual(engine.call_args.kwargs["country"], "ALL")
+        self.assertIn(b"Cobertura", self.request("/cobertura.html")[1])
+
     def test_person_homonyms(self):
         data = {"country": "CL", "entity": "Alex Nebulafaro CL [HOMÓNIMO FICTICIO]", "subject_type": "person", "include_news": False}
         r = self.investigate(data)

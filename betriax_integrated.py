@@ -11,6 +11,7 @@ from betriax_sii import SIIRegistryConnector
 from betriax_org_presence import organization_connectors
 from betriax_national_sources import registry_lookup_plan
 from betriax_judicial import judicial_search_route
+from betriax_opensanctions_lists import OpenSanctionsListConnector
 from betriax_sanctions import sanctions_connectors
 from betriax_corporate import GleifConnector
 from betriax_peru_sbs import PeruSBSConnector
@@ -29,7 +30,7 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
                 subject_id=None, registry_export=None, judicial_export=None,
                 person_export=None, official_role_export=None, procurement_export=None,
                 procurement_ocids=(), procurement_notices=(), procurement_supplier_id=None, include_news=None,
-                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, corporate_domain=None, public_office_export=None, insolvency_export=None, procurement_year=None, procurement_month=None, sherlock_export=None, institutional_urls=(), financial_scenario=None, financial_records=(), financial_private_output=None, source_filter="ALL"):
+                include_regulator=False, include_sanctions=False, include_registry=False, include_presence=False, include_lists=False, corporate_domain=None, public_office_export=None, insolvency_export=None, procurement_year=None, procurement_month=None, sherlock_export=None, institutional_urls=(), financial_scenario=None, financial_records=(), financial_private_output=None, source_filter="ALL"):
     if country not in COUNTRIES or subject_type not in {"company", "person"}:
         raise ValueError("Unsupported country or subject type")
     if corporate_domain and subject_type != "company":raise ValueError("Corporate domain requires company mode")
@@ -100,6 +101,10 @@ def investigate(entity, country, supplier_rut=None, *, subject_type="company",
         connectors.extend(organization_connectors(country))
     if include_sanctions:
         connectors.extend(sanctions_connectors(country, subject_type))
+        if include_lists:
+            connectors.append(OpenSanctionsListConnector(country, subject_type))
+            if subject_type == "person":
+                connectors.append(OpenSanctionsListConnector(country, "person", "peps"))
         if subject_type == "company" and os.environ.get("BETRIAX_OPENSANCTIONS_EXPORT"):
             from betriax_opensanctions import OpenSanctionsConnector
             connectors.append(OpenSanctionsConnector(country, os.environ["BETRIAX_OPENSANCTIONS_EXPORT"]))
@@ -157,19 +162,18 @@ def investigate_filtered(entity, country="ALL", subject_type="ALL", source="ALL"
     if any(c not in COUNTRIES for c in countries) or any(t not in {"person", "company"} for t in subjects):
         raise ValueError("Invalid country or subject filter")
     from concurrent.futures import ThreadPoolExecutor
-    def run_country(c):
-        results = []
-        for t in subjects:
-            opts = dict(options)
-            if t == "person":
-                for key in ("corporate_domain", "procurement_year", "include_registry", "include_regulator", "include_presence"):
-                    opts.pop(key, None)
-            if c != "PE":
-                opts.pop("procurement_year", None)
-            results.append(investigate(entity, c, subject_type=t, source_filter=source, **opts))
-        return results
-    with ThreadPoolExecutor(max_workers=len(countries)) as executor:
-        results = [item for group in executor.map(run_country, countries) for item in group]
+    def run(job):
+        c, t = job
+        opts = dict(options)
+        if t == "person":
+            for key in ("corporate_domain", "procurement_year", "include_registry", "include_regulator", "include_presence"):
+                opts.pop(key, None)
+        if c != "PE":
+            opts.pop("procurement_year", None)
+        return investigate(entity, c, subject_type=t, source_filter=source, **opts)
+    jobs = [(c, t) for c in countries for t in subjects]
+    with ThreadPoolExecutor(max_workers=len(jobs)) as executor:
+        results = list(executor.map(run, jobs))
     return {"filters": {"country": country, "subject_type": subject_type, "source": source}, "results": results}
 
 

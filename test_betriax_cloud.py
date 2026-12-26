@@ -34,5 +34,19 @@ class CloudAdapterTests(unittest.TestCase):
     def test_engine_error(self, engine):
         self.assertEqual(self.call("/api/investigate", "POST", {"entity": "Synthetic"})[0], "500 Internal Server Error")
 
+    def test_cors_only_for_allowed_origins(self):
+        def headers(method, origin):
+            seen = {}
+            application({"PATH_INFO": "/api/investigate", "REQUEST_METHOD": method, "HTTP_ORIGIN": origin, "wsgi.input": io.BytesIO()},
+                        lambda s, h: seen.update(h, status=s))
+            return seen
+        allowed = headers("OPTIONS", "https://carlosvargasm.github.io")
+        self.assertEqual(allowed["status"], "204 No Content")
+        self.assertEqual(allowed["Access-Control-Allow-Origin"], "https://carlosvargasm.github.io")
+        self.assertEqual(headers("POST", "https://carlosvargasm.github.io")["Access-Control-Allow-Origin"], "https://carlosvargasm.github.io")
+        other = headers("OPTIONS", "https://example.invalid")
+        self.assertEqual(other["status"], "404 Not Found")
+        self.assertNotIn("Access-Control-Allow-Origin", other)
+
 if __name__ == "__main__":
     unittest.main()
