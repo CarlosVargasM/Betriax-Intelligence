@@ -26,23 +26,53 @@ seis horas en la memoria del servicio, por eso se reservan 4 GiB.
 
 ## Pasos
 
-Con el proyecto `betriax-data`, que ya contiene la cuenta de servicio:
+Las órdenes se ejecutan en [Cloud Shell](https://shell.cloud.google.com/?project=betriax-data), la terminal de la consola de Google: no hay
+que instalar nada. Contrastado con la documentación de Google el 26-12-2026.
+
+**1. Comprobar el proyecto.** Solo lee: no activa nada ni cuesta dinero.
 
 ```
+gcloud projects describe betriax-data --format="value(projectNumber,parent.type)"
+gcloud billing projects describe betriax-data --format="value(billingEnabled)"
+```
+
+El número debe ser `1072556894210`. `organization` indica que el proyecto pertenece a una organización. `True` indica que ya tiene
+facturación; si no, hay que vincularla en la consola antes de seguir.
+
+**2. Poner un tope de gasto**, antes de desplegar. En Facturación → Presupuestos y alertas, cree un presupuesto con *spend cap* limitado al
+proyecto `betriax-data` y al servicio Cloud Run ([documentación](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps)). Al
+alcanzarlo, Google pausa el servicio. Un presupuesto normal solo avisa. El tope no cubre Artifact Registry ni Cloud Build.
+
+**3. Desplegar cerrado.** Para Santiago, use `REGION=southamerica-west1`.
+
+```
+REGION=us-central1
 gcloud config set project betriax-data
 gcloud services enable run.googleapis.com iap.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
-gcloud run deploy betriax --source . --region southamerica-west1 --memory 4Gi --cpu 2 --timeout 300 --concurrency 4 --max-instances 1 --no-allow-unauthenticated --iap --service-account betriax-data-sync@betriax-data.iam.gserviceaccount.com --set-env-vars BETRIAX_IAP_AUDIENCE=/projects/1072556894210/locations/southamerica-west1/services/betriax,BETRIAX_REPORTS_FOLDER=0AChwpjd37IVvUk9PVA
-gcloud iap web add-iam-policy-binding --resource-type=cloud-run --service=betriax --region=southamerica-west1 --member=user:PERSONA@DOMINIO --role=roles/iap.httpsResourceAccessor
+gcloud projects add-iam-policy-binding betriax-data --member=serviceAccount:1072556894210-compute@developer.gserviceaccount.com --role=roles/run.builder --condition=None
+git clone https://github.com/CarlosVargasM/Betriax-Intelligence.git && cd Betriax-Intelligence
+gcloud run deploy betriax --source . --region $REGION --memory 4Gi --cpu 2 --timeout 300 --concurrency 4 --max-instances 1 --no-allow-unauthenticated --service-account betriax-data-sync@betriax-data.iam.gserviceaccount.com --set-env-vars BETRIAX_IAP_AUDIENCE=/projects/1072556894210/locations/$REGION/services/betriax,BETRIAX_REPORTS_FOLDER=0AChwpjd37IVvUk9PVA
 ```
 
-1. Si el proyecto no pertenece a una organización de Google, active IAP la primera vez desde la consola de Cloud Run
-   ([documentación](https://docs.cloud.google.com/run/docs/securing/identity-aware-proxy-cloud-run)).
-2. Repita la última orden por cada persona autorizada.
-3. Cree un presupuesto con aviso en Facturación antes de abrir el servicio.
-4. Compruebe: una ventana privada debe pedir la cuenta de Google; una persona no autorizada debe ver un rechazo; una
-   autorizada debe obtener un informe y encontrarlo en `Betriax-Data`.
+En este punto nadie puede entrar desde el navegador.
 
-`gcloud run services delete betriax --region southamerica-west1` lo retira.
+**4. Activar el inicio de sesión.** En Cloud Run → `betriax` → Security, elija *Require authentication* e *Identity Aware Proxy (IAP)*. Desde la
+consola, Google concede solo a IAP el permiso para llamar al servicio. Si el proyecto no pertenece a una organización, o alguna persona es
+externa a ella, entre en *Edit policy* → *Configure in IAP*, configure la pantalla de consentimiento como *External* y pulse *Auto generate
+credentials* ([documentación](https://docs.cloud.google.com/run/docs/securing/identity-aware-proxy-cloud-run)).
+
+**5. Autorizar a cada persona.** En la misma pantalla, o con esta orden:
+
+```
+gcloud iap web add-iam-policy-binding --resource-type=cloud-run --service=betriax --region=$REGION --member=user:PERSONA@DOMINIO --role=roles/iap.httpsResourceAccessor
+```
+
+No añada `allUsers` ni `allAuthenticatedUsers`: abrirían el servicio.
+
+**6. Comprobar.** Una ventana privada debe pedir la cuenta de Google; una persona no autorizada debe ver un rechazo; una autorizada debe
+obtener un informe y encontrarlo en `Betriax-Data`.
+
+`gcloud run services delete betriax --region $REGION` lo retira.
 
 ## Coste mensual estimado
 
@@ -58,7 +88,7 @@ segundos por consulta, sin consultas simultáneas.
 | Mantener una instancia siempre preparada (`--min-instances 1`) | unos 39 USD más | unos 55 USD más |
 
 La imagen puede superar los 0,5 GiB gratuitos de Artifact Registry; el exceso cuesta céntimos. IAP y Drive no añaden coste.
-`--max-instances 1` limita el gasto posible.
+`--max-instances 1` limita el gasto posible, y el tope del paso 2 lo detiene.
 
 ## Alternativas
 
