@@ -31,7 +31,7 @@ export BETRIAX_JUDICIAL_DB=/ruta/segura/judicial_history.sqlite
 python -m betriax_integrated CL "Empresa Ejemplo SpA"
 ```
 
-No se publican automáticamente las bases, los expedientes ni la lista de empresas. El historial SQLite es opcional: cada versión diferente se conserva localmente y no se borra con un fallo. Las referencias previas ausentes se etiquetan `historical_not_revalidated`. El DB no representa una nueva fuente.
+No se publican automáticamente las bases, los expedientes ni la lista de empresas. El historial SQLite es opcional: cada versión diferente se conserva localmente y no se borra con un fallo. Las referencias ausentes en cualquier versión previa permanecen como `historical_not_revalidated` hasta que reaparezcan, incluso tras varias consultas parciales consecutivas. El DB no representa una nueva fuente.
 
 Contrato para CSV: columnas obligatorias `company,case_id,court,source_url`. Opcionales: `record_id,status,record_type,source_updated_at,document_date,cuaderno,folio,event_type`. Para JSON, el API configurado recibe parámetros `entity,country,cursor` (cursor cuando exista) y devuelve `{"data":[...],"has_more":false,"next_cursor":null}` con los mismos campos. El host de cada enlace de evidencia debe ser el del origen o el proveedor. `family: insolvency` hace que el filtro concursal lo incluya. No se admiten configuraciones ni rutas ingresadas por el formulario web.
 
@@ -45,7 +45,7 @@ Contrato para CSV: columnas obligatorias `company,case_id,court,source_url`. Opc
 python -m betriax_judicial_monitor /ruta/segura/cartera.json /ruta/segura/checkpoint.json
 ```
 
-Las consultas exitosas se revalidan semanalmente por defecto (o diariamente para causas activas); cualquier error, salida parcial o registro obsoleto/desconocido vuelve a la cola en la siguiente ejecución. Se conserva último éxito. No se inicia el scheduler por sí mismo en GitHub ni se publica información de empresas. El workflow judicial comprueba regresiones sintéticas y, por separado, disponibilidad de portales, no validación funcional de producción.
+Las consultas exitosas se revalidan semanalmente por defecto (o diariamente para causas activas); cualquier error, salida parcial o referencia obsoleta/desconocida vuelve a la cola en la siguiente ejecución, aunque otro proveedor del mismo expediente esté actualizado. Se conserva último éxito. No se inicia el scheduler por sí mismo en GitHub ni se publica información de empresas. El workflow judicial comprueba regresiones sintéticas, no disponibilidad de portales ni validación funcional de producción.
 
 ## Validaciones
 

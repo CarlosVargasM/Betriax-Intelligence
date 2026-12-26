@@ -77,6 +77,29 @@ class JudicialTests(unittest.TestCase):
             self.assertEqual(len(retain_history(only,ENTITY,"CL",p)["historical_unrevalidated"]),1)
             empty=consolidate(report(Stub("a",error=RuntimeError())))
             self.assertEqual(len(retain_history(empty,ENTITY,"CL",p)["historical_unrevalidated"]),1)
+    def test_history_retains_missing_provider_across_repeated_observations(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"history.sqlite"
+            all_refs=consolidate(report(Stub("a",[row("a")]),Stub("b",[row("b")])))
+            only_b=consolidate(report(Stub("b",[row("b")])))
+            retain_history(all_refs,ENTITY,"CL",p)
+            retain_history(only_b,ENTITY,"CL",p)
+            pending=retain_history(only_b,ENTITY,"CL",p)["historical_unrevalidated"]
+            self.assertEqual([r["provider"] for r in pending[0]["missing_references"]],["a"])
+            self.assertEqual(retain_history(all_refs,ENTITY,"CL",p)["historical_unrevalidated"],[])
+
+    def test_monitor_retries_stale_provider_even_with_fresh_corroboration(self):
+        now=datetime.now(timezone.utc)
+        current=row("a",date=now.isoformat())
+        stale=row("b",date=(now-timedelta(days=31)).isoformat())
+        with patch.dict(os.environ,{},clear=True):
+            result=refresh([{"country":"CL","company":ENTITY}],{},clock=now,
+                           factory=lambda _: [Stub("a",[current]),Stub("b",[stale])])
+        item=next(iter(result.values()))
+        self.assertEqual(item["state"],"needs_retry")
+        self.assertEqual(item["unknown_or_stale_cases"],1)
+        self.assertEqual(item["unknown_or_stale_references"],1)
+
     def test_causalert_api_pagination_folio_and_actual_read(self):
         c={"id":"abc","rit":"C-1-2026","tribunal":"Juzgado A","caratulado":ENTITY+" / Otro",
            "situacion":"encontrada","reservada":False}

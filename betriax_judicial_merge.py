@@ -133,21 +133,26 @@ def retain_history(summary, entity, country, path=None):
             changed += cur.rowcount
     current = {c["case_key"]: c for c in summary["cases"]}
     latest = {}
-    seen_history = set()
+    seen_missing = {}
+    def refkey(r):
+        return (r["provider"], r["url"], r["record_id"])
+    # Scan all observations, newest first, so a provider omitted from several
+    # consecutive reports remains visible until that provider is revalidated.
     for observed, data in prior:
         old = json.loads(data)
         key = old["case_key"]
-        if key in seen_history:
-            continue
-        seen_history.add(key)
         present = current.get(key)
-        def refkey(r):
-            return (r["provider"], r["url"], r["record_id"])
         current_refs = {refkey(r) for r in (present or {}).get("references", [])}
         missing_refs = [r for r in old["references"] if refkey(r) not in current_refs]
         if not present or missing_refs:
-            latest[key] = {"case": old, "observed_at": observed, 
-                           "missing_references": missing_refs,
-                           "status": "historical_not_revalidated"}
+            item = latest.setdefault(key, {"case": old, "observed_at": observed,
+                                          "missing_references": [],
+                                          "status": "historical_not_revalidated"})
+            recorded = seen_missing.setdefault(key, set())
+            for ref in missing_refs:
+                rk = refkey(ref)
+                if rk not in recorded:
+                    item["missing_references"].append(ref)
+                    recorded.add(rk)
     return {"status": "saved_local", "new_versions": changed,
             "historical_unrevalidated": list(latest.values())}

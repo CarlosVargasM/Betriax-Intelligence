@@ -39,13 +39,19 @@ def refresh(watchlist, previous, force=False, clock=None, factory=configured_con
             report = Engine(factory(country)).investigate(entity, country)
             summary = consolidate(report)
             states = [r.get("outcome") for r in summary["coverage"]]
-            fresh = all(c["freshness"] == "fresh" for c in summary["cases"])
-            checked = bool(states) and all(s in ("matches", "no_matches") for s in states) and fresh
+            # A fresh corroboration does not refresh other providers' records.
+            # Retry every stale/unknown source reference, even on a fresh case.
+            outdated = [c for c in summary["cases"] if any(
+                r["freshness"]["state"] != "fresh" for r in c["references"])]
+            outdated_refs = sum(r["freshness"]["state"] != "fresh"
+                for c in summary["cases"] for r in c["references"])
+            checked = bool(states) and all(s in ("matches", "no_matches") for s in states) and not outdated
             history = retain_history(summary, entity, country)
             results[key] = {"checked_at": clock.isoformat(), "country": country,
                 "state": "checked" if checked else "needs_retry",
                 "source_outcomes": states, "case_count": summary["case_count"],
-                "unknown_or_stale_cases": sum(c["freshness"] != "fresh" for c in summary["cases"]),
+                "unknown_or_stale_cases": len(outdated),
+                "unknown_or_stale_references": outdated_refs,
                 "new_versions": history.get("new_versions"),
                 "last_success": clock.isoformat() if checked else (old or {}).get("last_success")}
         except Exception as exc:
