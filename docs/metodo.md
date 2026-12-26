@@ -57,7 +57,7 @@ y se ejecuta fuera del sitio. El visor es una web adaptable sin instalación.
 
 ## Evidencia y territorio
 - [NIST FIPS 180-4 Secure Hash Standard](https://csrc.nist.gov/pubs/fips/180-4/upd1/final): huella SHA-256 de los bytes originales, calculada localmente con Web Crypto. No es una firma, prueba de autoría ni validación de coordenadas. La huella, nombre de archivo, coordenadas y contexto territorial no salen en diagnósticos exportados.
-- [Estándar territorial DeltaX](https://github.com/CarlosVargasM/DeltaX-AgroEconomy/blob/main/docs/designs/territorial-standard.json): país entre cuatro opciones y referencia declarada de región/municipio/distrito/cantón. No hay validación automática contra límites. Fecha de fuente declarada se exporta sin autenticar. El visor mantiene CSP sin conexiones y enlaces externos voluntarios sin contexto privado.
+- [Estándar territorial DeltaX](https://github.com/CarlosVargasM/DeltaX-FinancialIntelligence/blob/main/docs/designs/territorial-standard.json): país entre cuatro opciones y referencia declarada de región/municipio/distrito/cantón. No hay validación automática contra límites. Fecha de fuente declarada se exporta sin autenticar. El visor mantiene CSP sin conexiones y enlaces externos voluntarios sin contexto privado.
 
 
 ## Interoperabilidad predial (KML/KMZ)

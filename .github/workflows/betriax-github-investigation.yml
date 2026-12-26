@@ -35,8 +35,10 @@ jobs:
         run: |
           export BETRIAX_REPORT_ID="$(python -c 'import uuid; print(uuid.uuid4())')"
           python betriax_actions.py --output betriax-report.json
+      # The access rule in Google rejected the run started by a push (run 63), so the storage part is manual.
       - uses: google-github-actions/auth@v3
         id: auth
+        if: github.event_name == 'workflow_dispatch'
         with:
           workload_identity_provider: projects/1072556894210/locations/global/workloadIdentityPools/betriax-github/providers/github
           service_account: betriax-data-sync@betriax-data.iam.gserviceaccount.com
@@ -44,6 +46,7 @@ jobs:
           access_token_scopes: https://www.googleapis.com/auth/drive
           create_credentials_file: false
       - name: Store the report, read it back and discard the test file
+        if: github.event_name == 'workflow_dispatch'
         env:
           DRIVE_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |

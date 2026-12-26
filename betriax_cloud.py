@@ -40,7 +40,7 @@ def authorized(environ):
         return not os.environ.get("K_SERVICE")
     try:
         return bool(verify_iap(environ.get("HTTP_X_GOOG_IAP_JWT_ASSERTION", ""), audience))
-    except ValueError:
+    except Exception:  # Anything that prevents the check, a missing library included, denies access.
         return False
 
 
