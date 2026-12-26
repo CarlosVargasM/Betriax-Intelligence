@@ -1,0 +1,28 @@
+name: Betriax container
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['Dockerfile', '.dockerignore', 'betriax_*.py', '!betriax_*_probe.py', '.github/workflows/betriax-container.yml']
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -t betriax .
+      - name: Start it with the limits documented for Cloud Run and query it
+        shell: bash
+        run: |
+          docker run -d --name betriax -p 8080:8080 --memory 4g --cpus 2 betriax
+          for i in $(seq 30); do curl -fs localhost:8080/api/health > health.json && break; sleep 1; done
+          grep -q '"status": "ready"' health.json
+          curl -fs localhost:8080/ | grep -q engineUrl
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' localhost:8080/api/investigate)" = 400
+          curl -fsi -X OPTIONS -H 'Origin: https://carlosvargasm.github.io' localhost:8080/api/investigate | grep -qi 'access-control-allow-origin: https://carlosvargasm.github.io'
+      - if: failure()
+        run: docker logs betriax 2>&1 | tail -5 | while read -r l; do echo "::error::$l"; done
