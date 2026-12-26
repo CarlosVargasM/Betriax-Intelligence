@@ -1,4 +1,5 @@
 """Core for public corporate compliance evidence; no external OSINT dependency."""
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -47,39 +48,53 @@ class Engine:
             raise ValueError("Invalid query")
         if subject_id is not None and (subject_type != "person" or not isinstance(subject_id, str) or not subject_id.strip()):
             raise ValueError("Person identifier required")
+        active = [c for c in self.connectors
+                  if c.country == country and subject_type in getattr(c, "subject_types", {"company"})]
         evidence, coverage = {}, []
-        for connector in self.connectors:
-            if connector.country != country or subject_type not in getattr(connector, "subject_types", {"company"}):
-                continue
-            count = 0
-            fingerprints = set()
-            try:
-                for record in connector.search(entity):
-                    if not isinstance(record, Evidence) or record.country != country or record.category != connector.category:
-                        raise ValueError("Invalid connector evidence")
-                    if subject_type == "person" and normalize(record.entity) != normalize(entity):
-                        raise ValueError("Unexpected person name")
-                    fingerprint = record.fingerprint()
-                    evidence[fingerprint] = asdict(record)
-                    fingerprints.add(fingerprint)
-                    count += 1
-                item = {"source": connector.name, "category": connector.category, "status": "queried", "records": count, "unique_records": len(fingerprints)}
-            except Exception as exc:
-                item = {"source": connector.name, "category": connector.category, "status": "error", "error_type": type(exc).__name__, "records": count, "unique_records": len(fingerprints), "partial_evidence_retained": bool(fingerprints)}
-            detail = getattr(connector, "coverage_detail", None)
-            if isinstance(detail, dict) and detail:
-                # A source can distinguish an empty response, an ambiguous
-                # identifier and an unavailable endpoint beyond the broad
-                # queried/error state. Preserve the nested data for the report.
-                item["detail"] = detail
-            coverage.append(item)
+        # Sources are independent; reading them together keeps a slow one from delaying the rest.
+        with ThreadPoolExecutor(max(1, len(active))) as pool:
+            for records, item in pool.map(lambda c: self.consult(c, entity, country, subject_type), active):
+                evidence.update(records)
+                coverage.append(item)
         for category in sorted(CATEGORIES):
             if not any(c["category"] == category for c in coverage):
-                coverage.append({"category": category, "status": "not_connected"})
-        result = {"entity": entity, "country": country, "subject_type": subject_type, "generated_at": datetime.now(timezone.utc).isoformat(), "evidence": list(evidence.values()), "coverage": coverage, "interpretation": "No results do not establish absence of risk; identity matches require verification."}
+                coverage.append({"category": category, "status": "not_connected", "outcome": "not_connected"})
+        result = {"entity": entity, "country": country, "subject_type": subject_type, "generated_at": datetime.now(timezone.utc).isoformat(), "evidence": list(evidence.values()), "coverage": coverage, "interpretation": "Un resultado vacío no acredita ausencia de riesgo; las coincidencias de nombre requieren verificar la identidad."}
         if subject_type == "person":
             classify_person(result, subject_id)
         return result
+
+    @staticmethod
+    def consult(connector, entity, country, subject_type):
+        """Read one source. The outcome separates no match, connection error and incomplete reading."""
+        records, count, error = {}, 0, None
+        try:
+            for record in connector.search(entity):
+                if not isinstance(record, Evidence) or record.country != country or record.category != connector.category:
+                    raise ValueError("Invalid connector evidence")
+                if subject_type == "person" and normalize(record.entity) != normalize(entity):
+                    raise ValueError("Unexpected person name")
+                records[record.fingerprint()] = asdict(record)
+                count += 1
+        except Exception as exc:
+            error = exc
+        item = {"source": connector.name, "category": connector.category, "status": "error" if error else "queried",
+                "records": count, "unique_records": len(records)}
+        detail = getattr(connector, "coverage_detail", None)
+        detail = detail if isinstance(detail, dict) else {}
+        if error:
+            code = detail.get("http_status") or getattr(error, "code", None)
+            item.update(error_type=type(error).__name__, partial_evidence_retained=bool(records))
+            if code:
+                item["http_status"] = code
+            item["outcome"] = "partial" if records or str(detail.get("status", "")).startswith("partial") else \
+                "rate_limited" if code == 429 else "source_error"
+        else:
+            item["outcome"] = "matches" if records else "no_matches"
+        if detail:
+            # A source can distinguish an ambiguous identifier or an unavailable endpoint beyond the broad outcome.
+            item["detail"] = detail
+        return records, item
 
 def classify_person(result, subject_id=None):
     """Keep name-only results separate from evidence with a source-scoped candidate key.

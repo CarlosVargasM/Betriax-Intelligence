@@ -44,7 +44,8 @@ class OwnershipConnector:
                 self.coverage_detail["resolution"] = "inconsistent_registry_records"
                 raise ValueError("Conflicting legal names for one LEI")
             candidates.setdefault(record.record_id, record)
-        exact = [r for r in candidates.values() if normalize(r.entity) == normalize(entity)]
+        exact = [r for r in candidates.values() if normalize(r.entity) == normalize(entity)
+                 or r.payload.get("betriax_name_match", {}).get("match") == "normalized_label_exact"]
         pool = exact if exact else list(candidates.values())
         self.coverage_detail["candidate_count"] = len(candidates)
         self.coverage_detail["matching_candidate_count"] = len(pool)

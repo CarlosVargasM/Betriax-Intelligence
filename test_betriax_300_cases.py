@@ -13,6 +13,7 @@ from betriax_procurement import ChileCompraConnector
 from betriax_public_web import PublicNews, CorporateAdverseMedia
 from betriax_national_sources import REGISTRIES
 from betriax_people import person_connectors
+from betriax_national_public import tokens
 
 # 300 explicitly invented subjects, no real names, IDs or external requests.
 countries=("CL","PE","CN")
@@ -35,7 +36,8 @@ def request_gleif(req,**kw):
     if "filter[entity.legalName]" not in q:return res({"data":[],"links":{"next":None}})
     n=q["filter[entity.legalName]"][0]
     rows=[]
-    for s in matches(c,n,"empresa"):
+    # The real registry compares words, not the literal name.
+    for s in [s for s in subjects if s["country"]==c and s["kind"]=="empresa" and set(n.split())<=set(tokens(s["name"]))]:
         if s["i"]<=45:
             row={"id":s["id"]+"-LEI","attributes":{"entity":{"legalName":{"name":s["name"]},"legalAddress":{"country":c},"status":"INACTIVE" if s["i"]%7==0 else "ACTIVE"}}}
             rows.append(row)

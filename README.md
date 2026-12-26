@@ -7,7 +7,7 @@ La implementación y publicación de estos módulos requieren verificación; est
 ## Componentes heredados
 
 ### DeltaX-GeoVerify
-Verificación geoespacial de evidencias de campo. Contrasta fotografías georreferenciadas con los límites de las parcelas y documenta los resultados para el expediente ambiental de DeltaX. Piloto inicial en San Carlos Dos, El Salvador.
+Verificación geoespacial de evidencias de campo. Contrasta fotografías georreferenciadas con los límites de las parcelas y documenta los resultados para el expediente ambiental de DeltaX. Funciona con cualquier territorio del maestro de DeltaX-MRV.
 
 ## Validación GeoJSON básica
 
@@ -34,16 +34,8 @@ Python 3 y su biblioteca estándar.
 python3 -B -m unittest discover -v
 ```
 
-## Visor GeoJSON 2D
-
-Desde la raíz, ejecuta `python3 -m http.server 3000 --directory docs` y abre
-`http://127.0.0.1:3000/`. Carga un archivo GeoJSON local o usa la demo
-sintética. El visor muestra las geometrías y su estado, permite filtrar los
-diagnósticos y descargar el informe desde el navegador.
-
-Para probar el motor del visor, ejecuta `node --test test_engine.mjs`.
-Consulta [el método de verificación](docs/metodo.md) para ver las reglas,
-fuentes, límites y opciones de publicación.
+Las reglas y sus límites están en [el método de verificación](docs/metodo.md). El visor territorial
+vigente es el de [DeltaX-Territory3D](https://github.com/CarlosVargasM/DeltaX-Territory3D).
 
 
 ## Interfaz web integrada de Betriax Compliance
@@ -92,7 +84,37 @@ peticiones HTTP al servidor con fuentes simuladas y regresión del motor.
 
 ## Ejecución de consultas
 
-La interfaz web utiliza el motor desplegado para consultas de usuarios, sin solicitar un token personal de GitHub. La conectividad efectiva del despliegue debe verificarse. GitHub conserva el código y GitHub Actions ejecuta pruebas de desarrollo, no consultas de usuarios.
+La página envía las consultas al motor y nunca pide un token de GitHub. GitHub Actions solo ejecuta pruebas de desarrollo.
+
+| Dónde se abre la página | Qué consulta |
+|---|---|
+| `python3 betriax_web.py` o el contenedor (`Dockerfile`, Cloud Run) | Todas las fuentes del motor |
+| Página estática sin motor (GitHub Pages) | Solo el registro LEI de GLEIF; el informe declara las demás fuentes como no consultadas |
+
+Para que la página publicada use un motor desplegado, escriba su dirección HTTPS en el campo oculto `engineUrl` de
+`index.html`. El motor acepta llamadas desde los orígenes de `BETRIAX_ALLOWED_ORIGINS` (por defecto, la página del
+proyecto en GitHub Pages). La política de seguridad de la página admite direcciones `*.run.app`.
+
+Cada fuente termina en una de estas situaciones, que la página, el CSV y el Excel distinguen:
+
+| `outcome` | Significado |
+|---|---|
+| `matches` / `no_matches` | Se leyó completa, con o sin coincidencias |
+| `partial` | Se leyó, pero el archivo oficial contiene filas inválidas o la respuesta quedó incompleta |
+| `source_error` / `rate_limited` | No respondió, o alcanzó su límite de uso |
+| `not_connected` | No se consultó |
+
+El rojo del semáforo significa falta de información o un hallazgo adverso documentado; por sí solo no indica conducta ilícita.
+
+### Listas públicas y copia local
+
+Las fuentes se consultan en paralelo. Los padrones (SII, SUNAT) y las listas de sanciones y cargos públicos se descargan
+una vez y se comparten durante seis horas en `BETRIAX_CACHE_DIR` (por defecto, la carpeta temporal del sistema); el
+informe indica la fecha de la copia. De SUNAT se conserva para las búsquedas un índice que contiene solo personas
+jurídicas. El primer uso descarga cerca de 750 MB: en Cloud Run, donde la carpeta temporal ocupa memoria, reserve al menos 4 GiB.
+
+[OpenSanctions](https://www.opensanctions.org/) publica sus datos con licencia CC BY-NC 4.0: uso no comercial con
+atribución. Las coincidencias de sanciones y de cargos públicos son candidatos por nombre exacto, no identificaciones.
 
 ### Tratamiento de información
 

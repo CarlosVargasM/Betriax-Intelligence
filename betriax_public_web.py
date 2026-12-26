@@ -17,8 +17,8 @@ class PublicNews:
     def search(self, entity):
         query = '"' + entity.replace('"', '') + '"'
         url = "https://api.gdeltproject.org/api/v2/doc/doc?" + urlencode({"query":query,"mode":"artlist","format":"json","maxrecords":100})
-        with urlopen(Request(url,headers={"User-Agent":"Betriax/1.0"}),timeout=40) as response:
-            data = json.load(response)
+        self.coverage_detail = {"provider": "GDELT DOC 2.0", "identity_verified": False}
+        data = json.loads(gdelt_read(Request(url, headers={"User-Agent": "Betriax/1.0"}), self.coverage_detail))
         for article in data.get("articles", []):
             link = article.get("url","")
             if not link.startswith("https://"):
@@ -86,19 +86,36 @@ def observed_date(value):
 
 _gdelt_lock = threading.Lock()
 _gdelt_next = 0.0
+_gdelt_recent = {}  # The index is international: every country of one investigation sends the same request.
+_gdelt_limited = (0.0, None)
 
 def gdelt_read(request, detail):
-    global _gdelt_next
+    global _gdelt_next, _gdelt_limited
+    url = request.full_url
     with _gdelt_lock:
+        now = time.monotonic()
+        for key in [k for k, (until, _) in _gdelt_recent.items() if until < now]:
+            del _gdelt_recent[key]
+        if url in _gdelt_recent:
+            detail["shared_response"] = True
+            return _gdelt_recent[url][1]
+        if now < _gdelt_limited[0]:
+            detail["recent_limit"] = True
+            raise _gdelt_limited[1]
         for attempt in range(3):
             time.sleep(max(0, _gdelt_next-time.monotonic()))
             try:
-                with urlopen(request, timeout=30) as response:
-                    return response.read()
+                with urlopen(request, timeout=20) as response:
+                    data = response.read()
+                if data.lstrip().startswith(b"{"):
+                    _gdelt_recent[url] = (time.monotonic() + 600, data)
+                return data
             except HTTPError as exc:
+                if exc.code == 429:
+                    _gdelt_limited = (time.monotonic() + 60, exc) if attempt == 2 else _gdelt_limited
                 if exc.code != 429 or attempt == 2:
                     raise
-                delay = (60, 300)[attempt]
+                delay = (6, 15)[attempt]  # GDELT asks for one request every five seconds
                 header = exc.headers.get("Retry-After") if exc.headers else None
                 if header:
                     try:
@@ -109,12 +126,12 @@ def gdelt_read(request, detail):
                         except (ValueError, TypeError, OverflowError):
                             pass
                 detail["rate_limit_retries"] = attempt + 1
-                if delay > 300:
+                if delay > 60:
                     detail["retry_deferred_seconds"] = delay
                     raise
                 _gdelt_next = time.monotonic() + delay
             finally:
-                _gdelt_next = max(_gdelt_next, time.monotonic()+10)
+                _gdelt_next = max(_gdelt_next, time.monotonic()+6)
 
 class CorporateAdverseMedia:
     category = "news"
@@ -150,6 +167,8 @@ class CorporateAdverseMedia:
             except (json.JSONDecodeError, UnicodeDecodeError):
                 prefix = data.lstrip()[:100].lower()
                 detail["response_kind"] = "html" if prefix.startswith(b"<") else "non_json"
+                if detail["response_kind"] == "non_json":
+                    detail["source_message"] = data.decode("utf-8", "replace").strip()[:200]
                 raise
             if not isinstance(decoded, dict) or not isinstance(decoded.get("articles"), list):
                 detail["response_kind"] = "unexpected_json_schema"

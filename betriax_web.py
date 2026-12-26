@@ -5,10 +5,11 @@ Configured export paths are set by the local operator, not web requests.
 """
 import argparse
 import json
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from betriax_cloud import investigate_request
 from betriax_core import COUNTRIES
 from betriax_integrated import investigate
 
@@ -78,6 +79,10 @@ class Handler(BaseHTTPRequestHandler):
                                       "countries": sorted(COUNTRIES)})
         if path in ("/", "/index.html"):
             return self.respond(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
+        if path in ("/finance.html", "/cobertura.html"):
+            return self.respond(200, (ROOT / path[1:]).read_bytes(), "text/html; charset=utf-8")
+        if path == "/betriax_file_integrity.js":
+            return self.respond(200, (ROOT / path[1:]).read_bytes(), "application/javascript; charset=utf-8")
         self.respond(404, {"error": "Ruta no disponible"})
 
     def do_POST(self):
@@ -94,7 +99,9 @@ class Handler(BaseHTTPRequestHandler):
             if length < 1:
                 raise ValueError("Tamaño inválido")
             data = json.loads(self.rfile.read(length))
-            result = run_investigation(data, self.server.sources)
+            # The form of the page asks for a consolidated report; other clients ask for one country.
+            web_form = isinstance(data, dict) and "source_filter" in data
+            result = investigate_request(data) if web_form else run_investigation(data, self.server.sources)
         except (ValueError, UnicodeError, TypeError, KeyError):
             return self.respond(400, {"error": "Consulta inválida. Revise los campos."})
         except Exception:
@@ -103,7 +110,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def make_server(port=8765, sources=None):
-    server = HTTPServer(("127.0.0.1", port), Handler)
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.sources = sources or {}
     return server
 

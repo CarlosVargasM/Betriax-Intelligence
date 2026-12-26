@@ -85,7 +85,7 @@ def build_report(mode="synthetic", synthetic_id="SIM-CL-E001", country="CL",
         if procurement_year:
             if not str(procurement_year).isascii() or not str(procurement_year).isdigit():raise ValueError("Año de contratación inválido")
             opts["procurement_year"] = int(procurement_year)
-        result = investigate_filtered(entity.strip(), country, subject_type=subject_type, source=source_filter, include_news=include_news or source_filter=="news", include_regulator=True, include_sanctions=True, include_registry=True, include_presence=True, **opts)
+        result = investigate_filtered(entity.strip(), country, subject_type=subject_type, source=source_filter, include_news=include_news or source_filter=="news", include_regulator=True, include_sanctions=True, include_lists=True, include_registry=True, include_presence=True, **opts)
         result["coverage"] = [c for item in result["results"] for c in item["coverage"]]
     elif mode == "private_person":
         if publish_report:
@@ -94,7 +94,7 @@ def build_report(mode="synthetic", synthetic_id="SIM-CL-E001", country="CL",
             raise ValueError("País o nombre inválidos")
         if corporate_domain or procurement_year:
             raise ValueError("Filtros corporativos no aplicables")
-        result = investigate(entity.strip(), country, subject_type="person", include_news=include_news, include_sanctions=True)
+        result = investigate(entity.strip(), country, subject_type="person", include_news=include_news, include_sanctions=True, include_lists=True)
     elif mode in {"public_company", "private_company"}:
         if publish_report and mode == "public_company" and confirm_public is not True:
             raise ValueError("La publicación pública requiere confirmación expresa")
@@ -106,7 +106,7 @@ def build_report(mode="synthetic", synthetic_id="SIM-CL-E001", country="CL",
         if procurement_year:
             if country!="PE" or not str(procurement_year).isascii() or not str(procurement_year).isdigit():raise ValueError("Año de contratación inválido o no aplica a Perú")
             opts["procurement_year"]=int(procurement_year)
-        result = investigate(entity.strip(), country, subject_type="company", include_news=include_news, include_regulator=True, include_sanctions=True, include_registry=True, include_presence=True, **opts)
+        result = investigate(entity.strip(), country, subject_type="company", include_news=include_news, include_regulator=True, include_sanctions=True, include_lists=True, include_registry=True, include_presence=True, **opts)
         result.setdefault("coverage_notes", [
             "GLEIF cubre titulares de LEI; no todos los registros mercantiles.",
             "GLEIF Level 2 identifica controladores contables corporativos, no verifica beneficiarios finales naturales.",

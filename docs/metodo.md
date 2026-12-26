@@ -44,9 +44,8 @@ procedencia de una carga no se autentican.
 Estas referencias no se empaquetan. El motor no tiene dependencias de
 terceros ni carga bibliotecas o mapas por CDN. Las pruebas sintéticas se
 reproducen con Node.js 24 y Python 3.12. Queda pendiente un contraste
-ejecutado con motores externos y un conjunto controlado y autorizado
-para San Carlos Dos. El nombre del piloto figura en la planificación y
-el visor no incluye sus coordenadas ni representa su área.
+ejecutado con motores externos. El visor toma los territorios del maestro
+de DeltaX-MRV y no fija coordenadas ni superficies propias.
 
 ## Publicación
 

@@ -65,6 +65,6 @@ def build_review(report):
     # The graph is derived in browser; do not count it as another external source.
     old=next((c for c in report["coverage"] if c["category"]=="evidence_graph" and c["status"]=="not_connected"),None)
     if old is not None:
-        old.update({"source":"Betriax · índice local de evidencias","status":"derived","records":len(evidence),"unique_records":len(evidence),
+        old.update({"source":"Betriax · índice local de evidencias","status":"derived","outcome":"derived","records":len(evidence),"unique_records":len(evidence),
                     "detail":{"scope":"Index and retrieval timeline derived from existing records; no new source or asserted relationship."}})
     return report

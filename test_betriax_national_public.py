@@ -7,7 +7,9 @@ from betriax_core import Engine
 from betriax_national_public import *
 
 class NationalSources(unittest.TestCase):
-    def setUp(self): self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+        isolated=patch.dict("os.environ",{"BETRIAX_CACHE_DIR":self.temp.name+"/cache"});isolated.start();self.addCleanup(isolated.stop)
     def arch(self,member,rows):
         path=Path(self.temp.name)/"fixture.zip"
         with zipfile.ZipFile(path,"w") as out:out.writestr(member,rows.encode("latin-1"))
