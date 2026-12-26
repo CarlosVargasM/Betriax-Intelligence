@@ -76,7 +76,7 @@ Los argumentos aceptados corresponden al motor integrado. ChileCompra requiere e
 ticket configurado en el entorno y un RUT de proveedor aportado y verificado.
 No se aceptan rutas de archivos desde el formulario web. El servicio escucha solamente
 en loopback, no registra consultas y no está diseñado para exposición pública.
-GitHub Pages no ejecuta Python. Las consultas de usuarios deben utilizar el motor desplegado; GitHub Actions se reserva para pruebas de desarrollo.
+GitHub Pages no ejecuta Python. Las consultas se hacen con el motor local (`betriax_web.py`), en el equipo del propietario; GitHub Actions se reserva para pruebas de desarrollo.
 
 Pruebas: `python3 -m unittest discover -p 'test_betriax_*.py' -v` incluye
 peticiones HTTP al servidor con fuentes simuladas y regresión del motor.

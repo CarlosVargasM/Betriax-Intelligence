@@ -1,7 +1,7 @@
 # Despliegue privado de Betriax
 
-Betriax está preparado para Google Cloud, pero no está desplegado: activarlo requiere una cuenta de facturación y la
-decisión de su propietario. Ningún paso de esta guía lo publica de forma abierta.
+**Decisión del propietario (26-12-2026): Betriax se usa solo en su computadora, con `betriax_web.py`.** Esta guía no se aplica;
+se conserva por si la decisión cambia. No hay nada desplegado ni facturación activa. Ningún paso de esta guía lo publica de forma abierta.
 
 ## Qué necesita
 
