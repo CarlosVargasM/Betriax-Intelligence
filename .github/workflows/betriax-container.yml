@@ -21,10 +21,11 @@ jobs:
           docker run -d --name betriax -p 8080:8080 --memory 4g --cpus 2 betriax
           for i in $(seq 30); do curl -fs localhost:8080/api/health > health.json && break; sleep 1; done
           grep -q '"status": "ready"' health.json
-          curl -fs localhost:8080/ | grep -q engineUrl
+          curl -fsi localhost:8080/ > page.txt
+          grep -q engineUrl page.txt
+          grep -qi 'x-frame-options: deny' page.txt
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' localhost:8080/api/investigate)" = 400
           test "$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: https://example.invalid' localhost:8080/api/investigate)" = 404
-          curl -fsi localhost:8080/ | grep -qi 'x-frame-options: deny'
       - name: As a Cloud Run service it refuses anyone without identity
         shell: bash
         run: |
