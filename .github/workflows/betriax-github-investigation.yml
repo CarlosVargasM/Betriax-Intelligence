@@ -1,76 +1,23 @@
 name: Betriax | Investigación integrada
-run-name: Betriax ${{ inputs.report_id || github.run_id }}
+# Development check of the whole route: investigation, report and private storage in Betriax-Data.
+# It only accepts fictitious cases, because the inputs and logs of a public repository are public.
+# Real investigations run in the engine (betriax_web.py or the container), which stores them the same way.
 on:
   workflow_dispatch:
     inputs:
-      mode:
-        description: 'Simulacion, empresa o persona natural'
-        type: choice
-        options: [synthetic, public_company, private_company, private_person, filtered]
-        default: synthetic
-        required: true
       synthetic_id:
-        description: 'Caso ficticio SIM-CL-E001 a SIM-CN-P050 (solo modo synthetic)'
+        description: 'Caso ficticio, de SIM-CL-E001 a SIM-CN-P050'
         type: string
         default: SIM-CL-E001
-      country:
-        description: 'Pais (solo empresa publica)'
-        type: choice
-        options: [ALL, CL, PE, CN]
-        default: CL
-      subject_type:
-        type: choice
-        options: [ALL, person, company]
-        default: ALL
-      source_filter:
-        type: string
-        default: ALL
-      entity:
-        description: 'Nombre o razon social; no identificadores privados'
-        type: string
-        default: ''
-      corporate_domain:
-        description: "Dominio empresarial público declarado (opcional)"
-        type: string
-        default: ""
-      procurement_year:
-        description: "Perú, año de archivo anual OCDS (opcional; consulta acotada)"
-        type: string
-        default: ""
-      confirm_public:
-        description: 'Confirmo que la consulta y el informe pueden ser visibles en este repositorio publico'
-        type: boolean
-        default: false
-      include_news:
-        description: 'Consultar noticias publicas de la empresa'
-        type: boolean
-        default: false
-      report_id:
-        description: 'UUID canonico generado por la interfaz'
-        type: string
-        default: ''
-      publish_report:
-        description: 'Publicar JSON en branch publico betriax-reports; solo datos publicos o sinteticos'
-        type: boolean
-        default: false
+  push:
+    branches: [main]
+    paths: ['.github/workflows/betriax-github-investigation.yml', 'betriax_drive_store.py']
 permissions:
   contents: read
   id-token: write
-env:
-  BETRIAX_MODE: ${{ inputs.mode || 'synthetic' }}
-  BETRIAX_SYNTHETIC_ID: ${{ inputs.synthetic_id || 'SIM-CL-E001' }}
-  BETRIAX_COUNTRY: ${{ inputs.country || 'CL' }}
-  BETRIAX_SUBJECT_TYPE: ${{ inputs.subject_type || 'ALL' }}
-  BETRIAX_SOURCE_FILTER: ${{ inputs.source_filter || 'ALL' }}
-  BETRIAX_ENTITY: ${{ inputs.entity || '' }}
-  BETRIAX_DOMAIN: ${{ inputs.corporate_domain || '' }}
-  BETRIAX_PROCUREMENT_YEAR: ${{ inputs.procurement_year || '' }}
-  BETRIAX_CONFIRM_PUBLIC: ${{ inputs.confirm_public || false }}
-  BETRIAX_NEWS: ${{ inputs.include_news || false }}
-  BETRIAX_REPORT_ID: ${{ inputs.report_id || '' }}
-  BETRIAX_PUBLISH_REPORT: 'false'
 jobs:
   investigate:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -80,39 +27,36 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python betriax_actions.py --output betriax-report.json
+      - run: python -m pip install requests
+      - name: Investigate a fictitious case
+        env:
+          BETRIAX_MODE: synthetic
+          BETRIAX_SYNTHETIC_ID: ${{ inputs.synthetic_id || 'SIM-CL-E001' }}
+        run: |
+          export BETRIAX_REPORT_ID="$(python -c 'import uuid; print(uuid.uuid4())')"
+          python betriax_actions.py --output betriax-report.json
       - uses: google-github-actions/auth@v3
         id: auth
-        if: ${{ github.event_name == 'workflow_dispatch' }}
         with:
           workload_identity_provider: projects/1072556894210/locations/global/workloadIdentityPools/betriax-github/providers/github
           service_account: betriax-data-sync@betriax-data.iam.gserviceaccount.com
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/drive
           create_credentials_file: false
-      - name: Save investigation privately to Betriax-Data
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+      - name: Store the report, read it back and discard the test file
         env:
           DRIVE_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
-          python -m pip install google-auth requests
           python - <<'PY'
-          import json, os, uuid
+          import json, os
+          from pathlib import Path
           import requests
+          from betriax_drive_store import discard, save
           session = requests.Session()
           session.headers["Authorization"] = "Bearer " + os.environ["DRIVE_TOKEN"]
-          root = "0AChwpjd37IVvUk9PVA"
-          with open("betriax-report.json","rb") as f:
-              payload = f.read()
-          report_id = str(uuid.UUID(os.environ["BETRIAX_REPORT_ID"]))
-          metadata = {"name":report_id+".json","parents":[root],"mimeType":"application/json"}
-          boundary = uuid.uuid4().hex
-          body = ("--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+json.dumps(metadata)+"\r\n--"+boundary+"\r\nContent-Type: application/json\r\n\r\n").encode()+payload+("\r\n--"+boundary+"--\r\n").encode()
-          result = session.post("https://www.googleapis.com/upload/drive/v3/files",params={"uploadType":"multipart","supportsAllDrives":"true","fields":"id"},headers={"Content-Type":"multipart/related; boundary="+boundary},data=body)
-          result.raise_for_status()
-          check = session.get("https://www.googleapis.com/drive/v3/files/"+result.json()["id"],params={"alt":"media","supportsAllDrives":"true"})
-          check.raise_for_status()
-          if check.content != payload:
-              raise RuntimeError("Drive readback mismatch")
-          print("Private Drive storage and readback successful")
+          payload = Path("betriax-report.json").read_bytes()
+          report = json.loads(payload)
+          assert report["synthetic"] is True
+          discard(save(payload, report["report_id"], "0AChwpjd37IVvUk9PVA", session), session)
+          print("Private storage and readback verified")
           PY

@@ -2,6 +2,7 @@ import io
 import json
 import unittest
 from unittest.mock import patch
+import betriax_cloud
 from betriax_cloud import application
 
 class CloudAdapterTests(unittest.TestCase):
@@ -26,7 +27,7 @@ class CloudAdapterTests(unittest.TestCase):
         engine.return_value = {"result": {"results": []}}
         status, result = self.call("/api/investigate", "POST", {"entity": "Synthetic", "country": "CL", "subject_type": "company"})
         self.assertEqual(status, "200 OK")
-        self.assertEqual(result, engine.return_value)
+        self.assertEqual(result, {**engine.return_value, "storage": "not_configured"})
         self.assertFalse(engine.call_args.kwargs["publish_report"])
         self.assertEqual(engine.call_args.kwargs["mode"], "filtered")
 
@@ -34,6 +35,31 @@ class CloudAdapterTests(unittest.TestCase):
     def test_engine_error(self, engine):
         self.assertEqual(self.call("/api/investigate", "POST", {"entity": "Synthetic"})[0], "500 Internal Server Error")
 
+    @patch("betriax_cloud.build_report")
+    def test_cloud_run_refuses_without_identity(self, engine):
+        engine.return_value = {"result": {"results": []}}
+        query = {"entity": "Synthetic"}
+        with patch.dict("os.environ", {"K_SERVICE": "betriax"}):
+            self.assertEqual(self.call("/api/investigate", "POST", query)[0], "403 Forbidden")
+        with patch.dict("os.environ", {"K_SERVICE": "betriax", "BETRIAX_IAP_AUDIENCE": "service"}):
+            # A header without a valid signature is refused by the real verification.
+            self.assertEqual(self.call("/api/investigate", "POST", query)[0], "403 Forbidden")
+            engine.assert_not_called()
+            with patch("betriax_cloud.verify_iap", return_value="synthetic@example.invalid"):
+                self.assertEqual(self.call("/api/investigate", "POST", query)[0], "200 OK")
+
+    @patch("betriax_cloud.build_report")
+    def test_a_storage_failure_keeps_the_result(self, engine):
+        engine.return_value = {"report_id": "7f1d3a52-6c1f-4f0e-9d0a-2b8f4f6f3a11", "result": {"results": []}}
+        with patch.dict("os.environ", {"BETRIAX_REPORTS_FOLDER": "folder"}), \
+             patch("betriax_drive_store.default_session", side_effect=RuntimeError()):
+            status, result = self.call("/api/investigate", "POST", {"entity": "Synthetic"})
+        self.assertEqual((status, result["storage"]), ("200 OK", "failed"))
+
+    def test_no_other_origin_is_allowed_by_default(self):
+        self.assertEqual(betriax_cloud.ORIGINS, set())
+
+    @patch("betriax_cloud.ORIGINS", {"https://carlosvargasm.github.io"})
     def test_cors_only_for_allowed_origins(self):
         def headers(method, origin):
             seen = {}
