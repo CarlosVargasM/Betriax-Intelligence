@@ -42,6 +42,7 @@ facturación; si no, hay que vincularla en la consola antes de seguir.
 **2. Poner un tope de gasto**, antes de desplegar. En Facturación → Presupuestos y alertas, cree un presupuesto con *spend cap* limitado al
 proyecto `betriax-data` y al servicio Cloud Run ([documentación](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps)). Al
 alcanzarlo, Google pausa el servicio. Un presupuesto normal solo avisa. El tope no cubre Artifact Registry ni Cloud Build.
+Google lo calcula sin descontar el uso gratuito y no actúa al instante: con 10 USD caben unas 2.800 consultas al mes en Iowa.
 
 **3. Desplegar cerrado.** Para Santiago, use `REGION=southamerica-west1`.
 
