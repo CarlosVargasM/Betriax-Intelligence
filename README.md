@@ -95,6 +95,22 @@ Para que la página publicada use un motor desplegado, escriba su dirección HTT
 `index.html`. El motor acepta llamadas desde los orígenes de `BETRIAX_ALLOWED_ORIGINS` (por defecto, la página del
 proyecto en GitHub Pages). La política de seguridad de la página admite direcciones `*.run.app`.
 
+#### Desplegar el motor en Cloud Run
+
+Requiere un proyecto de Google Cloud con facturación activa. Desde la carpeta del repositorio:
+
+```
+gcloud run deploy betriax --source . --region southamerica-west1 --memory 4Gi --cpu 2 --timeout 300 --concurrency 4 --max-instances 1 --allow-unauthenticated
+```
+
+- El comando termina mostrando la dirección del servicio. `<dirección>/api/health` debe responder `"status": "ready"`.
+- Escriba esa dirección en `engineUrl` de `index.html` y publique el cambio.
+- `--max-instances 1` limita el gasto. `--allow-unauthenticated` permite que la página llame al motor, así que cualquiera
+  que conozca la dirección también puede hacerlo.
+- Sin uso, el servicio se detiene y pierde la copia local de las listas: la consulta siguiente vuelve a descargarlas y tarda
+  más. `--min-instances 1` lo evita, con un coste permanente.
+- `gcloud run services delete betriax --region southamerica-west1` lo retira.
+
 Cada fuente termina en una de estas situaciones, que la página, el CSV y el Excel distinguen:
 
 | `outcome` | Significado |
