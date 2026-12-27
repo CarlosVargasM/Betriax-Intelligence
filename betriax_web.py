@@ -85,15 +85,24 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, (ROOT / path[1:]).read_bytes(), "application/javascript; charset=utf-8")
         self.respond(404, {"error": "Ruta no disponible"})
 
+    def reject(self, status, body):
+        """Read what was sent before answering: Windows discards the answer when the connection is closed with unread data."""
+        try:
+            self.connection.settimeout(2)
+            self.rfile.read(min(max(int(self.headers.get("Content-Length", "0")), 0), 65536))
+        except (ValueError, OSError):
+            pass
+        self.respond(status, body)
+
     def do_POST(self):
         if not self.valid_host():
-            return self.respond(403, {"error": "Host no permitido"})
+            return self.reject(403, {"error": "Host no permitido"})
         if self.headers.get("Origin") not in {None, "http://" + self.headers["Host"]}:
-            return self.respond(403, {"error": "Origen no permitido"})
+            return self.reject(403, {"error": "Origen no permitido"})
         if self.path != "/api/investigate":
-            return self.respond(404, {"error": "Ruta no disponible"})
+            return self.reject(404, {"error": "Ruta no disponible"})
         if self.headers.get_content_type() != "application/json":
-            return self.respond(415, {"error": "Se requiere JSON"})
+            return self.reject(415, {"error": "Se requiere JSON"})
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length < 1:
