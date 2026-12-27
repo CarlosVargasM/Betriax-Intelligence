@@ -2,6 +2,7 @@
 import json
 import os
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
@@ -105,7 +106,8 @@ def retain_history(summary, entity, country, path=None):
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         os.close(fd)
     query_key = digest([country, normalize(entity)])
-    with sqlite3.connect(str(path), timeout=15) as db:
+    # The connection alone only ends the transaction; Windows keeps the file in use until it is closed.
+    with closing(sqlite3.connect(str(path), timeout=15)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS judicial_history (query_key TEXT, case_key TEXT, version TEXT, observed_at TEXT, data TEXT, PRIMARY KEY(query_key, case_key, version))")
         prior = db.execute("SELECT observed_at, data FROM judicial_history WHERE query_key=? ORDER BY observed_at DESC", (query_key,)).fetchall()
         changed = 0
