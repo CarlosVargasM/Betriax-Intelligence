@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 from betriax_cloud import investigate_request
 from betriax_core import COUNTRIES
+from betriax_crypto import screen_request
 from betriax_integrated import investigate
 
 ROOT = Path(__file__).resolve().parent
@@ -75,11 +76,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(403, {"error": "Host no permitido"})
         path = urlsplit(self.path).path
         if path == "/api/health":
-            return self.respond(200, {"service": "betriax-integrated", "status": "ready",
+            return self.respond(200, {"service": "betriax-integrated", "status": "ready", "crypto_enabled": True,
                                       "countries": sorted(COUNTRIES)})
         if path in ("/", "/index.html"):
             return self.respond(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
-        if path in ("/finance.html", "/cobertura.html"):
+        if path in ("/finance.html", "/cobertura.html", "/crypto.html"):
             return self.respond(200, (ROOT / path[1:]).read_bytes(), "text/html; charset=utf-8")
         if path == "/betriax_file_integrity.js":
             return self.respond(200, (ROOT / path[1:]).read_bytes(), "application/javascript; charset=utf-8")
@@ -99,7 +100,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reject(403, {"error": "Host no permitido"})
         if self.headers.get("Origin") not in {None, "http://" + self.headers["Host"]}:
             return self.reject(403, {"error": "Origen no permitido"})
-        if self.path != "/api/investigate":
+        if self.path not in ("/api/investigate", "/api/crypto/screen"):
             return self.reject(404, {"error": "Ruta no disponible"})
         if self.headers.get_content_type() != "application/json":
             return self.reject(415, {"error": "Se requiere JSON"})
@@ -110,7 +111,8 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length))
             # The form of the page asks for a consolidated report; other clients ask for one country.
             web_form = isinstance(data, dict) and "source_filter" in data
-            result = investigate_request(data) if web_form else run_investigation(data, self.server.sources)
+            result = (screen_request(data) if self.path == "/api/crypto/screen" else
+                      investigate_request(data) if web_form else run_investigation(data, self.server.sources))
         except (ValueError, UnicodeError, TypeError, KeyError):
             return self.respond(400, {"error": "Consulta inválida. Revise los campos."})
         except Exception:

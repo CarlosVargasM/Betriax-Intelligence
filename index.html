@@ -56,7 +56,7 @@ body:not(.exported-report){font-family:Poppins,Arial,sans-serif}body:not(.graph-
 .map-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-bottom:8px}.map-controls label{margin:0;font-size:13px}.map-controls button{padding:6px 12px}body .workspace>.overview-priority p{margin:4px 0;font-size:14px}
 </style></head>
 <body>
-<header><div class="brandbar"><span>BETRIAX <small>INTELLIGENCE</small></span><nav class="view-switch" aria-label="Vista de investigación"><button type="button" id="executiveView" aria-pressed="true">Moody’s · Vista ejecutiva</button><button type="button" id="graphView" aria-pressed="false">Palantir · Inteligencia</button></nav></div></header>
+<header><div class="brandbar"><span>BETRIAX <small>INTELLIGENCE</small></span><nav class="view-switch" aria-label="Vista de investigación"><button type="button" id="executiveView" aria-pressed="true">Moody’s · Vista ejecutiva</button><button type="button" id="graphView" aria-pressed="false">Palantir · Inteligencia</button><a id="cryptoNav" hidden href="./crypto.html" style="padding:8px 12px;font-size:12px">Criptoactivos</a></nav></div></header>
 <main>
 <p id="connection" class="status" role="status">Preparado para investigar.</p>
 <section>
@@ -468,6 +468,7 @@ async function lookupReport(id){if(active)return;id=String(id||'').trim().toLowe
 $('reportFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||active)return;try{loadActionsReport(JSON.parse(await file.text()));$('connection').textContent='Informe abierto desde el archivo local.'}catch(err){out.replaceChildren();panel('Informe no válido',err instanceof SyntaxError?'El archivo no es un informe JSON de Betriax.':err.message)}};
 $('reportLookup').onsubmit=async e=>{e.preventDefault();await lookupReport($('reportId').value)};
 const startupReport=new URLSearchParams(location.search).get('report');if(startupReport)lookupReport(startupReport);
+fetch("./api/health",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{if(data?.crypto_enabled)document.getElementById("cryptoNav").hidden=false}).catch(()=>{})
 </script>
 </body>
 </html>
