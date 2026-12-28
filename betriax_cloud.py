@@ -11,6 +11,7 @@ import uuid
 from pathlib import Path
 from betriax_actions import build_report
 from betriax_core import COUNTRIES
+from betriax_crypto import screen_request
 
 ORIGINS = {o.strip() for o in os.environ.get("BETRIAX_ALLOWED_ORIGINS", "").split(",") if o.strip()}
 
@@ -83,18 +84,20 @@ def application(environ, start_response):
         return [body]
     path = environ.get("PATH_INFO")
     method = environ.get("REQUEST_METHOD")
-    if method == "GET" and path in ("/", "/index.html", "/finance.html", "/cobertura.html", "/betriax_file_integrity.js"):
+    if method == "GET" and path in ("/", "/index.html", "/finance.html", "/cobertura.html", "/crypto.html", "/betriax_file_integrity.js"):
         name = "index.html" if path == "/" else path[1:]
         body = Path(__file__).with_name(name).read_bytes()
+        if name == "index.html":
+            body = body.replace(b'<a id="cryptoNav" hidden', b'<a id="cryptoNav"', 1)
         content_type = "application/javascript" if name.endswith(".js") else "text/html"
         start_response("200 OK", [("Content-Type", content_type + "; charset=utf-8"), ("Content-Length", str(len(body)))] + SECURITY)
         return [body]
     if path == "/api/health" and method == "GET":
-        return respond("200 OK", {"status": "ready", "countries": sorted(COUNTRIES)})
-    if path == "/api/investigate" and method == "OPTIONS" and cors:
+        return respond("200 OK", {"status": "ready", "crypto_enabled": True, "countries": sorted(COUNTRIES)})
+    if path in ("/api/investigate", "/api/crypto/screen") and method == "OPTIONS" and cors:
         start_response("204 No Content", cors + [("Access-Control-Allow-Methods", "POST"), ("Access-Control-Allow-Headers", "Content-Type"), ("Access-Control-Max-Age", "3600")])
         return [b""]
-    if path != "/api/investigate" or method != "POST":
+    if path not in ("/api/investigate", "/api/crypto/screen") or method != "POST":
         return respond("404 Not Found", {"error": "Ruta no disponible"})
     if not authorized(environ):
         return respond("403 Forbidden", {"error": "Acceso no autorizado"})
@@ -102,7 +105,8 @@ def application(environ, start_response):
         length = int(environ.get("CONTENT_LENGTH") or 0)
         if length < 1:
             raise ValueError()
-        report = investigate_request(json.loads(environ["wsgi.input"].read(length)))
+        data = json.loads(environ["wsgi.input"].read(length))
+        report = screen_request(data) if path == "/api/crypto/screen" else investigate_request(data)
     except (ValueError, TypeError, KeyError):
         return respond("400 Bad Request", {"error": "Consulta inválida"})
     except Exception:
