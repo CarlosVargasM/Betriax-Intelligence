@@ -36,6 +36,7 @@ class ApiTests(unittest.TestCase):
         status,content=self.call("/crypto.html")
         self.assertEqual(status,"200 OK")
         self.assertIn(b"CRYPTO INTELLIGENCE",content)
+        self.assertIn(b'<a id="cryptoNav" href="./crypto.html"', self.call("/")[1])
     @patch("betriax_web.screen_request",return_value=REPORT)
     def test_local_http_route(self,screen):
         with make_server(0) as server:

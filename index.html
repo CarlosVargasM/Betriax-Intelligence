@@ -468,7 +468,6 @@ async function lookupReport(id){if(active)return;id=String(id||'').trim().toLowe
 $('reportFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||active)return;try{loadActionsReport(JSON.parse(await file.text()));$('connection').textContent='Informe abierto desde el archivo local.'}catch(err){out.replaceChildren();panel('Informe no válido',err instanceof SyntaxError?'El archivo no es un informe JSON de Betriax.':err.message)}};
 $('reportLookup').onsubmit=async e=>{e.preventDefault();await lookupReport($('reportId').value)};
 const startupReport=new URLSearchParams(location.search).get('report');if(startupReport)lookupReport(startupReport);
-fetch("./api/health",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{if(data?.crypto_enabled)document.getElementById("cryptoNav").hidden=false}).catch(()=>{})
 </script>
 </body>
 </html>

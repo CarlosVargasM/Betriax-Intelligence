@@ -87,6 +87,8 @@ def application(environ, start_response):
     if method == "GET" and path in ("/", "/index.html", "/finance.html", "/cobertura.html", "/crypto.html", "/betriax_file_integrity.js"):
         name = "index.html" if path == "/" else path[1:]
         body = Path(__file__).with_name(name).read_bytes()
+        if name == "index.html":
+            body = body.replace(b'<a id="cryptoNav" hidden', b'<a id="cryptoNav"', 1)
         content_type = "application/javascript" if name.endswith(".js") else "text/html"
         start_response("200 OK", [("Content-Type", content_type + "; charset=utf-8"), ("Content-Length", str(len(body)))] + SECURITY)
         return [body]

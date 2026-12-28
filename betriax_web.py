@@ -79,7 +79,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, {"service": "betriax-integrated", "status": "ready", "crypto_enabled": True,
                                       "countries": sorted(COUNTRIES)})
         if path in ("/", "/index.html"):
-            return self.respond(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
+            body = (ROOT / "index.html").read_bytes().replace(b'<a id="cryptoNav" hidden', b'<a id="cryptoNav"', 1)
+            return self.respond(200, body, "text/html; charset=utf-8")
         if path in ("/finance.html", "/cobertura.html", "/crypto.html"):
             return self.respond(200, (ROOT / path[1:]).read_bytes(), "text/html; charset=utf-8")
         if path == "/betriax_file_integrity.js":
